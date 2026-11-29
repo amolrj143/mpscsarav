@@ -2498,26 +2498,30 @@
       const allNews = getAllDailyNews();
       const selectedMonth = appState.newsMonthFilter || "ALL";
       const selectedDate = appState.newsDateFilter || "ALL";
+      const selectedCat = appState.newsCategoryFilter || "ALL";
+
       const months = Array.from(new Set(allNews.map(n => n.month).filter(Boolean))).sort().reverse();
       const dates = Array.from(new Set(allNews.map(n => n.date).filter(Boolean))).sort().reverse();
+      const categories = Array.from(new Set(allNews.map(n => repairDevanagariText(n.category || "चालू घडामोडी")).filter(Boolean)));
 
       const filtered = allNews.filter(n => {
         if (selectedMonth !== "ALL" && n.month !== selectedMonth) return false;
         if (selectedDate !== "ALL" && n.date !== selectedDate) return false;
+        const cName = repairDevanagariText(n.category || "चालू घडामोडी");
+        if (selectedCat !== "ALL" && cName !== selectedCat) return false;
         return true;
       });
 
-      const pdfLabel = selectedDate !== "ALL"
-        ? `दैनिक घडामोडी व दिनविशेष (${selectedDate})`
-        : (selectedMonth !== "ALL" ? `मासिक घडामोडी व दिनविशेष (${selectedMonth})` : "संपूर्ण चालू घडामोडी व दिनविशेष");
+      const dinvisheshList = filtered.filter(n => /दिनविशेष/i.test(`${n.category || ""} ${n.title || ""}`));
+      const newsList = filtered.filter(n => !/दिनविशेष/i.test(`${n.category || ""} ${n.title || ""}`));
 
       return `
         <div class="card">
-          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
             <div>
-              <span class="badge badge-teal">Daily + Dinvishesh + Month-wise • Cloud Ready</span>
-              <h2 class="card-title" style="margin-top:4px;">📰 महत्त्वाच्या मराठी चालू घडामोडी व दिनविशेष</h2>
-              <p class="card-sub" style="margin-bottom:0;">महिना किंवा तारीख निवडून महत्त्वाच्या नोंदी वाचा आणि एका क्लिकवर PDF डाउनलोड करा.</p>
+              <span class="badge badge-teal">Daily Brief + Dinvishesh • Auto-Sync</span>
+              <h2 class="card-title" style="margin-top:4px;">📰 रोजच्या घडामोडी व दिनविशेष</h2>
+              <p class="card-sub" style="margin-bottom:0;">दिवसभरातील महत्त्वाच्या घडामोडी व दिनविशेष सुटसुटीत रचनेत वाचा आणि PDF डाउनलोड करा.</p>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
               <select class="select" onchange="appState.newsMonthFilter=this.value;appState.newsDateFilter='ALL';saveState();renderAll();">
@@ -2528,25 +2532,50 @@
                 <option value="ALL" ${selectedDate==="ALL"?"selected":""}>सर्व तारखा</option>
                 ${dates.map(d => `<option value="${d}" ${selectedDate===d?"selected":""}>तारीख: ${d}</option>`).join("")}
               </select>
-              <button class="btn btn-accent btn-sm" onclick="fetchAutoDailyNewsFromCloudOrGitHub(false)">🔄 Cloud/GitHub अपडेट</button>
-              <button class="btn btn-primary btn-sm" id="downloadNewsPdfBtn">📄 PDF डाउनलोड करा</button>
+              <select class="select" onchange="appState.newsCategoryFilter=this.value;saveState();renderAll();">
+                <option value="ALL" ${selectedCat==="ALL"?"selected":""}>सर्व विभाग</option>
+                ${categories.map(c => `<option value="${c}" ${selectedCat===c?"selected":""}>${c}</option>`).join("")}
+              </select>
+              <button class="btn btn-accent btn-sm" onclick="fetchAutoDailyNewsFromCloudOrGitHub(false)">🔄 अपडेट घ्या</button>
+              <button class="btn btn-primary btn-sm" id="downloadNewsPdfBtn">📄 PDF</button>
             </div>
           </div>
 
-          <div class="stat-box" style="margin-bottom:12px;background:#eff6ff;border-color:#93c5fd;font-size:12.5px;">
-            <strong>☁️ Cloud & Auto-Sync Status:</strong> पोर्टल <code>${appState.supabaseUrl ? "Supabase (" + appState.supabaseUrl.replace(/^https?:\/\//, "") + ")" : "Local"}</code> व GitHub (<code>${GITHUB_REPO_OWNER}/${GITHUB_REPO_NAME}</code>) वरून रोजचे अपडेट्स व PDF संकलन जोडण्यासाठी तयार आहे.
-          </div>
-
-          ${filtered.length ? filtered.map(n => `
-            <div class="stat-box" style="margin-bottom:10px;">
-              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:4px;">
-                <span class="badge badge-blue">${n.date || "-"}</span>
-                <span class="badge badge-amber">${repairDevanagariText(n.category || "चालू घडामोडी")}</span>
+          ${dinvisheshList.length ? `
+            <div style="margin-bottom:16px;">
+              <div style="font-weight:800;font-size:15px;margin-bottom:8px;color:var(--primary-dark);">🗓️ दिनविशेष</div>
+              <div class="grid-2">
+                ${dinvisheshList.map(n => `
+                  <div class="stat-box" style="border-left:4px solid var(--amber);background:#fffbeb;">
+                    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
+                      <span class="badge badge-blue">${n.date || "-"}</span>
+                      <span class="badge badge-amber">${repairDevanagariText(n.category || "दिनविशेष")}</span>
+                    </div>
+                    <div style="font-weight:800;font-size:14.5px;margin-bottom:6px;">${repairDevanagariText(n.title || "")}</div>
+                    <div style="font-size:13px;color:var(--ink);">${repairDevanagariText(n.summary || "")}</div>
+                  </div>
+                `).join("")}
               </div>
-              <div style="font-weight:800;font-size:15px;margin-bottom:4px;">${repairDevanagariText(n.title || "")}</div>
-              <div style="font-size:13px;color:var(--muted);">${repairDevanagariText(n.summary || "")}</div>
             </div>
-          `).join("") : `<p style="font-size:13px;color:var(--muted);">निवडलेल्या तारीख/महिन्यासाठी नोंदी नाहीत.</p>`}
+          ` : ""}
+
+          <div>
+            <div style="font-weight:800;font-size:15px;margin-bottom:8px;color:var(--primary-dark);">📌 आजच्या महत्त्वाच्या घडामोडी (${newsList.length})</div>
+            ${newsList.length ? `
+              <div class="grid-2">
+                ${newsList.map(n => `
+                  <div class="stat-box" style="border-left:4px solid var(--primary);">
+                    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
+                      <span class="badge badge-blue">${n.date || "-"}</span>
+                      <span class="badge badge-teal">${repairDevanagariText(n.category || "घडामोडी")}</span>
+                    </div>
+                    <div style="font-weight:800;font-size:14.5px;margin-bottom:6px;">${repairDevanagariText(n.title || "")}</div>
+                    <div style="font-size:13px;color:var(--muted);">${repairDevanagariText(n.summary || "")}</div>
+                  </div>
+                `).join("")}
+              </div>
+            ` : `<p style="font-size:13px;color:var(--muted);">निवडलेल्या निकषांसाठी घडामोडी नाहीत.</p>`}
+          </div>
         </div>
       `;
     }
