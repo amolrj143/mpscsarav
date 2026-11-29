@@ -586,6 +586,24 @@
       [/([\u0915-\u0939])\s+([\u093E-\u094C\u0901-\u0903])/g, "$1$2"]
     ];
 
+    const EXTRA_BROKEN_FIXES = [
+      [/\u094D\s+/g, "\u094D"],
+      [/\s+\u094D/g, "\u094D"],
+      [/([\u0915-\u0939])\s+([\u093E-\u094C\u0901-\u0903])/g, "$1$2"],
+      [/([\u0915-\u0939])ा/g, "$1ा"],
+      [/([\u0915-\u0939])ी/g, "$1ी"],
+      [/([\u0915-\u0939])ु/g, "$1ु"],
+      [/([\u0915-\u0939])ू/g, "$1ू"],
+      [/([\u0915-\u0939])े/g, "$1े"],
+      [/([\u0915-\u0939])ै/g, "$1ै"],
+      [/([\u0915-\u0939])ो/g, "$1ो"],
+      [/([\u0915-\u0939])ौ/g, "$1ौ"],
+      [/आहेत\s*का/g, "आहेत का"],
+      [/कोणत्या\s*आहेत/g, "कोणत्या आहेत"],
+      [/खालीलपैकी\s*कोणता/g, "खालीलपैकी कोणता"],
+      [/योग्य\s*पर्याय/g, "योग्य पर्याय"]
+    ];
+
     function repairDevanagariText(rawText) {
       let s = String(rawText || "");
       if (!s) return "";
@@ -596,34 +614,39 @@
       for (let i = 0; i < DEVANAGARI_REPAIRS.length; i++) {
         s = s.replace(DEVANAGARI_REPAIRS[i][0], DEVANAGARI_REPAIRS[i][1]);
       }
+      for (let j = 0; j < EXTRA_BROKEN_FIXES.length; j++) {
+        s = s.replace(EXTRA_BROKEN_FIXES[j][0], EXTRA_BROKEN_FIXES[j][1]);
+      }
       s = s.replace(/([\u0900-\u097F]{2,})\s+(चा|ची|चे|च्या|ला|ना|ने|नी|तून|मधून|मधील|मध्ये|साठी|कडून|प्रमाणे|नुसार|बद्दल|शिवाय)\b/g, "$1$2");
       s = s.replace(/\s+([,.;:?!।])/g, "$1");
+      try { s = s.normalize("NFC"); } catch (e) {}
       return s.replace(/\s{2,}/g, " ").trim();
     }
 
-    function normalizeMatchKeyText(txt) {
-      return repairDevanagariText(txt || "")
+    function normalizeMatchKeyText(txt, opts = []) {
+      const base = repairDevanagariText(txt || "")
         .toLowerCase()
-        .replace(/[^\u0900-\u097Fa-z0-9]/g, "")
-        .slice(0, 140);
+        .replace(/[^\u0900-\u097Fa-z0-9]/g, "");
+      const optPart = Array.isArray(opts)
+        ? opts.map(o => repairDevanagariText(o || "").toLowerCase().replace(/[^\u0900-\u097Fa-z0-9]/g, "")).join("|")
+        : "";
+      return `${base}##${optPart}`;
     }
 
     function deduplicateQuestionsList(list) {
-      const seenIds = new Set();
-      const seenTexts = new Set();
+      const seenExact = new Set();
       const unique = [];
 
       for (let i = 0; i < list.length; i++) {
         const q = list[i];
         if (!q || !q.question_mr) continue;
         const idKey = String(q.id || "").trim();
-        const txtKey = normalizeMatchKeyText(q.question_mr);
+        const sigKey = normalizeMatchKeyText(q.question_mr, q.options);
+        const fullKey = idKey ? `${idKey}@@${sigKey}` : sigKey;
 
-        if (idKey && seenIds.has(idKey)) continue;
-        if (txtKey && seenTexts.has(txtKey)) continue;
-
-        if (idKey) seenIds.add(idKey);
-        if (txtKey) seenTexts.add(txtKey);
+        if (seenExact.has(sigKey) || (idKey && seenExact.has(fullKey))) continue;
+        seenExact.add(sigKey);
+        if (idKey) seenExact.add(fullKey);
         unique.push(q);
       }
       return unique;
@@ -1307,18 +1330,63 @@
     function freeAiClassifyQuestion(q, fallbackIndex = 0) {
       const cleanQ = repairDevanagariText(q.question_mr || "");
       const cleanOpts = (q.options || []).map(o => repairDevanagariText(o));
-      const qLower = `${cleanQ} ${cleanOpts.join(" ")}`.toLowerCase();
+      const combinedText = `${cleanQ} ${cleanOpts.join(" ")}`;
+      const qLower = combinedText.toLowerCase();
+
+      // 1. Strict English Grammar check (pure English / grammar questions)
+      const latinChars = cleanQ.replace(/[^a-zA-Z]/g, "").length;
+      const devChars = cleanQ.replace(/[^\u0900-\u097F]/g, "").length;
+      const hasEnglishGrammarCue = /\b(synonym|antonym|idiom|phrase|tense|preposition|article|active voice|passive voice|indirect speech|question tag|one word substitution|fill in the blank|choose the correct)\b/i.test(combinedText);
+      if ((latinChars > 18 && devChars < 6) || hasEnglishGrammarCue) {
+        const isVocab = /\b(synonym|antonym|idiom|phrase|spelling|meaning|opposite|homophone|passage)\b/i.test(combinedText);
+        return {
+          subject: "इंग्रजी व्याकरण व आकलन",
+          topic: isVocab ? "Vocabulary & Comprehension" : "Grammar, Tense & Voice"
+        };
+      }
+
+      // 2. Strict Marathi Grammar check (ONLY grammar/language questions, never general Marathi GS)
+      const hasMarathiGrammarCue = /(समास|संधी|प्रयोग|विभक्ती|केवलप्रयोगी|उभयान्वयी|शब्दयोगी|द्वंद्व|तत्पुरुष|कर्मधारय|बहुव्रीही|स्वरसंधी|व्यंजनसंधी|विसर्गसंधी|कर्तरी|कर्मणी|भावे|वाक्प्रचार|म्हणी|अलंकार|वृत्त|रस|शुद्धलेखन|समानार्थी शब्द|विरुद्धार्थी शब्द|शब्दाची जात|अव्यय)/.test(combinedText);
+      if (hasMarathiGrammarCue) {
+        const isVocabMr = /(वाक्प्रचार|म्हणी|समानार्थी|विरुद्धार्थी|अलंकार|वृत्त|रस|शुद्धलेखन|अनेकार्थी|शब्दसमूहाबद्दल)/.test(combinedText);
+        return {
+          subject: "मराठी व्याकरण व आकलन",
+          topic: isVocabMr ? "वाक्प्रचार, म्हणी व शब्दसंग्रह" : "शब्दसिद्धी, नाम, सर्वनाम व क्रियापद"
+        };
+      }
+
+      // 3. Strong Ankganit & Buddhimatta check
+      const digitCount = cleanQ.replace(/[^0-9०-९]/g, "").length;
+      const strongMathOrReasoningTerms = /(सरासरी|गुणोत्तर|प्रमाण|टक्के|शेकडा|नफा|तोटा|व्याज|सरळव्याज|चक्रवाढ|वर्गमूळ|घनमूळ|समीकरण|क्षेत्रफळ|परिघ|लसावि|मसावि|अपूर्णांक|मालिका|सांकेतिक|कोड|नातेसंबंध|दिशा|घड्याळ|कॅलेंडर|अक्षरमाला|वेन आकृती|विसंगत|विजोड|आरशातील|जलप्रतिबिंब|ठोकळा|मुद्दल|रास|दशांश अपूर्णांक|ताशी वेग)/.test(combinedText);
+      const hasArithmeticExpression = (digitCount >= 3 && /[+\-×÷=%/]/i.test(cleanQ)) || (/[0-9०-९]+/.test(cleanQ) && /(तास|मिनिट|सेकंद|किमी|मी\.|ग्रॅम|किलो|रुपये|₹)/.test(combinedText) && /(किती|काढा|शोधा|होईल|असेल|येईल)/.test(combinedText));
+
+      if (strongMathOrReasoningTerms || hasArithmeticExpression) {
+        const isReasoning = /(मालिका|सांकेतिक|कोड|नातेसंबंध|दिशा|घड्याळ|कॅलेंडर|अक्षरमाला|वेन|तर्क|विसंगत|विजोड|आरशातील|जलप्रतिबिंब|ठोकळा|अंश|कोन)/.test(combinedText);
+        return {
+          subject: "अंकगणित व बुद्धिमत्ता",
+          topic: isReasoning ? "बुद्धिमत्ता चाचणी व तर्क" : "अंकगणित (शेती, नफा-तोटा, गुणोत्तर)"
+        };
+      }
+
+      // 4. Score GS & Current Affairs subjects (excluding grammar subjects from accidental broad matches)
+      const gsOrder = [
+        "चालू घडामोडी",
+        "राज्यघटना व प्रशासन",
+        "इतिहास",
+        "भूगोल",
+        "अर्थव्यवस्था",
+        "सामान्य विज्ञान"
+      ];
 
       let bestSubj = null, bestTopic = null, bestScore = 0;
-
-      for (const sKey of SUBJECT_PRIORITY_ORDER) {
+      for (const sKey of gsOrder) {
         const tMap = TOPIC_KEYWORDS[sKey] || {};
         for (const [tName, kws] of Object.entries(tMap)) {
           if (!kws || !kws.length) continue;
           let score = 0;
           for (const kw of kws) {
             const kwClean = (kw || "").toLowerCase().trim();
-            if (!kwClean) continue;
+            if (!kwClean || kwClean.length <= 2) continue;
             if (/^[a-z0-9]+$/i.test(kwClean) && kwClean.length <= 4) {
               const re = new RegExp(`\\b${kwClean.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i");
               if (re.test(qLower)) score += 4;
@@ -1330,44 +1398,17 @@
         }
       }
 
-      if (bestSubj && bestTopic && bestScore >= 1) {
+      if (bestSubj && bestTopic && bestScore >= 2) {
         return { subject: bestSubj, topic: bestTopic };
       }
 
-      const latinChars = cleanQ.replace(/[^a-zA-Z]/g, "").length;
-      const devChars = cleanQ.replace(/[^\u0900-\u097F]/g, "").length;
-      if (latinChars > 15 && devChars === 0) {
-        return { subject: "इंग्रजी व्याकरण व आकलन", topic: SUBJECT_DEFAULT_TOPIC["इंग्रजी व्याकरण व आकलन"] };
-      }
-
-      if (/(खटला|क्रांतिकारक|स्वातंत्र्यलढा|सत्याग्रह|ब्रिटिश|पेशवा|मराठा|विमान कंपनी|ऐतिहासिक|सनद)/.test(cleanQ)) {
-        return { subject: "इतिहास", topic: SUBJECT_DEFAULT_TOPIC["इतिहास"] };
-      }
-      if (/(हायड्रोकार्बन|नायट्रोजन ऑक्साइड|ॲल्डिहाइड|पेरॉक्सिॲसिल|नायट्रेट|अभिक्रिया|घर्षण|रासायनिक|भौतिक|पेशी)/.test(cleanQ)) {
-        return { subject: "सामान्य विज्ञान", topic: SUBJECT_DEFAULT_TOPIC["सामान्य विज्ञान"] };
-      }
-      if (/(पॅरिस करार|हवामान बदल|जिल्हा|नदी|पर्वत|घाट|मृदा|सिंचन|पाऊस|भूगोल|प्रदूषण|अभयारण्य)/.test(cleanQ)) {
-        return { subject: "भूगोल", topic: SUBJECT_DEFAULT_TOPIC["भूगोल"] };
-      }
-      if (/(राज्यघटना|विधेयक|कायदा|अधिनियम|संसद|मंत्री|आयोग|कलम|न्यायालय|घटना दुरु|शासन|प्रशासन)/.test(cleanQ)) {
-        return { subject: "राज्यघटना व प्रशासन", topic: SUBJECT_DEFAULT_TOPIC["राज्यघटना व प्रशासन"] };
-      }
-      if (/(अर्थसंकल्प|कर|बँक|योजना|दारिद्र्य|उत्पन्न|व्यापार|आर्थिक|महसूल|वित्तीय)/.test(cleanQ)) {
-        return { subject: "अर्थव्यवस्था", topic: SUBJECT_DEFAULT_TOPIC["अर्थव्यवस्था"] };
-      }
-
-      const digitCount = cleanQ.replace(/[^0-9०-९]/g, "").length;
-      if (digitCount >= 4 && /[+\-×÷=%?]/.test(cleanQ)) {
-        return { subject: "अंकगणित व बुद्धिमत्ता", topic: SUBJECT_DEFAULT_TOPIC["अंकगणित व बुद्धिमत्ता"] };
-      }
-
+      // 5. Fallback to valid legacy subject if present, else balanced GS subject
       const mappedLegacy = mapLegacySubjectName(q.subject);
-      if (mappedLegacy) {
+      if (mappedLegacy && mappedLegacy !== "मराठी व्याकरण व आकलन" && mappedLegacy !== "इंग्रजी व्याकरण व आकलन") {
         return { subject: mappedLegacy, topic: SUBJECT_DEFAULT_TOPIC[mappedLegacy] };
       }
 
-      const gsSubjects = ["चालू घडामोडी", "राज्यघटना व प्रशासन", "इतिहास", "भूगोल", "अर्थव्यवस्था", "सामान्य विज्ञान", "अंकगणित व बुद्धिमत्ता"];
-      const chosenGs = gsSubjects[fallbackIndex % gsSubjects.length];
+      const chosenGs = gsOrder[fallbackIndex % gsOrder.length];
       return { subject: chosenGs, topic: SUBJECT_DEFAULT_TOPIC[chosenGs] };
     }
 
@@ -1380,7 +1421,7 @@
         const fixedText = repairDevanagariText(q.question_mr || "");
         const fixedOpts = (q.options || []).map(o => repairDevanagariText(o));
         const fixedExp = repairDevanagariText(q.explanation_mr || "");
-        const c = freeAiClassifyQuestion({ ...q, question_mr: fixedText, options: fixedOpts }, i);
+        const c = freeAiClassifyQuestion({ subject: "", topic: "", question_mr: fixedText, options: fixedOpts }, i);
         let stage = q.exam_stage || "both";
         if (c.subject === "मराठी व्याकरण व आकलन" || c.subject === "इंग्रजी व्याकरण व आकलन") stage = "mains1";
         updated[i] = { ...q, question_mr: fixedText, options: fixedOpts, explanation_mr: fixedExp, subject: c.subject, topic: c.topic, exam_stage: stage };
@@ -1405,9 +1446,10 @@
       const rawTopic = (raw.topic || "").trim();
       const hasValidTopic = rawSubj && rawTopic && TOPIC_KEYWORDS[rawSubj] && Object.prototype.hasOwnProperty.call(TOPIC_KEYWORDS[rawSubj], rawTopic);
 
-      const classified = hasValidTopic
-        ? { subject: rawSubj, topic: rawTopic }
-        : freeAiClassifyQuestion({ subject: rawSubj || raw.subject, topic: rawTopic, question_mr: qText, options: opts }, idx);
+      const autoGuess = freeAiClassifyQuestion({ subject: "", topic: "", question_mr: qText, options: opts }, idx);
+      const classified = (autoGuess.subject === "अंकगणित व बुद्धिमत्ता" && rawSubj !== "अंकगणित व बुद्धिमत्ता")
+        ? autoGuess
+        : (hasValidTopic ? { subject: rawSubj, topic: rawTopic } : autoGuess);
 
       let stage = raw.exam_stage || "both";
       if (classified.subject === "मराठी व्याकरण व आकलन" || classified.subject === "इंग्रजी व्याकरण व आकलन") stage = "mains1";
@@ -2377,17 +2419,23 @@
 
     async function fetchAutoDailyNewsFromCloudOrGitHub(silent = false) {
       let loadedAny = false;
-      try {
-        const ghUrl = `https://raw.githubusercontent.com/${GITHUB_REPO_OWNER}/${GITHUB_REPO_NAME}/${GITHUB_REPO_BRANCH}/daily-news/archive.json?t=${Date.now()}`;
-        const r = await fetch(ghUrl, { cache: "no-store" });
-        if (r.ok) {
-          const arr = await r.json();
-          if (Array.isArray(arr) && arr.length > 0) {
-            appState.autoDailyNews = arr;
-            loadedAny = true;
+      const candidateUrls = [
+        `daily-news/archive.json?t=${Date.now()}`,
+        `https://raw.githubusercontent.com/${GITHUB_REPO_OWNER}/${GITHUB_REPO_NAME}/${GITHUB_REPO_BRANCH}/daily-news/archive.json?t=${Date.now()}`
+      ];
+      for (const u of candidateUrls) {
+        try {
+          const r = await fetch(u, { cache: "no-store" });
+          if (r.ok) {
+            const arr = await r.json();
+            if (Array.isArray(arr) && arr.length > 0) {
+              appState.autoDailyNews = arr;
+              loadedAny = true;
+              break;
+            }
           }
-        }
-      } catch (e) {}
+        } catch (e) {}
+      }
 
       if (!loadedAny && appState.supabaseUrl && appState.supabaseKey) {
         try {
