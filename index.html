@@ -325,7 +325,7 @@
     const GITHUB_REPO_OWNER = "amolrj143";
     const GITHUB_REPO_NAME = "mpsc-sarav-questions";
     const GITHUB_REPO_BRANCH = "main";
-    const IDB_NAME = "MPSC_Sarav_Chunked_DB_v1";
+    const IDB_NAME = "MPSC_Sarav_Chunked_DB_v2";
     const IDB_STORE = "q_chunks";
     const CHUNK_SIZE = 2000;
     const DEMO_PDF_LIMIT = 9;
@@ -623,7 +623,24 @@
       return s.replace(/\s{2,}/g, " ").trim();
     }
 
-    const DISPLAYED_SESSION_KEYS = new Set();
+    function loadPersistentSeenKeys() {
+      try {
+        const raw = localStorage.getItem(PERSISTENT_SEEN_KEY);
+        const arr = raw ? JSON.parse(raw) : [];
+        return Array.isArray(arr) ? arr.slice(-8000) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function savePersistentSeenKeys() {
+      try {
+        const arr = Array.from(DISPLAYED_SESSION_KEYS).slice(-8000);
+        localStorage.setItem(PERSISTENT_SEEN_KEY, JSON.stringify(arr));
+      } catch (e) {}
+    }
+
+    const DISPLAYED_SESSION_KEYS = new Set(loadPersistentSeenKeys());
 
     function normalizeQuestionOnlyKey(txt) {
       let cleaned = repairDevanagariText(txt || "").toLowerCase();
@@ -682,10 +699,14 @@
         return qKey && !DISPLAYED_SESSION_KEYS.has(qKey);
       });
       const finalList = freshOnly.length > 0 ? freshOnly : strictUnique;
+      if (freshOnly.length === 0) {
+        DISPLAYED_SESSION_KEYS.clear();
+      }
       finalList.forEach(q => {
         const qKey = normalizeQuestionOnlyKey(q.question_mr);
         if (qKey) DISPLAYED_SESSION_KEYS.add(qKey);
       });
+      savePersistentSeenKeys();
       return finalList;
     }
 
@@ -985,8 +1006,10 @@
       "MPSC-199-DEMO1": { code:"MPSC-199-DEMO1",student_id:"STU101",mobile:"",plan:"199_YEARLY",device_id:null,active:true,created_at:"2026-11-25" }
     };
 
-    const STATE_KEY = "mpsc_sarav_2026_state_v36_sets_lead";
+    const STATE_KEY = "mpsc_sarav_2026_state_v37_autorefresh";
     const DEVICE_KEY = "mpsc_sarav_device_id_v1";
+    const PERSISTENT_SEEN_KEY = "mpsc_sarav_persistent_seen_q_v1";
+    const MIN_EXPECTED_CLEAN_QUESTIONS = 15000;
 
     function getOrCreateDeviceId() {
       let devId = localStorage.getItem(DEVICE_KEY);
@@ -2974,11 +2997,17 @@ function renderLeaderboardTab() {
       pullPasscodesFromCloud().then(() => { if (appState.activeTab === "admin") renderAll(); });
       loadPortalPdfCatalog(false);
       const stored = await loadQuestionsChunked();
-      if (Array.isArray(stored) && stored.length > 10) {
+      const hasFreshStoredBank = Array.isArray(stored) && stored.length >= MIN_EXPECTED_CLEAN_QUESTIONS;
+      if (hasFreshStoredBank) {
         appState.questions = deduplicateQuestionsList(stored.map((q, i) => normalizeQuestion(q, i)));
         renderAll();
+        silentPullFromCloud();
       } else {
-        await silentPullFromCloud();
+        const pulled = await silentPullFromCloud();
+        if (!pulled && Array.isArray(stored) && stored.length > 10) {
+          appState.questions = deduplicateQuestionsList(stored.map((q, i) => normalizeQuestion(q, i)));
+          renderAll();
+        }
       }
     }
 
