@@ -623,33 +623,70 @@
       return s.replace(/\s{2,}/g, " ").trim();
     }
 
+    const DISPLAYED_SESSION_KEYS = new Set();
+
+    function normalizeQuestionOnlyKey(txt) {
+      let cleaned = repairDevanagariText(txt || "").toLowerCase();
+      // Remove common serial/prefix wrappers like "प्र. 1", "प्र.क्र. 1", "(सराव प्रश्न 1)", "[...]"
+      cleaned = cleaned
+        .replace(/^(?:प्र\.?\s*क्र\.?\s*\d+|प्र\.?\s*\d+|नवीन\s*प्रश्नमाला\s*क्र\.?\s*\d+|संच\s*\d+\s*क्र\.?\s*\d+)/g, "")
+        .replace(/\((?:सराव\s*संच\s*\d+|प्रश्न\s*क्रमांक\s*\d+|सराव\s*प्रश्न\s*\d+)\)/g, "")
+        .replace(/\[[^\]]*\]/g, "");
+      return cleaned.replace(/[^\u0900-\u097Fa-z0-9]/g, "");
+    }
+
     function normalizeMatchKeyText(txt, opts = []) {
-      const base = repairDevanagariText(txt || "")
-        .toLowerCase()
-        .replace(/[^\u0900-\u097Fa-z0-9]/g, "");
+      const qOnly = normalizeQuestionOnlyKey(txt || "");
       const optPart = Array.isArray(opts)
         ? opts.map(o => repairDevanagariText(o || "").toLowerCase().replace(/[^\u0900-\u097Fa-z0-9]/g, "")).join("|")
         : "";
-      return `${base}##${optPart}`;
+      return `${qOnly}##${optPart}`;
     }
 
     function deduplicateQuestionsList(list) {
-      const seenExact = new Set();
+      const seenQuestionOnly = new Set();
+      const seenFullSig = new Set();
+      const seenIds = new Set();
       const unique = [];
 
       for (let i = 0; i < list.length; i++) {
         const q = list[i];
         if (!q || !q.question_mr) continue;
-        const idKey = String(q.id || "").trim();
+        const idKey = String(q.id || "").trim().toLowerCase();
+        const qKey = normalizeQuestionOnlyKey(q.question_mr);
         const sigKey = normalizeMatchKeyText(q.question_mr, q.options);
-        const fullKey = idKey ? `${idKey}@@${sigKey}` : sigKey;
 
-        if (seenExact.has(sigKey) || (idKey && seenExact.has(fullKey))) continue;
-        seenExact.add(sigKey);
-        if (idKey) seenExact.add(fullKey);
+        if (!qKey) continue;
+        if (seenQuestionOnly.has(qKey) || seenFullSig.has(sigKey) || (idKey && seenIds.has(idKey))) {
+          continue;
+        }
+        seenQuestionOnly.add(qKey);
+        seenFullSig.add(sigKey);
+        if (idKey) seenIds.add(idKey);
         unique.push(q);
       }
       return unique;
+    }
+
+    function filterUnseenDisplayQuestions(questionsArr) {
+      if (!Array.isArray(questionsArr) || !questionsArr.length) return [];
+      const strictUnique = deduplicateQuestionsList(questionsArr);
+      const freshOnly = strictUnique.filter(q => {
+        const qKey = normalizeQuestionOnlyKey(q.question_mr);
+        return qKey && !DISPLAYED_SESSION_KEYS.has(qKey);
+      });
+      const finalList = freshOnly.length > 0 ? freshOnly : strictUnique;
+      finalList.forEach(q => {
+        const qKey = normalizeQuestionOnlyKey(q.question_mr);
+        if (qKey) DISPLAYED_SESSION_KEYS.add(qKey);
+      });
+      return finalList;
+    }
+
+    function resetShownQuestionsSession() {
+      DISPLAYED_SESSION_KEYS.clear();
+      showToast("दाखवले गेलेले प्रश्न रीसेट केले; आता नवीन संच दाखवला जाईल.");
+      renderAll();
     }
 
     async function cleanDuplicateQuestionsNow() {
@@ -1881,10 +1918,11 @@
 
     function startExamSession(config) {
       if (config.requiresPro && !appState.isProUnlocked) { openProModal(); showToast("हा सेट ₹199/वर्ष Pro Passcode सक्रिय केल्यावर उघडतो."); return; }
-      const pool = config.customQuestions || getFilteredPool(config.stageFilter || "ALL");
+      const rawPool = config.customQuestions || getFilteredPool(config.stageFilter || "ALL");
+      const pool = filterUnseenDisplayQuestions(rawPool);
       if (!pool.length) { showToast("निवडलेल्या निकषांनुसार प्रश्न उपलब्ध नाहीत."); return; }
       activeExam = {
-        title: config.title, modeKey: config.modeKey, questions: config.customQuestions,
+        title: config.title, modeKey: config.modeKey, questions: pool,
         currentIndex: 0, answers: {}, marksPerQ: config.marksPerQ || 1, negPerQ: config.negPerQ ?? 0.25,
         secondsLeft: (config.minutes || 30) * 60, submitted: false, result: null
       };
