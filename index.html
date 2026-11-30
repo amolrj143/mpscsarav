@@ -627,11 +627,17 @@
 
     function normalizeQuestionOnlyKey(txt) {
       let cleaned = repairDevanagariText(txt || "").toLowerCase();
-      // Remove common serial/prefix wrappers like "प्र. 1", "प्र.क्र. 1", "(सराव प्रश्न 1)", "[...]"
+      // 1. Remove leading serial/batch prefixes and bracketed tags
       cleaned = cleaned
         .replace(/^(?:प्र\.?\s*क्र\.?\s*\d+|प्र\.?\s*\d+|नवीन\s*प्रश्नमाला\s*क्र\.?\s*\d+|संच\s*\d+\s*क्र\.?\s*\d+)/g, "")
         .replace(/\((?:सराव\s*संच\s*\d+|प्रश्न\s*क्रमांक\s*\d+|सराव\s*प्रश्न\s*\d+)\)/g, "")
         .replace(/\[[^\]]*\]/g, "");
+
+      // 2. Strip common wrapper phrases added around core question stems so repeated stems match
+      cleaned = cleaned
+        .replace(/^(?:संविधान\s*अभ्यासक्रमातील|आधुनिक\s*भारताच्या\s*इतिहासातील|महाराष्ट्राच्या\s*भूगोलातील|भारतीय\s*व\s*महाराष्ट्र\s*अर्थव्यवस्थेतील|सामान्य\s*विज्ञानातील)\s*/g, "")
+        .replace(/(?:या\s*मुद्द्यावर\s*आधारित\s*योग्य\s*विधान\s*कोणते\??|या\s*घटनेबाबत\s*अचूक\s*पर्याय\s*कोणता\??|या\s*घटकाबाबत\s*योग्य\s*उत्तर\s*कोणते\??|या\s*बाबीचा\s*अचूक\s*अर्थ\s*कोणता\??|या\s*संकल्पनेबाबत\s*योग्य\s*पर्याय\s*कोणता\??|—\s*अचूक\s*पर्याय\s*निवडा\??|—\s*योग्य\s*पर्याय\s*निवडा\??|—\s*अचूक\s*उत्तर\s*निवडा\??|कोणते\s*विधान\s*सर्वाधिक\s*अचूक\s*आहे\??|परीक्षेसाठी\s*कोणता\s*पर्याय\s*योग्य\s*ठरतो\??|या\s*घटकाबाबत\s*कोणती\s*नोंद\s*बरोबर\s*आहे\??)/g, "");
+
       return cleaned.replace(/[^\u0900-\u097Fa-z0-9]/g, "");
     }
 
@@ -2636,7 +2642,7 @@ function renderLeaderboardTab() {
 
       appState.questions.forEach(q => {
         if (Object.prototype.hasOwnProperty.call(subjCounts, q.subject)) subjCounts[q.subject]++;
-        const k = normalizeMatchKeyText(q.question_mr);
+        const k = normalizeQuestionOnlyKey(q.question_mr);
         if (k) {
           if (uniqueTextSet.has(k)) dupCount++;
           else uniqueTextSet.add(k);
