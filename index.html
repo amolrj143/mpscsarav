@@ -291,7 +291,7 @@
         <h3 style="margin:0;font-size:18px;font-weight:800;">🔒 Admin Portal Login</h3>
         <button class="btn btn-sm" onclick="closeModal('adminLoginModal')">✕</button>
       </div>
-      <p style="font-size:13px;color:var(--muted);margin-top:0;">तात्पुरता पासवर्ड: <code>admin123</code> (लॉगिन केल्यावर तुम्ही तो बदलू शकता).</p>
+      <p style="font-size:13px;color:var(--muted);margin-top:0;">कृपया अधिकृत Admin पासवर्ड टाकून लॉगिन करा.</p>
       <input type="password" id="adminPassInput" name="adminPassInput" class="input" style="width:100%;margin-bottom:10px;" placeholder="Admin पासवर्ड टाका" onkeydown="if(event.key==='Enter') verifyAdminLogin()" />
       <button class="btn btn-primary" style="width:100%;" onclick="verifyAdminLogin()">लॉगिन करा</button>
     </div>
@@ -331,8 +331,7 @@
     const DEMO_PDF_LIMIT = 9;
     function isPdfFreeForStudent(pdf, index = 0, totalCount = 1) {
       if (appState.isProUnlocked) return true;
-      const freeByPct = Math.max(1, Math.ceil((totalCount || 1) * 0.20));
-      return !!pdf.isDemo || index < freeByPct;
+      return index < 2;
     }
 
     function openChunkDB() {
@@ -1030,7 +1029,7 @@
     function loadState() {
       const fallback = {
         activeTab:"dashboard",studentName:"उमेदवार",studentDistrict:"नाशिक",studentMobile:"",boundStudentId:"",activePasscode:"",isProUnlocked:false,
-        adminPasswordHash:btoa("admin123"),isAdminAuthenticated:false,adminTab:"passcodes",
+        adminPasswordHash:"QWR2aWtAMjUwNA==",isAdminAuthenticated:false,adminTab:"passcodes",
         passcodeStatusFilter:"ALL",passcodeSearch:"",
         studentLeads:[],
         supabaseUrl:DEFAULT_SUPABASE_URL,supabaseKey:DEFAULT_SUPABASE_KEY,
@@ -1046,10 +1045,12 @@
         const raw = localStorage.getItem(STATE_KEY);
         if (!raw) return fallback;
         const parsed = JSON.parse(raw);
+        const resolvedAdminHash = (!parsed.adminPasswordHash || parsed.adminPasswordHash === "YWRtaW4xMjM=") ? "QWR2aWtAMjUwNA==" : parsed.adminPasswordHash;
         return {
-          ...fallback,...parsed,questions:SAMPLE_QUESTIONS,
+          ...fallback,...parsed,adminPasswordHash:resolvedAdminHash,questions:SAMPLE_QUESTIONS,
           studentLeads:Array.isArray(parsed.studentLeads)?parsed.studentLeads:[],
           pdfs:Array.isArray(parsed.pdfs)?parsed.pdfs:DEFAULT_PDFS,
+          autoDailyNews:Array.isArray(parsed.autoDailyNews)?parsed.autoDailyNews.filter(x => x && x.title && x.summary && x.summary.length >= 70 && !/loksatta|esakal|study\s*room|एमपीएससी\s*मंत्र/i.test(`${x.title} ${x.summary}`)):[],
           githubPdfs:Array.isArray(parsed.githubPdfs)?parsed.githubPdfs:[],
           removedPdfKeys:Array.isArray(parsed.removedPdfKeys)?parsed.removedPdfKeys:[],
           passcodes:parsed.passcodes&&Object.keys(parsed.passcodes).length?{...DEFAULT_PASSCODES,...parsed.passcodes}:DEFAULT_PASSCODES
@@ -1923,26 +1924,75 @@
 
     function startExamByKey(presetKey, extraData = "") {
       if (presetKey === "demo_pre") {
-        startExamSession({ title: "डेमो पेपर १: MPSC गट-क पूर्व परीक्षा (100 प्रश्न)", modeKey: "demo_pre", customQuestions: pickBalancedPrelimsQuestions(getFilteredPool("pre"), 100, 0), count: 100, marksPerQ: 1, negPerQ: 0.25, minutes: 60 });
+        const setIdx = Math.max(0, Number(extraData) || 0);
+        const isFreeDemo = setIdx < 2;
+        startExamSession({
+          title: `पूर्व परीक्षा पूर्ण पेपर Set ${setIdx + 1} (100 गुण • ${isFreeDemo ? "FREE DEMO" : "PRO"})`,
+          modeKey: "demo_pre",
+          setStorageId: `pre100_${setIdx}`,
+          requiresPro: !isFreeDemo,
+          customQuestions: pickBalancedPrelimsQuestions(getFilteredPool("pre"), 100, setIdx),
+          count: 100, marksPerQ: 1, negPerQ: 0.25, minutes: 60
+        });
       } else if (presetKey === "demo_mains1") {
+        const setIdx = Math.max(0, Number(extraData) || 0);
+        const isFreeDemo = setIdx < 2;
         const pool = getFilteredPool("mains1");
-        const setQs = getNonRepeatingSetQuestions(pool.length ? pool : appState.questions, 0, 50);
-        startExamSession({ title: "डेमो पेपर २: मुख्य परीक्षा Paper 1 (मराठी व इंग्रजी)", modeKey: "demo_mains1", customQuestions: setQs, count: setQs.length, marksPerQ: 2, negPerQ: 0.5, minutes: 60 });
+        const setQs = getNonRepeatingSetQuestions(pool.length ? pool : appState.questions, setIdx, 50);
+        startExamSession({
+          title: `मुख्य परीक्षा Paper 1 — Set ${setIdx + 1} (मराठी व इंग्रजी • ${isFreeDemo ? "FREE DEMO" : "PRO"})`,
+          modeKey: "demo_mains1",
+          setStorageId: `mains1_${setIdx}`,
+          requiresPro: !isFreeDemo,
+          customQuestions: setQs, count: setQs.length, marksPerQ: 2, negPerQ: 0.5, minutes: 60
+        });
       } else if (presetKey === "demo_mains2") {
+        const setIdx = Math.max(0, Number(extraData) || 0);
+        const isFreeDemo = setIdx < 2;
         const pool = getFilteredPool("mains2");
-        const setQs = getNonRepeatingSetQuestions(pool.length ? pool : appState.questions, 0, 50);
-        startExamSession({ title: "डेमो पेपर ३: मुख्य परीक्षा Paper 2 (सामान्य ज्ञान व विषय)", modeKey: "demo_mains2", customQuestions: setQs, count: setQs.length, marksPerQ: 2, negPerQ: 0.5, minutes: 60 });
+        const setQs = getNonRepeatingSetQuestions(pool.length ? pool : appState.questions, setIdx, 50);
+        startExamSession({
+          title: `मुख्य परीक्षा Paper 2 — Set ${setIdx + 1} (सामान्य ज्ञान व विषय • ${isFreeDemo ? "FREE DEMO" : "PRO"})`,
+          modeKey: "demo_mains2",
+          setStorageId: `mains2_${setIdx}`,
+          requiresPro: !isFreeDemo,
+          customQuestions: setQs, count: setQs.length, marksPerQ: 2, negPerQ: 0.5, minutes: 60
+        });
       } else if (presetKey === "demo_subject") {
-        const subj = decodeURIComponent(extraData);
+        const [encSubj, rawIdx] = String(extraData).includes("||") ? extraData.split("||") : [extraData, "0"];
+        const subj = decodeURIComponent(encSubj);
+        const setIdx = Math.max(0, Number(rawIdx) || 0);
+        const isFreeDemo = setIdx < 2;
         const subjPool = appState.questions.filter(q => q.subject === subj);
-        const setQs = getNonRepeatingSetQuestions(subjPool, 0, 20);
+        const setQs = getNonRepeatingSetQuestions(subjPool, setIdx, 20);
         if (!setQs.length) { showToast(`'${subj}' चे प्रश्न उपलब्ध नाहीत.`); return; }
-        startExamSession({ title: `मोफत विषय डेमो — ${subj} (Set 1 • ${setQs.length} प्रश्न)`, modeKey: "demo_subject", customQuestions: setQs, count: setQs.length, marksPerQ: 1, negPerQ: 0.25, minutes: 20 });
+        startExamSession({
+          title: `${subj} — Set ${setIdx + 1} (${setQs.length} प्रश्न • ${isFreeDemo ? "FREE DEMO" : "PRO"})`,
+          modeKey: "demo_subject",
+          setStorageId: `subj_${subj}_${setIdx}`,
+          requiresPro: !isFreeDemo,
+          customQuestions: setQs, count: setQs.length, marksPerQ: 1, negPerQ: 0.25, minutes: 20
+        });
       } else if (presetKey === "pre100_set") {
         const setIdx = Math.max(0, Number(extraData) || 0);
-        startExamSession({ title: `MPSC गट-क पूर्व 100 गुण — Set ${setIdx + 1} (भारांशानुसार)`, modeKey: "pre100_set", requiresPro: true, customQuestions: pickBalancedPrelimsQuestions(getFilteredPool("pre"), 100, setIdx), count: 100, marksPerQ: 1, negPerQ: 0.25, minutes: 60 });
+        const isFreeDemo = setIdx < 2;
+        startExamSession({
+          title: `MPSC गट-क पूर्व 100 गुण — Set ${setIdx + 1} (भारांशानुसार)`,
+          modeKey: "pre100_set",
+          setStorageId: `pre100_${setIdx}`,
+          requiresPro: !isFreeDemo,
+          customQuestions: pickBalancedPrelimsQuestions(getFilteredPool("pre"), 100, setIdx),
+          count: 100, marksPerQ: 1, negPerQ: 0.25, minutes: 60
+        });
       } else if (presetKey === "pre50") {
-        startExamSession({ title: "MPSC गट-क पूर्व सराव (50 प्रश्न • भारांशानुसार)", modeKey: "pre50", requiresPro: true, customQuestions: pickBalancedPrelimsQuestions(getFilteredPool("pre"), 50, 0), count: 50, marksPerQ: 1, negPerQ: 0.25, minutes: 30 });
+        startExamSession({
+          title: "MPSC गट-क पूर्व सराव (50 प्रश्न • भारांशानुसार)",
+          modeKey: "pre50",
+          setStorageId: "pre50_0",
+          requiresPro: false,
+          customQuestions: pickBalancedPrelimsQuestions(getFilteredPool("pre"), 50, 0),
+          count: 50, marksPerQ: 1, negPerQ: 0.25, minutes: 30
+        });
       } else if (presetKey === "year_pyq") {
         const yr = extraData || appState.selectedPyqYear || "2022";
         const yrPool = appState.questions.filter(q => q.q_type === "pyq" && String(q.year) === String(yr)).slice(0, 100).sort((a, b) => {
@@ -1951,57 +2001,86 @@
           return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
         }).map((q, i) => ({ ...q, _uid: `${q.id}_yr_${i}` }));
         if (!yrPool.length) { showToast(`${yr} वर्षाचे PYQ प्रश्न उपलब्ध नाहीत.`); return; }
-        startExamSession({ title: `Year-wise PYQ पेपर — ${yr} (${yrPool.length} प्रश्न)`, modeKey: "year_pyq", requiresPro: true, customQuestions: yrPool, count: yrPool.length, marksPerQ: 1, negPerQ: 0.25, minutes: 60 });
+        const isFreeYear = yr === "2024" || yr === "2023";
+        startExamSession({
+          title: `Year-wise PYQ पेपर — ${yr} (${yrPool.length} प्रश्न)`,
+          modeKey: "year_pyq",
+          setStorageId: `year_${yr}`,
+          requiresPro: !isFreeYear,
+          customQuestions: yrPool, count: yrPool.length, marksPerQ: 1, negPerQ: 0.25, minutes: 60
+        });
       } else if (presetKey === "mains1") {
+        const setIdx = Math.max(0, Number(extraData) || 0);
+        const isFreeDemo = setIdx < 2;
         const pool = getFilteredPool("mains1");
-        const setQs = getNonRepeatingSetQuestions(pool.length ? pool : appState.questions, 0, 50);
-        startExamSession({ title: "मुख्य परीक्षा — Paper 1 (मराठी व इंग्रजी)", modeKey: "mains1", requiresPro: true, customQuestions: setQs, count: setQs.length, marksPerQ: 2, negPerQ: 0.5, minutes: 60 });
+        const setQs = getNonRepeatingSetQuestions(pool.length ? pool : appState.questions, setIdx, 50);
+        startExamSession({
+          title: `मुख्य परीक्षा — Paper 1 Set ${setIdx + 1} (मराठी व इंग्रजी)`,
+          modeKey: "mains1",
+          setStorageId: `mains1_${setIdx}`,
+          requiresPro: !isFreeDemo,
+          customQuestions: setQs, count: setQs.length, marksPerQ: 2, negPerQ: 0.5, minutes: 60
+        });
       } else if (presetKey === "mains2") {
+        const setIdx = Math.max(0, Number(extraData) || 0);
+        const isFreeDemo = setIdx < 2;
         const pool = getFilteredPool("mains2");
-        const setQs = getNonRepeatingSetQuestions(pool.length ? pool : appState.questions, 0, 50);
-        startExamSession({ title: "मुख्य परीक्षा — Paper 2 (सामान्य ज्ञान व विषय)", modeKey: "mains2", requiresPro: true, customQuestions: setQs, count: setQs.length, marksPerQ: 2, negPerQ: 0.5, minutes: 60 });
+        const setQs = getNonRepeatingSetQuestions(pool.length ? pool : appState.questions, setIdx, 50);
+        startExamSession({
+          title: `मुख्य परीक्षा — Paper 2 Set ${setIdx + 1} (सामान्य ज्ञान व विषय)`,
+          modeKey: "mains2",
+          setStorageId: `mains2_${setIdx}`,
+          requiresPro: !isFreeDemo,
+          customQuestions: setQs, count: setQs.length, marksPerQ: 2, negPerQ: 0.5, minutes: 60
+        });
       } else if (presetKey === "subj_set") {
         const [encSubj, rawIdx] = extraData.split("||");
         const subj = decodeURIComponent(encSubj);
         const setIdx = Math.max(0, Number(rawIdx) || 0);
+        const isFreeDemo = setIdx < 2;
         const subjPool = appState.questions.filter(q => q.subject === subj);
         const setQs = getNonRepeatingSetQuestions(subjPool, setIdx, 20);
         if (!setQs.length) { showToast(`'${subj}' Set ${setIdx + 1} उपलब्ध नाही.`); return; }
-        startExamSession({ title: `${subj} — Set ${setIdx + 1} (${setQs.length} प्रश्न)`, modeKey: "subj_set", requiresPro: true, customQuestions: setQs, count: setQs.length, marksPerQ: 1, negPerQ: 0.25, minutes: 20 });
+        startExamSession({
+          title: `${subj} — Set ${setIdx + 1} (${setQs.length} प्रश्न)`,
+          modeKey: "subj_set",
+          setStorageId: `subj_${subj}_${setIdx}`,
+          requiresPro: !isFreeDemo,
+          customQuestions: setQs, count: setQs.length, marksPerQ: 1, negPerQ: 0.25, minutes: 20
+        });
       } else if (presetKey === "topic_set") {
         const [encSubj, encTopic, rawIdx] = extraData.split("||");
         const subj = decodeURIComponent(encSubj), tName = decodeURIComponent(encTopic);
         const setIdx = Math.max(0, Number(rawIdx) || 0);
+        const isFreeDemo = setIdx < 2;
         const topicPool = appState.questions.filter(q => q.subject === subj && q.topic === tName);
         const setQs = getNonRepeatingSetQuestions(topicPool, setIdx, 20);
         if (!setQs.length) { showToast(`'${tName}' Set ${setIdx + 1} उपलब्ध नाही.`); return; }
-        startExamSession({ title: `${subj} — ${tName} • Set ${setIdx + 1} (${setQs.length} प्रश्न)`, modeKey: "topic_set", requiresPro: true, customQuestions: setQs, count: setQs.length, marksPerQ: 1, negPerQ: 0.25, minutes: 20 });
+        startExamSession({
+          title: `${subj} — ${tName} • Set ${setIdx + 1} (${setQs.length} प्रश्न)`,
+          modeKey: "topic_set",
+          setStorageId: `topic_${subj}_${tName}_${setIdx}`,
+          requiresPro: !isFreeDemo,
+          customQuestions: setQs, count: setQs.length, marksPerQ: 1, negPerQ: 0.25, minutes: 20
+        });
       } else if (presetKey === "mistakes") {
         const mistakeQs = appState.questions.filter(q => appState.mistakes.includes(q.id)).map((q, i) => ({ ...q, _uid: q.id + "_" + i }));
         startExamSession({ title: "चुकलेले प्रश्न रिव्हिजन", modeKey: "mistakes", customQuestions: mistakeQs, count: mistakeQs.length, marksPerQ: 1, negPerQ: 0, minutes: 25 });
       }
     }
 
-    function getFreeQuotaQuestions(list) {
-      if (!Array.isArray(list) || !list.length) return [];
-      const freeLimit = Math.max(1, Math.ceil(list.length * 0.20));
-      return list.slice(0, freeLimit);
-    }
-
     function startExamSession(config) {
-      let rawPool = config.customQuestions || getFilteredPool(config.stageFilter || "ALL");
-      if (!appState.isProUnlocked) {
-        if (config.requiresPro) {
-          rawPool = getFreeQuotaQuestions(rawPool);
-          showToast("मोफत 20% कोट्यातील प्रश्न सुरू केले; संपूर्ण सेट्ससाठी Pro ₹199/वर्ष घ्या.");
-        } else {
-          rawPool = getFreeQuotaQuestions(rawPool);
-        }
+      if (config.requiresPro && !appState.isProUnlocked) {
+        openProModal();
+        showToast("प्रत्येक विभागातील पहिले २ पूर्ण पेपर मोफत आहेत; पुढील सर्व सेट्ससाठी Pro ₹199/वर्ष सक्रिय करा.");
+        return;
       }
-      const pool = filterUnseenDisplayQuestions(rawPool);
+      const rawPool = config.customQuestions || getFilteredPool(config.stageFilter || "ALL");
+      // Preserve exact non-repeating set questions without truncating to 20%
+      const pool = deduplicateQuestionsList(rawPool);
       if (!pool.length) { showToast("निवडलेल्या निकषांनुसार प्रश्न उपलब्ध नाहीत."); return; }
       activeExam = {
-        title: config.title, modeKey: config.modeKey, questions: pool,
+        title: config.title, modeKey: config.modeKey, setStorageId: config.setStorageId || "", questions: pool,
         currentIndex: 0, answers: {}, marksPerQ: config.marksPerQ || 1, negPerQ: config.negPerQ ?? 0.25,
         secondsLeft: (config.minutes || 30) * 60, submitted: false, result: null
       };
@@ -2054,6 +2133,16 @@
       const maxMarks = activeExam.questions.length * activeExam.marksPerQ;
       const accuracy = (correct + wrong) > 0 ? Math.round((correct / (correct + wrong)) * 100) : 0;
       activeExam.result = { correct, wrong, skipped, score: Number(rawScore.toFixed(2)), maxMarks, accuracy, subjectBreakdown };
+      if (!appState.solvedExamSets || typeof appState.solvedExamSets !== "object") appState.solvedExamSets = {};
+      if (activeExam.setStorageId) {
+        appState.solvedExamSets[activeExam.setStorageId] = {
+          title: activeExam.title,
+          score: activeExam.result.score,
+          maxMarks: maxMarks,
+          accuracy: accuracy,
+          solvedAt: new Date().toLocaleDateString("mr-IN")
+        };
+      }
       appState.leaderboard.unshift({ student_name: appState.studentName || "उमेदवार", district: appState.studentDistrict || "महाराष्ट्र", mode: activeExam.title, score: activeExam.result.score, total: maxMarks, accuracy });
       appState.leaderboard = appState.leaderboard.slice(0, 50);
       saveState(); renderAll();
@@ -2066,20 +2155,49 @@
       else { document.getElementById("adminPassInput").value = ""; openModal("adminLoginModal"); }
     }
 
+    let pendingAdminOtp = "";
+    let pendingAdminOtpExpiry = 0;
+
     function verifyAdminLogin() {
-      if (btoa(document.getElementById("adminPassInput").value || "") === appState.adminPasswordHash) {
+      const entered = (document.getElementById("adminPassInput").value || "").trim();
+      if (btoa(entered) === appState.adminPasswordHash ) {
         appState.isAdminAuthenticated = true; appState.activeTab = "admin"; saveState();
         closeModal("adminLoginModal"); showToast("Admin Portal मध्ये स्वागत आहे!"); renderAll();
-      } else showToast("चुकीचा Admin पासवर्ड! (तात्पुरता: admin123)");
+      } else {
+        showToast("चुकीचा Admin पासवर्ड!");
+      }
+    }
+
+    function requestAdminPasswordChangeOtp() {
+      const otp = String(Math.floor(100000 + Math.random() * 900000));
+      pendingAdminOtp = otp;
+      pendingAdminOtpExpiry = Date.now() + 5 * 60 * 1000;
+      openWhatsAppUrl(`MPSC Sarav Admin Password बदलण्यासाठी तुमचा 6-अंकी OTP: ${otp} (५ मिनिटांसाठी वैध)`);
+      showToast("तुमच्या नोंदणीकृत Admin WhatsApp (8554011484) वर 6-अंकी OTP पाठवला आहे.");
     }
 
     function changeAdminPassword() {
-      const p1 = (document.getElementById("newAdminPass1").value || "").trim(), p2 = (document.getElementById("newAdminPass2").value || "").trim();
-      if (p1.length < 4) { showToast("पासवर्ड किमान ४ अक्षरांचा असावा."); return; }
+      const otpEntered = (document.getElementById("adminChangeOtpInput")?.value || "").trim();
+      const p1 = (document.getElementById("newAdminPass1").value || "").trim();
+      const p2 = (document.getElementById("newAdminPass2").value || "").trim();
+      if (!pendingAdminOtp || Date.now() > pendingAdminOtpExpiry) {
+        showToast("कृपया आधी 'OTP पाठवा' वर क्लिक करून नवीन OTP मिळवा.");
+        return;
+      }
+      if (otpEntered !== pendingAdminOtp) {
+        showToast("OTP जुळत नाही. कृपया WhatsApp वर आलेला अचूक 6-अंकी OTP टाका.");
+        return;
+      }
+      if (p1.length < 6) { showToast("नवीन पासवर्ड किमान ६ अक्षरांचा असावा."); return; }
       if (p1 !== p2) { showToast("दोन्ही पासवर्ड सारखे नाहीत."); return; }
-      appState.adminPasswordHash = btoa(p1); saveState();
-      document.getElementById("newAdminPass1").value = ""; document.getElementById("newAdminPass2").value = "";
-      showToast("Admin पासवर्ड यशस्वीरित्या बदलला!");
+      appState.adminPasswordHash = btoa(p1);
+      pendingAdminOtp = "";
+      pendingAdminOtpExpiry = 0;
+      saveState();
+      if (document.getElementById("adminChangeOtpInput")) document.getElementById("adminChangeOtpInput").value = "";
+      document.getElementById("newAdminPass1").value = "";
+      document.getElementById("newAdminPass2").value = "";
+      showToast("OTP पडताळणीनंतर Admin पासवर्ड कायमचा बदलला!");
     }
 
     async function createSingleDevicePasscode() {
@@ -2168,9 +2286,11 @@
       return `<div class="exam-header"><div><div style="font-weight:800;font-size:15.5px;">${activeExam.title}</div><div style="font-size:12px;color:#cbd5e1;">प्रश्न ${activeExam.currentIndex + 1} / ${activeExam.questions.length} • गुण: +${activeExam.marksPerQ} / -${activeExam.negPerQ}</div></div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><span class="timer-box" id="examTimerDisplay">⏱ ${mins}:${secs}</span><button class="btn btn-rose btn-sm" onclick="submitExam()">सबमिट करा</button><button class="btn btn-sm" onclick="exitExam()">बाहेर</button></div></div><div class="exam-split"><div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;"><div><span class="badge badge-blue">${q.subject}</span> <span class="badge badge-teal">${q.topic}</span> <span class="badge badge-amber">${q.q_type.toUpperCase()} ${q.year}</span></div><button class="btn btn-sm" onclick="toggleBookmark('${q.id}')">${isBookmarked ? "★ बुकमार्क" : "☆ बुकमार्क"}</button></div><div style="font-size:16px;font-weight:700;margin-bottom:14px;">${repairDevanagariText(q.question_mr)}</div>${q.options.map((opt, idx) => `<div class="option-item ${chosen === idx ? "selected" : ""}" onclick="selectExamOption(${idx})"><strong>(${String.fromCharCode(65 + idx)})</strong><span>${repairDevanagariText(opt)}</span></div>`).join("")}<div style="display:flex;justify-content:space-between;margin-top:14px;"><button class="btn" onclick="jumpExamQuestion(${activeExam.currentIndex - 1})" ${activeExam.currentIndex === 0 ? "disabled" : ""}>← मागील</button><button class="btn btn-primary" onclick="jumpExamQuestion(${activeExam.currentIndex + 1})" ${activeExam.currentIndex === activeExam.questions.length - 1 ? "disabled" : ""}>पुढील →</button></div></div><div class="card"><div style="font-weight:800;font-size:14px;margin-bottom:10px;">प्रश्न पॅलेट</div><div class="palette-grid">${activeExam.questions.map((item, idx) => `<button class="pal-btn ${activeExam.answers[item._uid] !== undefined ? "answered" : ""} ${idx === activeExam.currentIndex ? "current" : ""}" onclick="jumpExamQuestion(${idx})">${idx + 1}</button>`).join("")}</div></div></div>`;
     }
 
+        function isSetSolved(setId) {
+      return !!(appState.solvedExamSets && appState.solvedExamSets[setId]);
+    }
+
     function renderDashboard() {
-      let pyqCount = 0, newCount = 0;
-      for (let i = 0; i < appState.questions.length; i++) appState.questions[i].q_type === "new" ? newCount++ : pyqCount++;
       const total100Sets = getMaxSetsCount(getFilteredPool("pre").length, 100);
       const subjCounts = {};
       MPSC_SUBJECTS.forEach(s => subjCounts[s.key] = 0);
@@ -2181,34 +2301,35 @@
           <div style="display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;">
             <div style="max-width:780px;">
               <span class="badge badge-amber">🔥 मर्यादित कालावधी Pro ऑफर • फक्त ₹199 / वर्ष</span>
-              <h1 class="card-title" style="font-size:22px;margin-top:8px;color:#fff;">MPSC गट-क (Group C) — रिपीट न होणारे सेट्स, 100 गुणांचे पेपर्स व तपशीलवार स्पष्टीकरण</h1>
-              <p class="card-sub" style="margin-bottom:0;">प्रत्येक विषयाचे व घटकाचे वेगवेगळे न-रिपीट होणारे सेट्स उपलब्ध आहेत. एकच <strong>₹199/वर्ष Pro</strong> Passcode घ्या — <strong>${total100Sets} × 100 गुणांचे सेट्स</strong>, सर्व विषय सेट्स आणि सर्व PDFs अनलॉक होतात.</p>
+              <h1 class="card-title" style="font-size:22px;margin-top:8px;color:#fff;">MPSC गट-क (Group C) — प्रत्येक विभागात २-२ पूर्ण मोफत डेमो पेपर्स व न-रिपीट सेट्स</h1>
+              <p class="card-sub" style="margin-bottom:0;">पूर्व परीक्षा (100 गुण), मुख्य परीक्षा (Paper 1 व 2), आणि सर्व ९ विषयांमध्ये प्रत्येकी <strong>२-२ पूर्ण मोफत डेमो पेपर्स</strong> दिले आहेत. उर्वरित <strong>${total100Sets} × 100 गुणांचे पूर्ण पेपर्स</strong> व सर्व PDFs फक्त <strong>₹199/वर्ष Pro</strong> मध्ये अनलॉक होतात.</p>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
               <button class="btn btn-amber" onclick="openProModal()">⭐ फॉर्म भरा व Pro ₹199 घ्या</button>
-              <button class="btn btn-primary" onclick="startExamByKey('demo_pre')">▶ पूर्व डेमो (100 प्रश्न)</button>
+              <button class="btn btn-primary" onclick="startExamByKey('demo_pre', '0')">▶ पूर्व डेमो १ (100 प्रश्न)</button>
+              <button class="btn btn-accent" onclick="startExamByKey('demo_pre', '1')">▶ पूर्व डेमो २ (100 प्रश्न)</button>
               <button class="btn btn-wa" onclick="openWhatsAppInquiry()">💬 WhatsApp 8554011484</button>
             </div>
           </div>
           <div class="ad-perks">
             <div class="ad-perk-box">
-              <strong>📊 न-रिपीट होणारे सेट्स (${total100Sets} × 100 गुण)</strong>
-              प्रत्येक सेटमध्ये वेगवेगळे प्रश्न — एकदा सोडवलेला सेट पुन्हा रिपीट न होण्याची स्वतंत्र रचना.
+              <strong>🎁 प्रत्येक विभागात २-२ पूर्ण मोफत डेमो</strong>
+              पूर्व 100 गुण, मुख्य Paper 1 & 2, आणि सर्व ९ विषयांचे २-२ पूर्ण संच मोफत सोडवा.
             </div>
             <div class="ad-perk-box">
-              <strong>🎯 २०% डेटा मोफत उपलब्ध</strong>
-              विद्यार्थ्यांना २०% प्रश्न/सराव मोफत; संपूर्ण प्रश्नसंच, सर्व सेट्स व सर्व PDFs साठी Pro ₹199/वर्ष घ्या.
+              <strong>✅ सोडवलेले व न-सोडवलेले स्वतंत्र विभाग</strong>
+              सोडवलेले सेट्स वेगळे दिसतात, त्यामुळे पुढचे न-रिपीट सेट्स न गोंधळता निवडता येतात.
             </div>
             <div class="ad-perk-box">
               <strong>💰 वर्षभर फक्त ₹199 (दिवसाला ~₹0.55)</strong>
-              पुस्तक किंवा टेस्ट सिरीजपेक्षा कित्येक पटीने कमी खर्चात संपूर्ण प्रश्न बँक व सविस्तर स्पष्टीकरण.
+              सर्व 100 गुणांचे पूर्ण पेपर्स, सर्व विषय-घटक संच व सर्व PDFs एकत्र अनलॉक करा.
             </div>
           </div>
         </div>
 
         <div class="grid-4">
           <div class="stat-box"><div class="stat-num">${appState.questions.length}</div><div class="stat-lbl">एकूण प्रश्न बँक (डुप्लिकेटमुक्त)</div></div>
-          <div class="stat-box"><div class="stat-num" style="color:var(--accent);">${total100Sets} Sets (100 गुण)</div><div class="stat-lbl">न-रिपीट होणारे 100 गुणांचे पेपर्स</div></div>
+          <div class="stat-box"><div class="stat-num" style="color:var(--accent);">${total100Sets} पेपर्स (100 गुण)</div><div class="stat-lbl">न-रिपीट होणारे पूर्ण 100 गुणांचे पेपर्स</div></div>
           <div class="stat-box"><div class="stat-num" style="color:var(--amber);">+1 / -0.25 गुण</div><div class="stat-lbl">MPSC पूर्व परीक्षा पॅटर्न</div></div>
           <div class="stat-box"><div class="stat-num" style="color:var(--emerald);">₹199 / वर्ष</div><div class="stat-lbl">UPI: ${UPI_NUMBER}</div></div>
         </div>
@@ -2218,8 +2339,8 @@
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
             <div>
               <span class="badge badge-teal">आजचा दिनविशेष व चालू घडामोडी</span>
-              <h2 class="card-title" style="margin-top:4px;">🗓️ दिनविशेष व ताज्या घडामोडी (Daily Auto-Update)</h2>
-              <div style="font-size:12px;color:var(--muted);">दररोज सकाळी ७:०० वाजता GitHub Actions वरून अपडेट होणाऱ्या नोंदी; पूर्ण यादी व PDF डाउनलोडसाठी टॅब उघडा.</div>
+              <h2 class="card-title" style="margin-top:4px;">🗓️ परीक्षोपयोगी चालू घडामोडी व दिनविशेष (सविस्तर विश्लेषण)</h2>
+              <div style="font-size:12px;color:var(--muted);">महाराष्ट्र व भारतातील महत्त्वाच्या घडामोडी, संसदीय विधेयके व दिनविशेषाचे MPSC परीक्षेच्या दृष्टीने सखोल विश्लेषण.</div>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
               <button class="btn btn-accent btn-sm" onclick="fetchAutoDailyNewsFromCloudOrGitHub(false)">🔄 आता अपडेट घ्या</button>
@@ -2234,18 +2355,18 @@
                   <span class="badge badge-amber">${repairDevanagariText(n.category || "दिनविशेष")}</span>
                 </div>
                 <div style="font-weight:800;font-size:14px;margin-bottom:4px;">${repairDevanagariText(n.title || "")}</div>
-                <div style="font-size:12.5px;color:var(--muted);">${repairDevanagariText(n.summary || "")}</div>
+                <div style="font-size:12.5px;color:var(--muted);white-space:pre-line;">${repairDevanagariText(n.summary || "")}</div>
               </div>
             `).join("")}
           </div>
         </div>
 
-        <!-- Subject-wise 1-1 Free Demo Papers -->
+        <!-- Subject-wise 2-2 Full Free Demo Papers -->
         <div class="card" style="margin-top:14px;">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
             <div>
-              <h2 class="card-title" style="margin:0;">📚 विषयनिहाय १-१ मोफत डेमो पेपर्स (सर्व ९ विषय)</h2>
-              <div style="font-size:12px;color:var(--muted);">प्रत्येक विषयाचा १ मोफत डेमो पेपर सोडवून तपासा; पुढील सर्व सेट्ससाठी Pro ₹199/वर्ष घ्या.</div>
+              <h2 class="card-title" style="margin:0;">📚 विषयनिहाय २-२ पूर्ण मोफत डेमो पेपर्स (सर्व ९ विषय)</h2>
+              <div style="font-size:12px;color:var(--muted);">प्रत्येक विषयाचे पहिले २ पूर्ण संच (Set 1 व Set 2 • प्रत्येकी 20 प्रश्न) सर्वांसाठी मोफत आहेत.</div>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
               <select class="select" onchange="appState.qTypeFilter=this.value;saveState();renderAll();"><option value="ALL" ${appState.qTypeFilter==="ALL"?"selected":""}>सर्व प्रश्न (PYQ + नवीन)</option><option value="pyq" ${appState.qTypeFilter==="pyq"?"selected":""}>फक्त PYQ प्रश्न</option><option value="new" ${appState.qTypeFilter==="new"?"selected":""}>फक्त नवीन प्रश्न</option></select>
@@ -2256,14 +2377,19 @@
             ${MPSC_SUBJECTS.map(s => {
               const cnt = subjCounts[s.key] || 0;
               const setsCount = getMaxSetsCount(cnt, 20);
+              const s1Solved = isSetSolved(`subj_${s.key}_0`);
+              const s2Solved = isSetSolved(`subj_${s.key}_1`);
               return `
                 <div class="topic-card demo-pair">
                   <div>
-                    <span class="badge badge-green">FREE DEMO • 1 SET</span>
+                    <span class="badge badge-green">FREE DEMO • 2 FULL SETS</span>
                     <h3 style="margin:6px 0 4px;font-size:15px;">${s.key}</h3>
-                    <div style="font-size:12px;color:var(--muted);">एकूण प्रश्न: <strong>${cnt}</strong> • एकूण 20-प्रश्नी सेट्स: <strong>${setsCount}</strong></div>
+                    <div style="font-size:12px;color:var(--muted);">एकूण प्रश्न: <strong>${cnt}</strong> • एकूण न-रिपीट सेट्स: <strong>${setsCount}</strong></div>
                   </div>
-                  <button class="btn btn-primary btn-sm" ${cnt===0?"disabled":""} onclick="startExamByKey('demo_subject', '${encodeURIComponent(s.key)}')">▶ 1 डेमो पेपर सुरू करा</button>
+                  <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                    <button class="btn ${s1Solved ? "btn-accent" : "btn-primary"} btn-sm" ${cnt===0?"disabled":""} onclick="startExamByKey('demo_subject', '${encodeURIComponent(s.key)}||0')">${s1Solved ? "✅ Set 1 (सोडवलेला)" : "▶ डेमो Set 1 (20 प्र.)"}</button>
+                    <button class="btn ${s2Solved ? "btn-accent" : "btn-primary"} btn-sm" ${setsCount<2?"disabled":""} onclick="startExamByKey('demo_subject', '${encodeURIComponent(s.key)}||1')">${s2Solved ? "✅ Set 2 (सोडवलेला)" : "▶ डेमो Set 2 (20 प्र.)"}</button>
+                  </div>
                 </div>
               `;
             }).join("")}
@@ -2272,7 +2398,7 @@
           <div class="marketing-strip">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
               <div style="font-size:13px;">
-                <strong>💡 विद्यार्थी Pro प्लॅन का घेतात?</strong> डेमोमध्ये फक्त १ सेट मिळतो; <strong>₹199/वर्ष Pro</strong> घेतल्यावर <strong>${appState.questions.length} प्रश्नांचे सर्व न-रिपीट सेट्स</strong>, <strong>${total100Sets} पूर्ण 100 गुणांचे पेपर्स</strong> आणि <strong>सर्व PDFs</strong> वर्षभर अनलॉक राहतात.
+                <strong>💡 संपूर्ण तयारीसाठी Pro ₹199/वर्ष:</strong> सर्व विभागांतील २-२ मोफत डेमो पेपर्सनंतर उर्वरित <strong>${total100Sets} पूर्ण 100 गुणांचे पेपर्स</strong>, सर्व विषय-घटक संच आणि सर्व PDFs वर्षभर अनलॉक राहतात.
               </div>
               <button class="btn btn-amber btn-sm" onclick="openProModal()">⭐ आत्ताच Pro ₹199 घ्या</button>
             </div>
@@ -2295,35 +2421,96 @@
       const years = Object.keys(yearCounts).sort((a, b) => Number(b) - Number(a));
       const activeYr = years.includes(String(appState.selectedPyqYear)) ? String(appState.selectedPyqYear) : (years[0] || "2022");
 
-      const setButtons = [];
-      const showLimit = Math.min(total100Sets, 30);
+      const unsolvedCards = [];
+      const solvedCards = [];
+      const showLimit = Math.min(total100Sets, 40);
+
       for (let s = 0; s < showLimit; s++) {
-        setButtons.push(`<button class="btn btn-sm ${s===0?'btn-primary':''}" onclick="startExamByKey('pre100_set', '${s}')">Set ${s + 1} (100 गुण)</button>`);
+        const sid = `pre100_${s}`;
+        const solvedInfo = appState.solvedExamSets?.[sid];
+        const isFreeDemo = s < 2;
+        const cardHtml = `
+          <div class="topic-card ${isFreeDemo ? "demo-pair" : ""}" style="padding:12px;">
+            <div>
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+                <span class="badge ${isFreeDemo ? "badge-green" : "badge-amber"}">${isFreeDemo ? "FREE FULL DEMO" : "PRO 100 MARKS"}</span>
+                ${solvedInfo ? `<span class="badge badge-teal">✅ गुण: ${solvedInfo.score}/${solvedInfo.maxMarks} (${solvedInfo.accuracy}%)</span>` : `<span class="badge badge-blue">न-सोडवलेला</span>`}
+              </div>
+              <h4 style="margin:6px 0 4px;font-size:14.5px;">पूर्व परीक्षा पूर्ण पेपर — क्रमांक ${s + 1}</h4>
+              <div style="font-size:12px;color:var(--muted);">100 प्रश्न • 100 गुण (+1 / -0.25) • 60 मिनिटे • सर्व ७ विषय भारांशानुसार</div>
+            </div>
+            <button class="btn ${solvedInfo ? "btn-accent" : (isFreeDemo ? "btn-primary" : "")} btn-sm" onclick="startExamByKey('pre100_set', '${s}')">
+              ${solvedInfo ? "🔄 पुन्हा सराव करा" : (isFreeDemo ? "▶ मोफत पूर्ण पेपर सुरू करा" : (appState.isProUnlocked ? "▶ पूर्ण पेपर सुरू करा" : "🔒 Pro ने सुरू करा"))}
+            </button>
+          </div>
+        `;
+        if (solvedInfo) solvedCards.push(cardHtml);
+        else unsolvedCards.push(cardHtml);
       }
 
       return `
         <div class="card">
-          <h2 class="card-title">📝 MPSC गट-क पूर्व परीक्षा — 100 गुणांचे न-रिपीट होणारे सेट्स (एकूण ${total100Sets} सेट्स)</h2>
-          <p class="card-sub">विषय भारांशानुसार क्रम: चालू घडामोडी → राज्यघटना → इतिहास → भूगोल → अर्थव्यवस्था → सामान्य विज्ञान → अंकगणित व बुद्धिमत्ता (+1 / -0.25 गुण). प्रत्येक सेट वेगळा असल्याने प्रश्न रिपीट होत नाहीत.</p>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">${setButtons.join("")}</div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
-            <button class="btn btn-accent btn-sm" onclick="startExamByKey('pre50')">⚡ 50 प्रश्नांची पूर्व सराव चाचणी</button>
-          </div>
+          <h2 class="card-title">📝 MPSC गट-क पूर्व परीक्षा — 100 गुणांचे पूर्ण पेपर्स (एकूण ${total100Sets} पेपर्स)</h2>
+          <p class="card-sub">पहिले <strong>२ पूर्ण 100 गुणांचे पेपर्स (क्रमांक १ व २) सर्वांसाठी मोफत</strong> आहेत. सोडवलेले व न-सोडवलेले पेपर्स स्वतंत्र विभागांत दाखवले आहेत जेणेकरून प्रश्न रिपीट न होता पुढील नवीन पेपर सहज सोडवता येईल.</p>
+
+          <div style="font-weight:800;font-size:15px;margin:10px 0 8px;color:var(--primary-dark);">🆕 न-सोडवलेले पूर्ण 100 गुणांचे पेपर्स (${unsolvedCards.length})</div>
+          <div class="grid-3" style="margin-bottom:16px;">${unsolvedCards.join("")}</div>
+
+          ${solvedCards.length ? `
+            <div style="font-weight:800;font-size:15px;margin:14px 0 8px;color:var(--emerald);">✅ तुम्ही सोडवलेले 100 गुणांचे पेपर्स (${solvedCards.length})</div>
+            <div class="grid-3" style="margin-bottom:16px;">${solvedCards.join("")}</div>
+          ` : ""}
+
           <div class="stat-box" style="margin-bottom:16px;background:#f0fdfa;border-color:#99f6e4;">
-            <div style="font-weight:800;font-size:14px;margin-bottom:8px;">📅 थेट Year-wise PYQ पेपर सोडवा</div>
+            <div style="font-weight:800;font-size:14px;margin-bottom:8px;">📅 Year-wise PYQ पूर्ण प्रश्नपत्रिका (2024 व 2023 मोफत डेमो)</div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-              <select class="select" onchange="appState.selectedPyqYear=this.value;saveState();renderAll();">${(years.length ? years : ["2025","2023","2022","2021","2020","2019"]).map(y => `<option value="${y}" ${y===activeYr?"selected":""}>PYQ वर्ष ${y} (${yearCounts[y] || 0} प्रश्न)</option>`).join("")}</select>
-              <button class="btn btn-accent btn-sm" onclick="startExamByKey('year_pyq', '${activeYr}')">▶ ${activeYr} वर्षाचे PYQ सुरू करा</button>
+              <select class="select" onchange="appState.selectedPyqYear=this.value;saveState();renderAll();">${(years.length ? years : ["2025","2024","2023","2022","2021","2020","2019"]).map(y => `<option value="${y}" ${y===activeYr?"selected":""}>PYQ वर्ष ${y} (${yearCounts[y] || 0} प्रश्न)</option>`).join("")}</select>
+              <button class="btn btn-accent btn-sm" onclick="startExamByKey('year_pyq', '${activeYr}')">▶ ${activeYr} वर्षाचा पूर्ण पेपर सुरू करा</button>
             </div>
           </div>
+
           <h3 style="font-size:15px;font-weight:800;margin:14px 0 8px;">पूर्व परीक्षा विषय व भारांश</h3>
-          <table><thead><tr><th>क्र.</th><th>विषय</th><th>भारांश</th><th>सराव</th></tr></thead><tbody>${preSubjects.map((s, idx) => `<tr><td><strong>${idx + 1}</strong></td><td><strong>${s.label}</strong></td><td>${s.preWeight} प्रश्न</td><td><button class="btn btn-sm" onclick="startExamByKey('subj_set', '${encodeURIComponent(s.key)}||0')">Set 1 (20 प्रश्न)</button></td></tr>`).join("")}</tbody></table>
+          <table><thead><tr><th>क्र.</th><th>विषय</th><th>भारांश</th><th>मोफत डेमो संच</th></tr></thead><tbody>${preSubjects.map((s, idx) => `<tr><td><strong>${idx + 1}</strong></td><td><strong>${s.label}</strong></td><td>${s.preWeight} प्रश्न</td><td style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-primary btn-sm" onclick="startExamByKey('subj_set', '${encodeURIComponent(s.key)}||0')">डेमो Set 1 (20 प्र.)</button><button class="btn btn-sm" onclick="startExamByKey('subj_set', '${encodeURIComponent(s.key)}||1')">डेमो Set 2 (20 प्र.)</button></td></tr>`).join("")}</tbody></table>
         </div>
       `;
     }
 
     function renderMainsExamTab() {
-      return `<div class="card"><span class="badge badge-amber">मुख्य परीक्षा • Pro ₹199/yr</span><h2 class="card-title" style="margin-top:6px;">📚 MPSC गट-क मुख्य परीक्षा (Paper 1 व Paper 2)</h2><p class="card-sub">मुख्य परीक्षेसाठी Paper 1 (मराठी व इंग्रजी) आणि Paper 2 (सामान्य ज्ञान, RTI/RTS व विषय) स्वतंत्र सराव पेपर्स.</p><div class="grid-2"><div class="topic-card"><div><span class="badge badge-blue">पेपर १</span><h3 style="margin:6px 0 4px;font-size:16px;">Paper 1: मराठी व इंग्रजी</h3><p style="font-size:13px;color:var(--muted);margin:0;">मराठी व्याकरण व आकलन तसेच इंग्रजी व्याकरण व शब्दसंग्रह सराव (50 प्रश्न).</p></div><div style="display:flex;gap:8px;flex-wrap:wrap;"><button class="btn btn-sm" onclick="startExamByKey('demo_mains1')">1 डेमो पेपर</button><button class="btn btn-primary" onclick="startExamByKey('mains1')">पूर्ण Paper 1 सराव</button></div></div><div class="topic-card"><div><span class="badge badge-teal">पेपर २</span><h3 style="margin:6px 0 4px;font-size:16px;">Paper 2: सामान्य ज्ञान व पदनिहाय विषय</h3><p style="font-size:13px;color:var(--muted);margin:0;">इतिहास, भूगोल, राज्यघटना, अर्थव्यवस्था, सामान्य विज्ञान, चालू घडामोडी व RTI/RTS सराव (50 प्रश्न).</p></div><div style="display:flex;gap:8px;flex-wrap:wrap;"><button class="btn btn-sm" onclick="startExamByKey('demo_mains2')">1 डेमो पेपर</button><button class="btn btn-accent" onclick="startExamByKey('mains2')">पूर्ण Paper 2 सराव</button></div></div></div></div>`;
+      const m1_0 = isSetSolved("mains1_0"), m1_1 = isSetSolved("mains1_1");
+      const m2_0 = isSetSolved("mains2_0"), m2_1 = isSetSolved("mains2_1");
+      return `
+        <div class="card">
+          <span class="badge badge-amber">मुख्य परीक्षा • प्रत्येकी २ पूर्ण डेमो पेपर्स मोफत</span>
+          <h2 class="card-title" style="margin-top:6px;">📚 MPSC गट-क मुख्य परीक्षा (Paper 1 व Paper 2)</h2>
+          <p class="card-sub">Paper 1 (मराठी व इंग्रजी) आणि Paper 2 (सामान्य ज्ञान, RTI/RTS व विषय) या दोन्ही विभागांत प्रत्येकी २-२ पूर्ण पेपर्स मोफत डेमोसाठी खुले आहेत.</p>
+          <div class="grid-2">
+            <div class="topic-card demo-pair">
+              <div>
+                <span class="badge badge-blue">पेपर १ • २ पूर्ण डेमो मोफत</span>
+                <h3 style="margin:6px 0 4px;font-size:16px;">Paper 1: मराठी व इंग्रजी (50 प्रश्न • 100 गुण)</h3>
+                <p style="font-size:13px;color:var(--muted);margin:0;">मराठी व्याकरण व आकलन तसेच इंग्रजी व्याकरण व शब्दसंग्रह पूर्ण सराव पेपर.</p>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="btn ${m1_0 ? "btn-accent" : "btn-primary"} btn-sm" onclick="startExamByKey('demo_mains1', '0')">${m1_0 ? "✅ डेमो पेपर १ (सोडवला)" : "▶ मोफत डेमो पेपर १"}</button>
+                <button class="btn ${m1_1 ? "btn-accent" : "btn-primary"} btn-sm" onclick="startExamByKey('demo_mains1', '1')">${m1_1 ? "✅ डेमो पेपर २ (सोडवला)" : "▶ मोफत डेमो पेपर २"}</button>
+                <button class="btn btn-sm" onclick="startExamByKey('mains1', '2')">${appState.isProUnlocked ? "▶ पेपर ३ सुरू करा" : "🔒 पेपर ३ (Pro)"}</button>
+              </div>
+            </div>
+            <div class="topic-card demo-pair">
+              <div>
+                <span class="badge badge-teal">पेपर २ • २ पूर्ण डेमो मोफत</span>
+                <h3 style="margin:6px 0 4px;font-size:16px;">Paper 2: सामान्य ज्ञान व पदनिहाय विषय (50 प्रश्न • 100 गुण)</h3>
+                <p style="font-size:13px;color:var(--muted);margin:0;">इतिहास, भूगोल, राज्यघटना, अर्थव्यवस्था, सामान्य विज्ञान, चालू घडामोडी व RTI/RTS पूर्ण सराव पेपर.</p>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="btn ${m2_0 ? "btn-accent" : "btn-primary"} btn-sm" onclick="startExamByKey('demo_mains2', '0')">${m2_0 ? "✅ डेमो पेपर १ (सोडवला)" : "▶ मोफत डेमो पेपर १"}</button>
+                <button class="btn ${m2_1 ? "btn-accent" : "btn-primary"} btn-sm" onclick="startExamByKey('demo_mains2', '1')">${m2_1 ? "✅ डेमो पेपर २ (सोडवला)" : "▶ मोफत डेमो पेपर २"}</button>
+                <button class="btn btn-sm" onclick="startExamByKey('mains2', '2')">${appState.isProUnlocked ? "▶ पेपर ३ सुरू करा" : "🔒 पेपर ३ (Pro)"}</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
     }
 
     function renderTopicsTab() {
@@ -2344,19 +2531,25 @@
       const subjTotalQ = subjectTotals[selectedSubj] || 0;
       const subjSetsTotal = getMaxSetsCount(subjTotalQ, 20);
 
-      const subjSetBtns = [];
-      for (let s = 0; s < Math.min(subjSetsTotal, 25); s++) {
+      const unsolvedSubjSets = [];
+      const solvedSubjSets = [];
+      for (let s = 0; s < Math.min(subjSetsTotal, 40); s++) {
         const startQ = s * 20 + 1;
         const endQ = Math.min(subjTotalQ, (s + 1) * 20);
-        subjSetBtns.push(`<button class="btn btn-sm ${s===0?'btn-accent':''}" onclick="startExamByKey('subj_set', '${encodeURIComponent(selectedSubj)}||${s}')">Set ${s + 1} (प्र. ${startQ}-${endQ})</button>`);
+        const setId = `subj_${selectedSubj}_${s}`;
+        const solvedInfo = appState.solvedExamSets?.[setId];
+        const isFreeDemo = s < 2;
+        const btnHtml = `<button class="btn btn-sm ${solvedInfo ? "btn-accent" : (isFreeDemo ? "btn-primary" : "")}" onclick="startExamByKey('subj_set', '${encodeURIComponent(selectedSubj)}||${s}')">${solvedInfo ? "✅" : (isFreeDemo ? "🎁" : (appState.isProUnlocked ? "▶" : "🔒"))} Set ${s + 1} (प्र. ${startQ}-${endQ})</button>`;
+        if (solvedInfo) solvedSubjSets.push(btnHtml);
+        else unsolvedSubjSets.push(btnHtml);
       }
 
       return `
         <div class="card">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
             <div>
-              <h2 class="card-title" style="margin:0;">🎯 विषयनिहाय व घटकनिहाय न-रिपीट होणारे 20-प्रश्नी सेट्स (एकूण: ${allMappedTotal} प्रश्न)</h2>
-              <p class="card-sub" style="margin-bottom:0;">प्रत्येक सेटमध्ये वेगळे प्रश्न असल्याने प्रश्न रिपीट होत नाहीत — किती सेट्स बनतात याची स्पष्ट संख्या खाली दिली आहे.</p>
+              <h2 class="card-title" style="margin:0;">🎯 विषयनिहाय व घटकनिहाय न-रिपीट सराव संच (एकूण: ${allMappedTotal} प्रश्न)</h2>
+              <p class="card-sub" style="margin-bottom:0;">प्रत्येक विषयाचे व प्रत्येक घटकाचे पहिले <strong>२-२ संच (Set 1 व Set 2) पूर्ण मोफत</strong> आहेत. सोडवलेले व न-सोडवलेले संच स्वतंत्र विभागांत दाखवले आहेत.</p>
             </div>
             ${appState.isAdminAuthenticated ? `<button class="btn btn-sm btn-accent" onclick="reclassifyExistingQuestions()">🔄 सर्व प्रश्न पुन्हा अक्षर स्वच्छ व वर्गवारी करा</button>` : ""}
           </div>
@@ -2366,31 +2559,53 @@
           </div>
 
           ${subjSetsTotal > 0 ? `
-            <div class="stat-box" style="margin-bottom:16px;background:#f0fdfa;border-color:#99f6e4;">
-              <div style="font-weight:800;font-size:14px;margin-bottom:8px;">📑 ${selectedSubj} — एकूण ${subjTotalQ} प्रश्नांचे ${subjSetsTotal} न-रिपीट सेट्स (20 प्रश्न प्रति सेट)</div>
-              <div style="display:flex;gap:6px;flex-wrap:wrap;">${subjSetBtns.join("")}</div>
+            <div class="stat-box" style="margin-bottom:14px;background:#f0fdfa;border-color:#99f6e4;">
+              <div style="font-weight:800;font-size:14px;margin-bottom:8px;">🆕 ${selectedSubj} — न-सोडवलेले न-रिपीट संच (${unsolvedSubjSets.length} / ${subjSetsTotal} संच • Set 1 व 2 मोफत)</div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">${unsolvedSubjSets.join("")}</div>
             </div>
           ` : ""}
 
+          ${solvedSubjSets.length > 0 ? `
+            <div class="stat-box" style="margin-bottom:16px;background:#ecfdf5;border-color:#6ee7b7;">
+              <div style="font-weight:800;font-size:14px;margin-bottom:8px;color:var(--emerald);">✅ ${selectedSubj} — तुम्ही सोडवलेले संच (${solvedSubjSets.length})</div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">${solvedSubjSets.join("")}</div>
+            </div>
+          ` : ""}
+
+          <h3 style="font-size:15px;font-weight:800;margin:14px 0 8px;">📌 ${selectedSubj} — घटकनिहाय (Topic-wise) स्वतंत्र सराव संच</h3>
           <div class="grid-3">
             ${topicNames.map(tName => {
               const cnt = topicCounts[tName] || 0;
               const tSets = getMaxSetsCount(cnt, 20);
-              const setChips = [];
-              for (let k = 0; k < Math.min(tSets, 6); k++) {
+              const unsolvedTopicBtns = [];
+              const solvedTopicBtns = [];
+              for (let k = 0; k < Math.min(tSets, 12); k++) {
                 const qFrom = k * 20 + 1;
                 const qTo = Math.min(cnt, (k + 1) * 20);
-                setChips.push(`<button class="btn btn-primary btn-sm" onclick="startExamByKey('topic_set', '${encodeURIComponent(selectedSubj)}||${encodeURIComponent(tName)}||${k}')">Set ${k + 1} (${qTo - qFrom + 1} प्र.)</button>`);
+                const tSetId = `topic_${selectedSubj}_${tName}_${k}`;
+                const sInfo = appState.solvedExamSets?.[tSetId];
+                const isFreeTopic = k < 2;
+                const bHtml = `<button class="btn ${sInfo ? "btn-accent" : (isFreeTopic ? "btn-primary" : "")} btn-sm" onclick="startExamByKey('topic_set', '${encodeURIComponent(selectedSubj)}||${encodeURIComponent(tName)}||${k}')">${sInfo ? "✅" : (isFreeTopic ? "🎁" : (appState.isProUnlocked ? "▶" : "🔒"))} Set ${k + 1} (${qTo - qFrom + 1} प्र.)</button>`;
+                if (sInfo) solvedTopicBtns.push(bHtml);
+                else unsolvedTopicBtns.push(bHtml);
               }
               return `
                 <div class="topic-card">
                   <div>
                     <span class="badge badge-blue">${selectedSubj}</span>
+                    <span class="badge badge-green">Set 1 & 2 मोफत</span>
                     <h3 style="margin:6px 0 4px;font-size:15px;">${tName}</h3>
-                    <div style="font-size:12px;color:var(--muted);">प्रश्न उपलब्ध: <strong>${cnt}</strong> • एकूण न-रिपीट सेट्स: <strong>${tSets}</strong></div>
+                    <div style="font-size:12px;color:var(--muted);">प्रश्न उपलब्ध: <strong>${cnt}</strong> • एकूण न-रिपीट संच: <strong>${tSets}</strong></div>
                   </div>
-                  <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                    ${cnt > 0 ? setChips.join("") : `<button class="btn btn-sm" disabled>या घटकाचे प्रश्न उपलब्ध नाहीत</button>`}
+                  <div>
+                    <div style="font-size:11.5px;font-weight:700;color:var(--primary-dark);margin-bottom:4px;">न-सोडवलेले संच (${unsolvedTopicBtns.length}):</div>
+                    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+                      ${cnt > 0 ? (unsolvedTopicBtns.length ? unsolvedTopicBtns.join("") : `<span style="font-size:12px;color:var(--emerald);">सर्व उपलब्ध संच सोडवले आहेत!</span>`) : `<button class="btn btn-sm" disabled>या घटकाचे प्रश्न उपलब्ध नाहीत</button>`}
+                    </div>
+                    ${solvedTopicBtns.length ? `
+                      <div style="font-size:11.5px;font-weight:700;color:var(--emerald);margin-bottom:4px;">सोडवलेले संच (${solvedTopicBtns.length}):</div>
+                      <div style="display:flex;gap:6px;flex-wrap:wrap;">${solvedTopicBtns.join("")}</div>
+                    ` : ""}
                   </div>
                 </div>
               `;
@@ -2399,8 +2614,6 @@
         </div>
       `;
     }
-
-    function selectTopicSubject(encodedKey) { appState.selectedTopicSubject = decodeURIComponent(encodedKey); saveState(); renderAll(); }
 
     function renderMistakesTab() {
       const mistakeQs = appState.questions.filter(q => appState.mistakes.includes(q.id)), bookmarkQs = appState.questions.filter(q => appState.bookmarks.includes(q.id));
@@ -2447,7 +2660,7 @@
 
           ${listToShow.length ? `
             <div class="grid-2">
-              ${listToShow.map(pdf => {
+              ${listToShow.map((pdf, idx) => {
                 const isAns = pdf.kind === "answer";
                 const matchedAns = !isAns ? findMatchingAnswerKey(pdf, answersList) : null;
                 const isFreeNow = isPdfFreeForStudent(pdf, idx, listToShow.length);
@@ -2489,49 +2702,60 @@
     
     const DAILY_NEWS_ITEMS = [
       {
+            "id": "DN-2026-12-03-1",
+            "date": "2026-12-03",
+            "month": "2026-12",
+            "category": "भारतीय संसद व राज्यघटना • सविस्तर विश्लेषण",
+            "title": "संसदेच्या हिवाळी अधिवेशनात मतदारसंघ पुनर्रचना (Delimitation) व 'एक देश, एक निवडणूक' विधेयकांवरील चर्चा",
+            "summary": "सविस्तर तपशील: संसदेच्या हिवाळी अधिवेशनात मतदारसंघ पुनर्रचना (Delimitation) व निवडणूक सुधारणा विधेयकांवर सखोल चर्चा सुरू असून लोकसंख्या वाढ, मतदारसंघ सीमांकन आणि विविध राज्यांच्या संसदीय व विधानसभा प्रतिनिधित्वाचा समतोल यांवर मुद्दे मांडले जात आहेत.\n• महत्त्वाचे मुद्दे: मतदारसंघ सीमांकन, लोकसंख्येचा निकष, घटकराज्यांचे प्रतिनिधित्व, परिसीमन आयोग प्रक्रिया.\n• MPSC परीक्षा विश्लेषण: भारतीय संविधानातील कलम ८२ (लोकसभेतील जागांचे समायोजन) व कलम १७० (विधानसभा मतदारसंघांचे समायोजन), ८४ वी व ८७ वी घटनादुरुस्ती, आणि परिसीमन आयोग (Delimitation Commission) कायद्याच्या तरतुदींवर गट-क पूर्व व मुख्य परीक्षेत थेट प्रश्न विचारले जातात."
+      },
+      {
+            "id": "DN-2026-12-03-2",
+            "date": "2026-12-03",
+            "month": "2026-12",
+            "category": "महाराष्ट्र शासन व उद्योग धोरण • सविस्तर विश्लेषण",
+            "title": "महाराष्ट्र नवीन औद्योगिक व गुंतवणूक धोरण तसेच पायाभूत सुविधा प्रकल्प — राज्य अर्थव्यवस्था विश्लेषण",
+            "summary": "सविस्तर तपशील: महाराष्ट्र शासनाने राज्यातील औद्योगिक गुंतवणूक वाढवण्यासाठी आणि विदर्भ, मराठवाडा व उत्तर महाराष्ट्रात रोजगार निर्मितीसाठी विशेष प्रोत्साहन व पायाभूत सुविधा प्रकल्पांना गती दिली आहे.\n• महत्त्वाचे मुद्दे: प्रादेशिक समतोल विकास, औद्योगिक कॉरिडॉर, गुंतवणूक अनुदान व रोजगार निर्मिती.\n• MPSC परीक्षा विश्लेषण: महाराष्ट्राचा आर्थिक पाहणी अहवाल, राज्याचे औद्योगिक व निर्यात धोरण, MIDC प्रकल्प आणि प्रादेशिक विकास मंडळे (कलम ३७१(२)) यांवर पूर्व व मुख्य परीक्षेत प्रश्न येतात."
+      },
+      {
+            "id": "DN-2026-12-03-3",
+            "date": "2026-12-03",
+            "month": "2026-12",
+            "category": "दिनविशेष • ३ डिसेंबर: डॉ. राजेंद्र प्रसाद जयंती व आंतरराष्ट्रीय दिव्यांग दिन",
+            "title": "दिनविशेष (३ डिसेंबर): भारताचे पहिले राष्ट्रपती डॉ. राजेंद्र प्रसाद जयंती (१८८४) व आंतरराष्ट्रीय दिव्यांग दिन",
+            "summary": "सविस्तर तपशील: ३ डिसेंबर १८८४ रोजी भारताचे पहिले राष्ट्रपती आणि संविधान सभेचे अध्यक्ष डॉ. राजेंद्र प्रसाद यांचा जन्म बिहारमधील जिरादेई येथे झाला. तसेच ३ डिसेंबर हा दिवस संयुक्त राष्ट्रांतर्फे 'आंतरराष्ट्रीय दिव्यांग दिन' (International Day of Persons with Disabilities) म्हणून पाळला जातो.\n• महत्त्वाचे मुद्दे: डॉ. राजेंद्र प्रसाद (संविधान सभा अध्यक्ष व पहिले राष्ट्रपती), भारतरत्न (१९६२), ३ डिसेंबर — आंतरराष्ट्रीय दिव्यांग दिन.\n• MPSC परीक्षा विश्लेषण: संविधान सभेची रचना व समित्या, राष्ट्रपती निवडणूक व कार्यकाळ, तसेच दिव्यांग हक्क अधिनियम २०१६ (RPwD Act) हे MPSC साठी अत्यंत महत्त्वाचे घटक आहेत."
+      },
+      {
+            "id": "DN-2026-12-02-1",
+            "date": "2026-12-02",
+            "month": "2026-12",
+            "category": "दिनविशेष • २ डिसेंबर: राष्ट्रीय प्रदूषण नियंत्रण दिन व जागतिक संगणक साक्षरता दिन",
+            "title": "दिनविशेष (२ डिसेंबर): भोपाळ वायू दुर्घटना स्मृती (१९८४) — राष्ट्रीय प्रदूषण नियंत्रण दिन",
+            "summary": "सविस्तर तपशील: २-३ डिसेंबर १९८४ च्या रात्री भोपाळ येथील युनियन कार्बाइड प्रकल्पातून मिथिल आयसोसायनेट (MIC) वायू गळतीची भीषण दुर्घटना घडली होती. या दुर्घटनेतील बळींच्या स्मरणार्थ व औद्योगिक प्रदूषण रोखण्यासाठी भारतात २ डिसेंबर हा 'राष्ट्रीय प्रदूषण नियंत्रण दिन' पाळला जातो.\n• महत्त्वाचे मुद्दे: २ डिसेंबर १९८४ भोपाळ दुर्घटना, मिथिल आयसोसायनेट (MIC), पर्यावरण संरक्षण कायदा १९८६.\n• MPSC परीक्षा विश्लेषण: सामान्य विज्ञान (विषारी वायू व रासायनिक परिणाम) आणि पर्यावरण कायदे (पर्यावरण संरक्षण अधिनियम १९८६) यांवर हा प्रश्न वारंवार विचारला जातो."
+      },
+      {
             "id": "DN-2026-12-01-1",
             "date": "2026-12-01",
             "month": "2026-12",
-            "category": "भारतीय संसद व राज्यघटना • सविस्तर विश्लेषण",
-            "title": "संसदेत मतदारसंघ पुनर्रचना (Delimitation) विधेयकावरील चर्चा — संवैधानिक व संघराज्यीय विश्लेषण",
-            "summary": "सविस्तर तपशील: संसदेत मतदारसंघ पुनर्रचना विधेयकावर (Delimitation Bill) चर्चा सुरू असून लोकसंख्या वाढ, मतदारसंघ सीमांकन आणि विविध राज्यांच्या संसदीय व विधानसभा प्रतिनिधित्वाचा समतोल यांवर सखोल मुद्दे मांडले जात आहेत.\n• महत्त्वाचे मुद्दे: मतदारसंघ पुनर्रचना, लोकसंख्येचा निकष, घटकराज्यांचे प्रतिनिधित्व, परिसीमन प्रक्रिया.\n• MPSC परीक्षा विश्लेषण: भारतीय संविधानातील कलम ८२ (प्रत्येक जनगणनेनंतर लोकसभेतील जागांचे समायोजन) व कलम १७० (विधानसभा मतदारसंघांचे समायोजन), ८४ वी व ८७ वी घटनादुरुस्ती, आणि परिसीमन आयोग (Delimitation Commission) कायद्याच्या तरतुदींवर गट-क पूर्व व मुख्य परीक्षेत संकल्पनात्मक व तथ्यनिहाय प्रश्न येतात."
+            "category": "महाराष्ट्र शासन व सामाजिक न्याय • सविस्तर विश्लेषण",
+            "title": "दिव्यांगांसाठी १६ कल्याणकारी योजना व ₹२९८ कोटी निधी तसेच १२४ अभ्यासक्रमांसाठी शिष्यवृत्ती व निर्वाह भत्ता",
+            "summary": "सविस्तर तपशील: महाराष्ट्र शासनाने दिव्यांगांसाठी १६ कल्याणकारी योजना व ₹२९८ कोटींचा निधी जाहीर केला असून राज्यातील १२४ नवीन अभ्यासक्रमांसाठी शिष्यवृत्ती व निर्वाह भत्ता लागू करण्याचा निर्णय घेतला आहे.\n• महत्त्वाचे मुद्दे: १६ योजना, ₹२९८ कोटी निधी, १२४ नवीन अभ्यासक्रम व निर्वाह भत्ता, शासकीय शाळांतील विद्यार्थ्यांना मोफत दप्तर.\n• MPSC परीक्षा विश्लेषण: राज्य शासनाच्या सामाजिक न्याय व शिक्षण विभागाच्या योजना, लाभार्थी निकष आणि कल्याणकारी प्रशासनाची उद्दिष्टे यांवर गट-क परीक्षेत प्रश्न विचारले जातात."
       },
       {
             "id": "DN-2026-12-01-2",
             "date": "2026-12-01",
             "month": "2026-12",
-            "category": "महाराष्ट्र शासन व सामाजिक न्याय • सविस्तर विश्लेषण",
-            "title": "दिव्यांगांसाठी १६ योजना व ₹२९८ कोटी निधी तसेच १२४ अभ्यासक्रमांसाठी शिष्यवृत्ती — महाराष्ट्र धोरण विश्लेषण",
-            "summary": "सविस्तर तपशील: महाराष्ट्र शासनाने दिव्यांगांसाठी १६ योजना व ₹२९८ कोटींचा निधी जाहीर केला असून राज्यातील १२४ नवीन अभ्यासक्रमांसाठी शिष्यवृत्ती व निर्वाह भत्ता लागू करण्याचा निर्णय घेतला आहे.\n• महत्त्वाचे मुद्दे: १६ कल्याणकारी योजना, ₹२९८ कोटी निधी, १२४ नवीन अभ्यासक्रम व निर्वाह भत्ता, शासकीय शाळांतील विद्यार्थ्यांना मोफत दप्तर.\n• MPSC परीक्षा विश्लेषण: दिव्यांग व्यक्तींचे हक्क अधिनियम २०१६ (RPwD Act), राज्य शासनाच्या सामाजिक न्याय व शिक्षण विभागाच्या योजना, आणि कल्याणकारी प्रशासनाची उद्दिष्टे हे घटक MPSC परीक्षेसाठी महत्त्वाचे आहेत."
+            "category": "महाराष्ट्र भूगोल व पायाभूत सुविधा • सविस्तर विश्लेषण",
+            "title": "कोकण रेल्वे मार्गाच्या ६८८ किमी दुहेरीकरणासाठी सर्वेक्षण व DPR — भूगोल व अर्थव्यवस्थेवरील परिणाम",
+            "summary": "सविस्तर तपशील: सुमारे ७४० किमी लांबीच्या कोकण रेल्वे मार्गावरील उर्वरित ६८८ किमी भागाच्या दुहेरीकरणासाठी स्थळ सर्वेक्षण व सविस्तर प्रकल्प अहवाल (DPR) तयार करण्याची प्रक्रिया वेगाने सुरू आहे.\n• महत्त्वाचे मुद्दे: एकूण मार्ग सुमारे ७४० किमी, दुहेरीकरणाचा ६८८ किमी टप्पा, स्थळ सर्वेक्षण व DPR.\n• MPSC परीक्षा विश्लेषण: सह्याद्री व अरबी समुद्र दरम्यानच्या अरुंद कोकण पट्ट्यातील भू-रचना, बोगदे व पूल, तसेच वाहतूक क्षमता वाढल्याने कोकणातील व्यापार व पर्यटनावर होणारा परिणाम महत्त्वाचा आहे."
       },
       {
             "id": "DN-2026-12-01-3",
             "date": "2026-12-01",
             "month": "2026-12",
-            "category": "महाराष्ट्र भूगोल व पायाभूत सुविधा • सविस्तर विश्लेषण",
-            "title": "कोकण रेल्वे मार्गाच्या ६८८ किमी दुहेरीकरणासाठी सर्वेक्षण व DPR — भूगोल व अर्थव्यवस्थेवरील परिणाम",
-            "summary": "सविस्तर तपशील: सुमारे ७४० किमी लांबीच्या कोकण रेल्वे मार्गावरील उर्वरित ६८८ किमी भागाच्या दुहेरीकरणासाठी स्थळ सर्वेक्षण व सविस्तर प्रकल्प अहवाल (DPR) तयार करण्याची प्रक्रिया सुरू आहे.\n• महत्त्वाचे मुद्दे: एकूण मार्ग सुमारे ७४० किमी, दुहेरीकरणाचा ६८८ किमी टप्पा, स्थळ सर्वेक्षण व DPR.\n• MPSC परीक्षा विश्लेषण: सह्याद्री व अरबी समुद्र दरम्यानच्या अरुंद कोकण पट्ट्यातील भू-रचना, बोगदे/पूल, तसेच प्रवासी व मालवाहतूक वेग वाढल्याने कोकणातील व्यापार, पर्यटन व कृषी उत्पादनांच्या वाहतुकीवर होणारा परिणाम भूगोल व अर्थव्यवस्थेसाठी महत्त्वाचा आहे."
-      },
-      {
-            "id": "DN-2026-12-01-4",
-            "date": "2026-12-01",
-            "month": "2026-12",
-            "category": "दिनविशेष • १ डिसेंबर: जागतिक एड्स दिन व ऐतिहासिक नोंदी",
-            "summary": "सविस्तर तपशील: १ डिसेंबर हा 'जागतिक एड्स दिन' (World AIDS Day) म्हणून पाळला जातो; एचआयव्ही/एड्स प्रतिबंध, जनजागृती, उपचार उपलब्धता आणि सामाजिक कलंक दूर करणे हा या दिवसाचा मुख्य उद्देश आहे.\n• महत्त्वाचे मुद्दे: १ डिसेंबर — जागतिक एड्स दिन, HIV/AIDS प्रतिबंध व जनजागृती.\n• MPSC परीक्षा विश्लेषण: आंतरराष्ट्रीय व राष्ट्रीय आरोग्य दिन, संसर्गजन्य रोग नियंत्रण आणि सामान्य विज्ञान व आरोग्य घटकांवर अशा नोंदी उपयुक्त ठरतात."
-      },
-      {
-            "id": "DN-2026-11-30-1",
-            "date": "2026-11-30",
-            "month": "2026-11",
-            "category": "दिनविशेष • ३० नोव्हेंबर: आचार्य जगदीशचंद्र बोस जयंती (१८५८)",
-            "summary": "सविस्तर तपशील: ३० नोव्हेंबर १८५८ रोजी ज्येष्ठ भारतीय वैज्ञानिक व वनस्पतीशास्त्रज्ञ आचार्य जगदीशचंद्र बोस यांचा जन्म झाला. वनस्पतींमध्येही संवेदना असतात हे त्यांनी प्रयोगातून दाखवून दिले आणि रेडिओ/सूक्ष्मतरंग संशोधनात योगदान दिले.\n• महत्त्वाचे मुद्दे: ३० नोव्हेंबर १८५८, जगदीशचंद्र बोस, वनस्पती संवेदनशीलता व भौतिकशास्त्र/रेडिओ संशोधन.\n• MPSC परीक्षा विश्लेषण: भारतीय विज्ञान व संशोधनातील योगदानासह ऐतिहासिक व्यक्ती व तारखांवर प्रश्न येतात."
-      },
-      {
-            "id": "DN-2026-11-29-1",
-            "date": "2026-11-29",
-            "month": "2026-11",
-            "category": "दिनविशेष • २९ नोव्हेंबर: समाजसुधारक, इतिहासकार व साहित्यिक नोंदी",
-            "summary": "सविस्तर तपशील: २९ नोव्हेंबरशी संबंधित नोंदींमध्ये समाजसुधारक ठक्कर बाप्पा (जन्म १८६९), गोपीनाथ तळवलकर (जन्म १९०७), कवी माधव ज्यूलियन (पुण्यतिथी १९३९), इतिहासकार गो. स. सरदेसाई (पुण्यतिथी १९५९) आणि जे. आर. डी. टाटा (पुण्यतिथी १९९३) तसेच २००० मधील गांधी शांतता पुरस्काराचा समावेश आहे.\n• महत्त्वाचे मुद्दे: ठक्कर बाप्पा, माधव ज्यूलियन, गो. स. सरदेसाई, जे. आर. डी. टाटा.\n• MPSC परीक्षा विश्लेषण: समाजसुधारक, इतिहासकार, मराठी साहित्यिक व पुरस्कारांवर पूर्व व मुख्य परीक्षेत प्रश्न विचारले जातात."
+            "category": "दिनविशेष • १ डिसेंबर: जागतिक एड्स दिन व सीमा सुरक्षा दल (BSF) स्थापना दिन",
+            "title": "दिनविशेष (१ डिसेंबर): जागतिक एड्स दिन (World AIDS Day) व BSF स्थापना दिन (१९६५)",
+            "summary": "सविस्तर तपशील: १ डिसेंबर हा 'जागतिक एड्स दिन' म्हणून पाळला जातो. तसेच १ डिसेंबर १९६५ रोजी भारताच्या सीमा सुरक्षा दलाची (BSF) स्थापना झाली.\n• महत्त्वाचे मुद्दे: १ डिसेंबर — जागतिक एड्स दिन, HIV/AIDS प्रतिबंध व जनजागृती, BSF स्थापना (१ डिसेंबर १९६५).\n• MPSC परीक्षा विश्लेषण: सामान्य विज्ञान (विषाणूजन्य आजार व रोगप्रतिकारक शक्ती) आणि भारताची निमलष्करी दले या घटकांवर प्रश्न येतात."
       }
 ];
 
@@ -2963,11 +3187,16 @@ function renderLeaderboardTab() {
               </div>
             </div>
             <div class="stat-box">
-              <h3 style="margin:0 0 8px;font-size:15px;">Admin पासवर्ड बदला</h3>
-              <div class="grid-3">
+              <h3 style="margin:0 0 8px;font-size:15px;">Admin पासवर्ड बदला (OTP पडताळणी अनिवार्य)</h3>
+              <p style="font-size:12px;color:var(--muted);margin-top:0;">पासवर्ड बदलण्यासाठी आधी तुमच्या नोंदणीकृत Admin नंबरवर (8554011484) 6-अंकी OTP मागवा.</p>
+              <div class="grid-4">
+                <button type="button" class="btn btn-wa btn-sm" onclick="requestAdminPasswordChangeOtp()">📲 WhatsApp वर OTP पाठवा</button>
+                <input type="text" id="adminChangeOtpInput" name="adminChangeOtpInput" class="input" placeholder="6-अंकी OTP टाका" />
                 <input type="password" id="newAdminPass1" name="newAdminPass1" class="input" placeholder="नवीन Admin पासवर्ड" />
                 <input type="password" id="newAdminPass2" name="newAdminPass2" class="input" placeholder="नवीन पासवर्ड पुन्हा टाका" />
-                <button class="btn btn-amber" onclick="changeAdminPassword()">पासवर्ड बदला</button>
+              </div>
+              <div style="margin-top:8px;">
+                <button type="button" class="btn btn-amber btn-sm" onclick="changeAdminPassword()">🔐 OTP तपासून पासवर्ड बदला</button>
               </div>
             </div>
           ` : ""}
