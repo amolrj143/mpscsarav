@@ -1188,52 +1188,128 @@
     }
 
     function buildDirectPdfUrl(rawName, explicitUrl = "") {
-      if (explicitUrl && /^https?:\/\//i.test(explicitUrl) && !explicitUrl.includes("raw.githubusercontent.com") && !explicitUrl.includes("/blob/")) {
+      if (explicitUrl && /^https?:\/\//i.test(explicitUrl)) {
+        if (explicitUrl.includes("/blob/")) {
+          return explicitUrl.replace("https://github.com/", "https://raw.githubusercontent.com/").replace("/blob/", "/");
+        }
         return explicitUrl;
       }
-      const cleanName = String(rawName || "").trim();
-      const encoded = encodeURIComponent(cleanName);
+      const cleanName = String(rawName || "").trim().replace(/^\/+/, "");
+      const encodedPath = cleanName.split("/").map(seg => encodeURIComponent(seg)).join("/");
       if (window.location.hostname.endsWith("github.io")) {
-        const repoPrefix = `/${GITHUB_REPO_NAME}/`;
-        if (window.location.pathname.startsWith(repoPrefix)) {
-          return `${window.location.origin}${repoPrefix}${encoded}`;
-        }
+        const pathParts = window.location.pathname.split("/").filter(Boolean);
+        const sitePrefix = pathParts.length > 0 ? `/${pathParts[0]}/` : "/";
+        return `${window.location.origin}${sitePrefix}${encodedPath}`;
       }
-      return `https://${GITHUB_REPO_OWNER}.github.io/${GITHUB_REPO_NAME}/${encoded}`;
+      return `https://raw.githubusercontent.com/${GITHUB_REPO_OWNER}/${GITHUB_REPO_NAME}/${GITHUB_REPO_BRANCH}/${encodedPath}`;
     }
 
-    function openPdfInPortal(title, url) {
+    function buildFallbackPdfUrls(rawName, explicitUrl = "") {
+      const cleanName = String(rawName || "").trim().replace(/^\/+/, "");
+      const encodedPath = cleanName.split("/").map(seg => encodeURIComponent(seg)).join("/");
+      const candidates = [];
+      if (explicitUrl && /^https?:\/\//i.test(explicitUrl)) {
+        candidates.push(explicitUrl);
+        if (explicitUrl.includes("/blob/")) {
+          candidates.push(explicitUrl.replace("https://github.com/", "https://raw.githubusercontent.com/").replace("/blob/", "/"));
+        }
+      }
+      if (cleanName) {
+        candidates.push(`https://raw.githubusercontent.com/${GITHUB_REPO_OWNER}/${GITHUB_REPO_NAME}/${GITHUB_REPO_BRANCH}/${encodedPath}`);
+        candidates.push(`https://${GITHUB_REPO_OWNER}.github.io/${GITHUB_REPO_NAME}/${encodedPath}`);
+        if (!cleanName.toLowerCase().startsWith("pdfs/")) {
+          candidates.push(`https://raw.githubusercontent.com/${GITHUB_REPO_OWNER}/${GITHUB_REPO_NAME}/${GITHUB_REPO_BRANCH}/pdfs/${encodedPath}`);
+          candidates.push(`https://${GITHUB_REPO_OWNER}.github.io/${GITHUB_REPO_NAME}/pdfs/${encodedPath}`);
+        }
+        if (window.location.hostname.endsWith("github.io")) {
+          const pathParts = window.location.pathname.split("/").filter(Boolean);
+          const sitePrefix = pathParts.length > 0 ? `/${pathParts[0]}/` : "/";
+          candidates.push(`${window.location.origin}${sitePrefix}${encodedPath}`);
+        }
+      }
+      return Array.from(new Set(candidates.filter(Boolean)));
+    }
+
+    async function resolveWorkingPdfUrl(pdfItem) {
+      const urls = buildFallbackPdfUrls(pdfItem?.fileName || pdfItem?.title || "", pdfItem?.file_url || pdfItem?.download_url || "");
+      for (const u of urls) {
+        try {
+          const r = await fetch(u, { method: "GET", headers: { Range: "bytes=0-15" }, cache: "no-store" });
+          if (r.ok || r.status === 206) {
+            return u;
+          }
+        } catch (e) {}
+      }
+      return urls[0] || "";
+    }
+
+    async function openPdfInPortal(title, url, rawName = "") {
       const modal = document.getElementById("pdfViewerModal");
       const frame = document.getElementById("pdfViewerFrame");
       const ext = document.getElementById("pdfViewerExternal");
       const ttl = document.getElementById("pdfViewerTitle");
       const notice = document.getElementById("pdfViewerNotice");
+      const resolvedUrl = await resolveWorkingPdfUrl({ fileName: rawName || title, file_url: url, download_url: url });
+      const finalUrl = resolvedUrl || url;
       if (!modal || !frame) {
-        window.open(url, "_blank", "noopener");
+        window.open(finalUrl, "_blank", "noopener");
         return;
       }
       ttl.textContent = title || "PDF";
-      ext.href = url;
+      ext.href = finalUrl;
       if (notice) {
-        notice.innerHTML = `PDF थेट लोड होत आहे. काही ब्राउझरमध्ये PDF न दिसल्यास वरच्या <strong>नवीन टॅबमध्ये उघडा</strong> वर क्लिक करा.`;
+        notice.innerHTML = `PDF लोड होत आहे (Source: <code>${finalUrl}</code>). PDF न दिसल्यास वरच्या <strong>नवीन टॅबमध्ये उघडा</strong> वर क्लिक करा.`;
       }
-      frame.src = url;
+      frame.src = finalUrl;
       modal.classList.add("open");
+    }
+
+    async function triggerPdfDownload(title, url, rawName = "") {
+      showToast("PDF तपासत व डाउनलोड करत आहे...");
+      const resolvedUrl = await resolveWorkingPdfUrl({ fileName: rawName || title, file_url: url, download_url: url });
+      if (!resolvedUrl) {
+        showToast("PDF फाइल सापडली नाही (404). कृपया GitHub रेपोमध्ये फाइल आहे का ते तपासा.");
+        return;
+      }
+      try {
+        const res = await fetch(resolvedUrl, { cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const blob = await res.blob();
+        const blobUrl = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        const safeFileName = (rawName || `${title || "paper"}.pdf`).replace(/[\/:*?"<>|]+/g, "_");
+        a.href = blobUrl;
+        a.download = safeFileName.toLowerCase().endsWith(".pdf") ? safeFileName : `${safeFileName}.pdf`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 4000);
+        showToast("PDF डाउनलोड सुरू झाली!");
+      } catch (e) {
+        window.open(resolvedUrl, "_blank", "noopener");
+      }
     }
 
     function extractMatchKey(text) {
       const s = String(text || "").toLowerCase();
-      const codeMatch = s.match(/\b(\d{2,4}[-_]\d{4})\b/);
+      const codeMatch = s.match(/(\d{2,4}[-_]\d{4})/);
       const paperMatch = s.match(/(paper\s*[-_.]?\s*\d+|पेपर\s*[-_.]?\s*[१२३123])/i);
-      const yearMatch = s.match(/\b(201\d|202\d)\b/) || s.match(/(२०१\d|२०२\d)/);
+      const yearMatch = s.match(/(201\d|202\d)/) || s.match(/(२०१\d|२०२\d)/);
+      const normalizedSubject = s
+        .replace(/[^a-z0-9ऀ-ॿ]+/g, " ")
+        .replace(/(question|paper|pyq|answer|key|ans|solution|set|marathi|english|प्रश्नपत्रिका|उत्तरतालिका|उत्तर|पेपर)/gi, "")
+        .replace(/\s+/g, " ")
+        .trim();
       return {
         code: codeMatch ? codeMatch[1] : "",
         paper: paperMatch ? paperMatch[0].replace(/\s+/g, "") : "",
-        year: yearMatch ? yearMatch[0] : ""
+        year: yearMatch ? yearMatch[0] : "",
+        stem: normalizedSubject
       };
     }
 
     function findMatchingAnswerKey(qItem, allAnswers) {
+      if (!Array.isArray(allAnswers) || !allAnswers.length) return null;
       const qKey = extractMatchKey(`${qItem.fileName || ""} ${qItem.title || ""}`);
       if (qKey.code) {
         const byCode = allAnswers.find(a => extractMatchKey(`${a.fileName || ""} ${a.title || ""}`).code === qKey.code);
@@ -1246,17 +1322,34 @@
         });
         if (byYearPaper) return byYearPaper;
       }
+      if (qKey.year && qKey.stem && qKey.stem.length >= 4) {
+        const byYearStem = allAnswers.find(a => {
+          const ak = extractMatchKey(`${a.fileName || ""} ${a.title || ""}`);
+          return ak.year === qKey.year && ak.stem && (ak.stem.includes(qKey.stem) || qKey.stem.includes(ak.stem));
+        });
+        if (byYearStem) return byYearStem;
+      }
+      if (qKey.stem && qKey.stem.length >= 5) {
+        const byStem = allAnswers.find(a => {
+          const ak = extractMatchKey(`${a.fileName || ""} ${a.title || ""}`);
+          return ak.stem && (ak.stem === qKey.stem || ak.stem.includes(qKey.stem) || qKey.stem.includes(ak.stem));
+        });
+        if (byStem) return byStem;
+      }
       return null;
     }
 
     function buildPdfItemFromName(rawName, idx = 0, extra = {}) {
       const cleanName = String(rawName || "").trim();
-      const cleanTitle = String(extra.title || cleanName.replace(/\.pdf$/i, "")).replace(/\s+/g, " ").trim();
-      const lowerName = cleanTitle.toLowerCase();
+      const baseTitle = cleanName.split("/").pop().replace(/\.pdf$/i, "");
+      const cleanTitle = String(extra.title || baseTitle).replace(/\s+/g, " ").trim();
+      const lowerName = `${cleanName} ${cleanTitle}`.toLowerCase();
       const cat = String(extra.category || "").toLowerCase();
-      const isAnswerKey = extra.kind === "answer" || cat === "answer" || lowerName.startsWith("answer") || cleanTitle.startsWith("उत्तर");
-      const yearMatch = cleanTitle.match(/\b(201\d|202\d)\b/) || cleanTitle.match(/(२०१\d|२०२\d)/);
-      const directUrl = buildDirectPdfUrl(cleanName, extra.file_url || "");
+      const isAnswerKey = extra.kind === "answer" || cat === "answer" || /(answer|ans|key|उत्तर|उत्तरतालिका)/i.test(lowerName);
+      const yearMatch = cleanTitle.match(/(201\d|202\d)/) || cleanTitle.match(/(२०१\d|२०२\d)/);
+      const explicitUrl = extra.file_url || extra.download_url || "";
+      const directUrl = buildDirectPdfUrl(cleanName, explicitUrl);
+      const candidates = buildFallbackPdfUrls(cleanName, explicitUrl);
       return {
         id: extra.id || ("PDF-" + idx),
         title: cleanTitle || "PDF",
@@ -1264,7 +1357,8 @@
         kind: isAnswerKey ? "answer" : "question",
         year: extra.year || (yearMatch ? yearMatch[0] : "PYQ"),
         file_url: directUrl,
-        download_url: directUrl
+        download_url: directUrl,
+        fallback_urls: candidates
       };
     }
 
@@ -1273,8 +1367,31 @@
       const activeItems = items.filter(i => !removedSet.has((i.fileName || i.title || "").toLowerCase()));
       activeItems.forEach((item, idx) => {
         item.isDemo = idx < DEMO_PDF_LIMIT;
+        item.file_url = buildDirectPdfUrl(item.fileName || item.title, item.file_url || "");
+        item.download_url = item.file_url;
+        item.fallback_urls = buildFallbackPdfUrls(item.fileName || item.title, item.file_url);
       });
       return activeItems;
+    }
+
+    async function collectRepoContentsRecursive(basePath = "", depth = 0) {
+      if (depth > 2) return [];
+      const suffix = basePath ? `/${basePath.split("/").map(encodeURIComponent).join("/")}` : "";
+      const res = await fetch(`https://api.github.com/repos/${GITHUB_REPO_OWNER}/${GITHUB_REPO_NAME}/contents${suffix}?ref=${GITHUB_REPO_BRANCH}`, { cache: "no-store" });
+      if (!res.ok) return [];
+      const items = await res.json();
+      if (!Array.isArray(items)) return [];
+      const found = [];
+      for (const item of items) {
+        if (!item) continue;
+        if (item.type === "file" && /\.pdf$/i.test(item.name || "")) {
+          found.push({ path: item.path || item.name, download_url: item.download_url || item.html_url });
+        } else if (item.type === "dir" && depth < 2) {
+          const sub = await collectRepoContentsRecursive(item.path || item.name, depth + 1);
+          sub.forEach(s => found.push(s));
+        }
+      }
+      return found;
     }
 
     async function loadPortalPdfCatalog(forceRefresh = false) {
@@ -1307,16 +1424,9 @@
         }
       } catch (e) {}
       try {
-        const res = await fetch(`https://api.github.com/repos/${GITHUB_REPO_OWNER}/${GITHUB_REPO_NAME}/contents?ref=${GITHUB_REPO_BRANCH}`);
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        const items = await res.json();
-        if (!Array.isArray(items)) return;
-        const pdfs = [];
-        for (let i = 0; i < items.length; i++) {
-          const item = items[i];
-          if (!item || item.type !== "file" || !/\.pdf$/i.test(item.name || "")) continue;
-          pdfs.push(buildPdfItemFromName(item.name, i, { file_url: item.download_url || item.html_url }));
-        }
+        const repoPdfFiles = await collectRepoContentsRecursive("", 0);
+        if (!repoPdfFiles.length) return;
+        const pdfs = repoPdfFiles.map((fItem, i) => buildPdfItemFromName(fItem.path, i, { file_url: fItem.download_url }));
         pdfs.sort((a, b) => a.title.localeCompare(b.title, "mr"));
         appState.githubPdfs = assignDemoAndPaidAccess(pdfs);
         saveState();
@@ -2620,16 +2730,31 @@
       return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;"><div><h2 class="card-title">📌 चुकलेले व बुकमार्क केलेले प्रश्न</h2><p class="card-sub" style="margin-bottom:0;">परीक्षेत चुकलेले प्रश्न येथे जमा होतात जेणेकरून तुम्ही पुन्हा सराव करू शकाल.</p></div>${mistakeQs.length ? `<button class="btn btn-rose btn-sm" onclick="startExamByKey('mistakes')">चुकलेले प्रश्न रिव्हिजन (${mistakeQs.length})</button>` : ""}</div><h3 style="font-size:15px;font-weight:800;margin:16px 0 8px;">चुकलेले प्रश्न (${mistakeQs.length})</h3>${mistakeQs.length ? mistakeQs.map(q => `<div class="stat-box" style="margin-bottom:8px;"><span class="badge badge-rose">${q.subject}</span> <span class="badge badge-blue">${q.topic}</span><div style="font-weight:700;margin:4px 0;">${repairDevanagariText(q.question_mr)}</div><div style="font-size:12px;color:var(--emerald);">उत्तर: ${repairDevanagariText(q.options[q.answer])} • ${repairDevanagariText(q.explanation_mr)}</div></div>`).join("") : `<p style="font-size:13px;color:var(--muted);">अद्याप कोणताही प्रश्न चुकलेला नाही.</p>`}<h3 style="font-size:15px;font-weight:800;margin:16px 0 8px;">बुकमार्क प्रश्न (${bookmarkQs.length})</h3>${bookmarkQs.length ? bookmarkQs.map(q => `<div class="stat-box" style="margin-bottom:8px;"><span class="badge badge-amber">${q.subject}</span><div style="font-weight:700;margin:4px 0;">${repairDevanagariText(q.question_mr)}</div><div style="font-size:12px;color:var(--muted);">उत्तर: ${repairDevanagariText(q.options[q.answer])}</div></div>`).join("") : `<p style="font-size:13px;color:var(--muted);">कोणताही प्रश्न बुकमार्क केलेला नाही.</p>`}</div>`;
     }
 
-    function renderPdfsTab() {
+        function renderPdfsTab() {
       const ghAll = Array.isArray(appState.githubPdfs) ? appState.githubPdfs : [];
       const questionsList = ghAll.filter(i => i.kind !== "answer");
       const answersList = ghAll.filter(i => i.kind === "answer");
-      const demoCount = ghAll.filter(i => i.isDemo).length;
-      const paidCount = ghAll.filter(i => !i.isDemo).length;
+      const usedAnswerIds = new Set();
 
-      const listToShow = ghAll.filter(item => {
-        if (appState.pdfAccessFilter === "DEMO") return !!item.isDemo;
-        if (appState.pdfAccessFilter === "PAID") return !item.isDemo;
+      const pairedSets = questionsList.map((qPdf, qIdx) => {
+        const matchedAns = findMatchingAnswerKey(qPdf, answersList);
+        if (matchedAns && matchedAns.id) usedAnswerIds.add(matchedAns.id);
+        return {
+          id: `SET-${qIdx}`,
+          year: qPdf.year || matchedAns?.year || "PYQ",
+          isDemo: qIdx < 2,
+          questionPaper: qPdf,
+          answerKey: matchedAns || null
+        };
+      });
+
+      const standaloneAnswers = answersList.filter(a => !usedAnswerIds.has(a.id));
+      const demoCount = pairedSets.filter(s => s.isDemo).length;
+      const paidCount = pairedSets.filter(s => !s.isDemo).length;
+
+      const listToShow = pairedSets.filter(setItem => {
+        if (appState.pdfAccessFilter === "DEMO") return !!setItem.isDemo;
+        if (appState.pdfAccessFilter === "PAID") return !setItem.isDemo;
         return true;
       });
 
@@ -2637,12 +2762,12 @@
         <div class="card">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
             <div>
-              <span class="badge badge-teal">Demo (${demoCount}) • Pro ₹199/yr (${paidCount})</span>
-              <h3 class="card-title" style="margin-top:4px;">📚 प्रश्नपत्रिका (${questionsList.length}) व Answer Keys (${answersList.length})</h3>
-              <p class="card-sub" style="margin-bottom:0;">पहिले ${DEMO_PDF_LIMIT} PDFs मोफत Demo मध्ये आहेत; एकच ₹199/वर्ष Pro Passcode सक्रिय केल्यावर बाकी सर्व PDFs व प्रश्न एकत्रित अनलॉक होतात.</p>
+              <span class="badge badge-teal">Question Paper + Answer Key Sets (${pairedSets.length}) • Demo (${demoCount}) • Pro ₹199/yr (${paidCount})</span>
+              <h3 class="card-title" style="margin-top:4px;">📚 प्रश्नपत्रिका व Answer Key संच (Question Paper + Answer Key)</h3>
+              <p class="card-sub" style="margin-bottom:0;">ज्या प्रश्नपत्रिकेची Answer Key जुळते ती सोबतच (एकच संच म्हणून) दिली आहे. पहिले <strong>२ संच मोफत</strong> आहेत; सर्व संच ₹199/वर्ष Pro मध्ये अनलॉक होतात.</p>
             </div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
-              <button class="btn btn-sm ${appState.pdfAccessFilter==='ALL'?'btn-primary':''}" onclick="appState.pdfAccessFilter='ALL';saveState();renderAll();">सर्व (${ghAll.length})</button>
+              <button class="btn btn-sm ${appState.pdfAccessFilter==='ALL'?'btn-primary':''}" onclick="appState.pdfAccessFilter='ALL';saveState();renderAll();">सर्व संच (${pairedSets.length})</button>
               <button class="btn btn-sm ${appState.pdfAccessFilter==='DEMO'?'btn-accent':''}" onclick="appState.pdfAccessFilter='DEMO';saveState();renderAll();">Free Demo (${demoCount})</button>
               <button class="btn btn-sm ${appState.pdfAccessFilter==='PAID'?'btn-amber':''}" onclick="appState.pdfAccessFilter='PAID';saveState();renderAll();">Pro Plan (${paidCount})</button>
               <button class="btn btn-sm btn-accent" onclick="loadPortalPdfCatalog(true)">🔄 रिफ्रेश</button>
@@ -2653,53 +2778,88 @@
 
           ${!appState.isProUnlocked && paidCount > 0 ? `
             <div class="stat-box" style="margin-bottom:14px;background:#fffbeb;border-color:#fde68a;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
-              <div style="font-size:13px;"><strong>⭐ सर्व ${paidCount} Pro PDFs आणि संपूर्ण प्रश्न बँक एकाच ₹199/वर्ष प्लॅनमध्ये अनलॉक करा.</strong> प्रत्येक PDF साठी वेगळे पेमेंट नाही.</div>
+              <div style="font-size:13px;"><strong>⭐ सर्व ${paidCount} Pro Question Paper + Answer Key संच आणि संपूर्ण प्रश्न बँक एकाच ₹199/वर्ष प्लॅनमध्ये अनलॉक करा.</strong></div>
               <button type="button" class="btn btn-amber btn-sm" onclick="openProModal()">Pro ₹199/वर्ष घ्या</button>
             </div>
           ` : ""}
 
           ${listToShow.length ? `
             <div class="grid-2">
-              ${listToShow.map((pdf, idx) => {
-                const isAns = pdf.kind === "answer";
-                const matchedAns = !isAns ? findMatchingAnswerKey(pdf, answersList) : null;
-                const isFreeNow = isPdfFreeForStudent(pdf, idx, listToShow.length);
-                const isLocked = !isFreeNow && !appState.isProUnlocked;
-                const safeTitle = (pdf.title || "").replace(/'/g, "\\'");
-                const safeUrl = (pdf.file_url || "").replace(/'/g, "\\'");
-                const safeKey = (pdf.fileName || pdf.title || "").replace(/'/g, "\\'");
-                const ansTitle = matchedAns ? (matchedAns.title || "").replace(/'/g, "\\'") : "";
-                const ansUrl = matchedAns ? (matchedAns.file_url || "").replace(/'/g, "\\'") : "";
+              ${listToShow.map(setItem => {
+                const qPdf = setItem.questionPaper;
+                const aPdf = setItem.answerKey;
+                const isLocked = !setItem.isDemo && !appState.isProUnlocked;
+
+                const qTitle = (qPdf.title || "").replace(/'/g, "\'");
+                const qUrl = (qPdf.file_url || "").replace(/'/g, "\'");
+                const qFile = (qPdf.fileName || "").replace(/'/g, "\'");
+                const qKey = (qPdf.fileName || qPdf.title || "").replace(/'/g, "\'");
+
+                const aTitle = aPdf ? (aPdf.title || "").replace(/'/g, "\'") : "";
+                const aUrl = aPdf ? (aPdf.file_url || "").replace(/'/g, "\'") : "";
+                const aFile = aPdf ? (aPdf.fileName || "").replace(/'/g, "\'") : "";
 
                 return `
-                  <div class="topic-card ${pdf.isDemo ? "demo-pair" : "paid-locked"}">
+                  <div class="topic-card ${setItem.isDemo ? "demo-pair" : "paid-locked"}">
                     <div>
                       <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-                        <span class="badge ${pdf.isDemo ? "badge-green" : "badge-amber"}">${pdf.isDemo ? "FREE DEMO" : "PRO ₹199/yr"}</span>
-                        <span class="badge ${isAns ? "badge-teal" : "badge-blue"}">${isAns ? "✅ ANSWER KEY" : "📝 QUESTION PAPER"}</span>
-                        <span class="badge badge-amber">${pdf.year}</span>
+                        <span class="badge ${setItem.isDemo ? "badge-green" : "badge-amber"}">${setItem.isDemo ? "FREE DEMO SET" : "PRO ₹199/yr"}</span>
+                        <span class="badge badge-blue">📝 QUESTION PAPER</span>
+                        <span class="badge ${aPdf ? "badge-teal" : "badge-rose"}">${aPdf ? "✅ + ANSWER KEY MATCHED" : "⚠️ ANSWER KEY प्रलंबित"}</span>
+                        <span class="badge badge-amber">${setItem.year}</span>
                       </div>
-                      <h4 style="margin:8px 0 4px;font-size:14px;">${pdf.title}</h4>
-                      ${!isAns ? `<div style="font-size:11.5px;color:var(--muted);">संबंधित Answer Key: <strong>${matchedAns ? matchedAns.title : "यादीत स्वतंत्र Answer Key नाही"}</strong></div>` : ""}
+                      <h4 style="margin:8px 0 4px;font-size:14.5px;">${qPdf.title}</h4>
+                      <div style="font-size:12px;color:var(--muted);">
+                        ${aPdf ? `जुळलेली Answer Key: <strong style="color:var(--accent);">${aPdf.title}</strong>` : `या प्रश्नपत्रिकेची Answer Key यादीत सापडलेली नाही.`}
+                      </div>
                     </div>
                     <div style="display:flex;gap:8px;flex-wrap:wrap;">
                       ${isLocked
-                        ? `<button type="button" class="btn btn-amber btn-sm" onclick="openProModal()">🔒 Pro ₹199 घेऊन सर्व अनलॉक करा</button>`
-                        : `<button type="button" class="btn btn-primary btn-sm" onclick="openPdfInPortal('${safeTitle}', '${safeUrl}')">👁️ ${isAns ? "Answer Key पहा" : "प्रश्नपत्रिका पहा"}</button>
-                           <a class="btn btn-sm" href="${pdf.download_url}" target="_blank" rel="noopener" download="${pdf.fileName || (pdf.title + '.pdf')}">⬇ डाउनलोड</a>
-                           ${matchedAns ? `<button type="button" class="btn btn-accent btn-sm" onclick="openPdfInPortal('${ansTitle}', '${ansUrl}')">✅ Answer Key पहा</button>` : ""}`}
-                      ${appState.isAdminAuthenticated ? `<button type="button" class="btn btn-sm btn-rose" onclick="removeSinglePdfByKey('${safeKey}')">✕ काढा</button>` : ""}
+                        ? `<button type="button" class="btn btn-amber btn-sm" onclick="openProModal()">🔒 Pro ₹199 घेऊन हा संच अनलॉक करा</button>`
+                        : `<button type="button" class="btn btn-primary btn-sm" onclick="openPdfInPortal('${qTitle}', '${qUrl}', '${qFile}')">👁️ पेपर पहा</button>
+                           <button type="button" class="btn btn-sm" onclick="triggerPdfDownload('${qTitle}', '${qUrl}', '${qFile}')">⬇ पेपर डाउनलोड</button>
+                           ${aPdf ? `<button type="button" class="btn btn-accent btn-sm" onclick="openPdfInPortal('${aTitle}', '${aUrl}', '${aFile}')">✅ Answer Key पहा</button>
+                                     <button type="button" class="btn btn-sm" onclick="triggerPdfDownload('${aTitle}', '${aUrl}', '${aFile}')">⬇ Key डाउनलोड</button>` : ""}`}
+                      ${appState.isAdminAuthenticated ? `<button type="button" class="btn btn-sm btn-rose" onclick="removeSinglePdfByKey('${qKey}')">✕ काढा</button>` : ""}
                     </div>
                   </div>
                 `;
               }).join("")}
             </div>
           ` : `<p style="font-size:13px;color:var(--muted);">PDFs लोड होत आहेत किंवा <strong>🔄 रिफ्रेश</strong> दाबा.</p>`}
+
+          ${standaloneAnswers.length ? `
+            <div style="margin-top:18px;">
+              <h4 style="margin:0 0 8px;font-size:14.5px;font-weight:800;">✅ इतर स्वतंत्र Answer Keys (${standaloneAnswers.length})</h4>
+              <div class="grid-2">
+                ${standaloneAnswers.map((aItem, aIdx) => {
+                  const isAnsFree = aIdx < 2 || appState.isProUnlocked;
+                  const tEsc = (aItem.title || "").replace(/'/g, "\'");
+                  const uEsc = (aItem.file_url || "").replace(/'/g, "\'");
+                  const fEsc = (aItem.fileName || "").replace(/'/g, "\'");
+                  return `
+                    <div class="stat-box">
+                      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:4px;">
+                        <span class="badge ${isAnsFree ? "badge-green" : "badge-amber"}">${isAnsFree ? "FREE" : "PRO"}</span>
+                        <span class="badge badge-teal">ANSWER KEY</span>
+                      </div>
+                      <div style="font-weight:700;font-size:13.5px;margin-bottom:6px;">${aItem.title}</div>
+                      ${isAnsFree
+                        ? `<div style="display:flex;gap:8px;flex-wrap:wrap;">
+                             <button type="button" class="btn btn-accent btn-sm" onclick="openPdfInPortal('${tEsc}', '${uEsc}', '${fEsc}')">👁️ पहा</button>
+                             <button type="button" class="btn btn-sm" onclick="triggerPdfDownload('${tEsc}', '${uEsc}', '${fEsc}')">⬇ डाउनलोड</button>
+                           </div>`
+                        : `<button type="button" class="btn btn-amber btn-sm" onclick="openProModal()">🔒 Pro ₹199 घ्या</button>`}
+                    </div>
+                  `;
+                }).join("")}
+              </div>
+            </div>
+          ` : ""}
         </div>
       `;
     }
 
-    
     const DAILY_NEWS_ITEMS = [
       {
             "id": "DN-2026-12-03-1",
