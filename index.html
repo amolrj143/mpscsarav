@@ -159,7 +159,7 @@
         </div>
       </div>
       <div class="top-controls">
-        <span id="cloudStatusPill" class="pill">☁️ Local Ready</span><script>(function(){var p=document.getElementById("cloudStatusPill");if(p){p.textContent="☁️ Local Ready";}})();</script>
+        <span id="cloudStatusPill" class="pill">☁️ Cloud Checking...</span>
         <span id="proStatusPill" class="pill">FREE PLAN</span>
         <button class="btn btn-wa btn-sm" onclick="openWhatsAppInquiry()">💬 WhatsApp Help</button>
         <button class="btn btn-amber btn-sm" onclick="openProModal()">⭐ Pro ₹199/yr</button>
@@ -314,12 +314,6 @@
   <div class="toast" id="toastBox"></div>
 
   <script>
-    window.addEventListener("error", function(ev) {
-      var vc = document.getElementById("viewContainer");
-      if (vc && !vc.innerHTML.trim()) {
-        vc.innerHTML = '<div class="card"><h3>Script Error</h3><p>' + (ev && ev.message ? ev.message : "Unknown error") + '</p></div>';
-      }
-    });
     const DEFAULT_SUPABASE_URL = "https://bibxfzxsivmsdwolrlet.supabase.co";
     const DEFAULT_SUPABASE_KEY = "sb_publishable_nrJCmCUTbjTjQq7TPV_AAw_nL9-cg8I";
     const UPI_NUMBER = "8554011484";
@@ -1251,13 +1245,7 @@
       return urls[0] || "";
     }
 
-    function unescapeHtmlQuotes(str) {
-      return String(str || "").replace(/&#39;|&apos;/g, "'");
-    }
     async function openPdfInPortal(title, url, rawName = "") {
-      title = unescapeHtmlQuotes(title);
-      url = unescapeHtmlQuotes(url);
-      rawName = unescapeHtmlQuotes(rawName);
       const modal = document.getElementById("pdfViewerModal");
       const frame = document.getElementById("pdfViewerFrame");
       const ext = document.getElementById("pdfViewerExternal");
@@ -1279,9 +1267,6 @@
     }
 
     async function triggerPdfDownload(title, url, rawName = "") {
-      title = unescapeHtmlQuotes(title);
-      url = unescapeHtmlQuotes(url);
-      rawName = unescapeHtmlQuotes(rawName);
       showToast("PDF तपासत व डाउनलोड करत आहे...");
       const resolvedUrl = await resolveWorkingPdfUrl({ fileName: rawName || title, file_url: url, download_url: url });
       if (!resolvedUrl) {
@@ -1807,42 +1792,14 @@
       saveState();
     }
 
-    function setCloudPillState(isConnected, labelOverride = "") {
-      const pill = document.getElementById("cloudStatusPill");
-      if (!pill) return;
-      if (labelOverride) {
-        pill.className = isConnected ? "pill cloud-ok" : "pill";
-        pill.textContent = labelOverride;
-        return;
-      }
-      pill.className = isConnected ? "pill cloud-ok" : "pill";
-      pill.textContent = isConnected ? "☁️ Cloud Connected" : "☁️ Local Ready";
-    }
-
     async function checkCloudConnection() {
       const pill = document.getElementById("cloudStatusPill");
-      if (!pill) return;
-      if (!appState.supabaseUrl || !appState.supabaseKey) {
-        setCloudPillState(false, "☁️ Local Mode");
-        return;
-      }
-      setCloudPillState(false, "☁️ Local Ready");
-      const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
-      const safetyTimer = setTimeout(() => {
-        if (ctrl) { try { ctrl.abort(); } catch (err) {} }
-        setCloudPillState(false, "☁️ Local Ready");
-      }, 1800);
+      if (!appState.supabaseUrl || !appState.supabaseKey) { pill.className = "pill"; pill.textContent = "☁️ Local Mode"; return; }
       try {
-        const res = await fetch(`${appState.supabaseUrl}/rest/v1/mpsc_questions?select=id&limit=1`, {
-          headers: { apikey: appState.supabaseKey, Authorization: `Bearer ${appState.supabaseKey}` },
-          signal: ctrl ? ctrl.signal : undefined
-        });
-        clearTimeout(safetyTimer);
-        setCloudPillState(!!res.ok, res.ok ? "☁️ Cloud Connected" : "☁️ Local Ready");
-      } catch (e) {
-        clearTimeout(safetyTimer);
-        setCloudPillState(false, "☁️ Local Ready");
-      }
+        const res = await fetch(`${appState.supabaseUrl}/rest/v1/mpsc_questions?select=id&limit=1`, { headers: { apikey: appState.supabaseKey, Authorization: `Bearer ${appState.supabaseKey}` } });
+        pill.className = res.ok ? "pill cloud-ok" : "pill";
+        pill.textContent = res.ok ? "☁️ Cloud Connected" : "☁️ Local Ready";
+      } catch (e) { pill.className = "pill"; pill.textContent = "☁️ Local Ready"; }
     }
 
     async function syncCloudPasscode(record) {
@@ -1915,7 +1872,14 @@
           for (let i = 0; i < p.rows.length; i++) allRows.push(p.rows[i]);
           if (p.rows.length < pageSize) { reachedEnd = true; break; }
         }
-        
+        for (let baseOffset = 5000; !reachedEnd && baseOffset < 25000; baseOffset += 5000) {
+          const wave = await Promise.all([0, 1, 2, 3, 4].map(k => fetchPage(baseOffset + k * pageSize)));
+          for (const p of wave) {
+            if (!p.ok || p.rows.length === 0) { reachedEnd = true; break; }
+            for (let i = 0; i < p.rows.length; i++) allRows.push(p.rows[i]);
+            if (p.rows.length < pageSize) { reachedEnd = true; break; }
+          }
+        }
         if (allRows.length > 0) {
           const seenExactIds = new Set();
           const seenExactText = new Set();
@@ -2439,7 +2403,7 @@
     function switchTab(tab) {
       if (activeExam && !activeExam.submitted) { showToast("सध्या सुरू असलेली चाचणी पूर्ण करा किंवा बाहेर पडा."); return; }
       activeExam = null; appState.activeTab = tab; saveState(); renderAll();
-      if (tab === "pdfs") { loadPortalPdfCatalog(false); fetchImpPdfsFromGithubServer(true); }
+      if (tab === "pdfs") loadPortalPdfCatalog(false);
       fetchAutoDailyNewsFromCloudOrGitHub(true);
     }
 
@@ -2624,10 +2588,7 @@
       return unique;
     }
 
-    let lastImpPdfScanAt = 0;
     async function fetchImpPdfsFromGithubServer(silent = true) {
-      if (silent && Date.now() - lastImpPdfScanAt < 60000) return Array.isArray(appState.impPdfs) && appState.impPdfs.length > 0;
-      lastImpPdfScanAt = Date.now();
       try {
         if (!silent) showToast("GitHub वरून IMP Paper Sets (शून्य डुप्लिकेट) तपासत आहे...");
         const reposToCheck = [GITHUB_REPO_NAME, "mpscsarav"];
@@ -3054,7 +3015,7 @@
                           `;
                         }).join("")}
                       </div>
-                    ` : ""
+                    ` : ""}
                   </div>
                 </div>
               `;
@@ -3066,7 +3027,7 @@
 
     function renderMistakesTab() {
       const mistakeQs = appState.questions.filter(q => appState.mistakes.includes(q.id)), bookmarkQs = appState.questions.filter(q => appState.bookmarks.includes(q.id));
-      return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;"><div><h2 class="card-title">📌 चुकलेले व बुकमार्क केलेले प्रश्न</h2><p class="card-sub" style="margin-bottom:0;">परीक्षेत चुकलेले प्रश्न येथे जमा होतात जेणेकरून तुम्ही पुन्हा सराव करू शकाल.</p></div>${mistakeQs.length ? `<button class="btn btn-rose btn-sm" onclick="startExamByKey('mistakes')">चुकलेले प्रश्न रिव्हिजन (${mistakeQs.length})</button>` : ""</div><h3 style="font-size:15px;font-weight:800;margin:16px 0 8px;">चुकलेले प्रश्न (${mistakeQs.length})</h3>${mistakeQs.length ? mistakeQs.map(q => `<div class="stat-box" style="margin-bottom:8px;"><span class="badge badge-rose">${q.subject}</span> <span class="badge badge-blue">${q.topic}</span><div style="font-weight:700;margin:4px 0;">${repairDevanagariText(q.question_mr)}</div><div style="font-size:12px;color:var(--emerald);">उत्तर: ${repairDevanagariText(q.options[q.answer])} • ${repairDevanagariText(q.explanation_mr)}</div></div>`).join("") : `<p style="font-size:13px;color:var(--muted);">अद्याप कोणताही प्रश्न चुकलेला नाही.</p>`}<h3 style="font-size:15px;font-weight:800;margin:16px 0 8px;">बुकमार्क प्रश्न (${bookmarkQs.length})</h3>${bookmarkQs.length ? bookmarkQs.map(q => `<div class="stat-box" style="margin-bottom:8px;"><span class="badge badge-amber">${q.subject}</span><div style="font-weight:700;margin:4px 0;">${repairDevanagariText(q.question_mr)}</div><div style="font-size:12px;color:var(--muted);">उत्तर: ${repairDevanagariText(q.options[q.answer])}</div></div>`).join("") : `<p style="font-size:13px;color:var(--muted);">कोणताही प्रश्न बुकमार्क केलेला नाही.</p>`}</div>`;
+      return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;"><div><h2 class="card-title">📌 चुकलेले व बुकमार्क केलेले प्रश्न</h2><p class="card-sub" style="margin-bottom:0;">परीक्षेत चुकलेले प्रश्न येथे जमा होतात जेणेकरून तुम्ही पुन्हा सराव करू शकाल.</p></div>${mistakeQs.length ? `<button class="btn btn-rose btn-sm" onclick="startExamByKey('mistakes')">चुकलेले प्रश्न रिव्हिजन (${mistakeQs.length})</button>` : ""}</div><h3 style="font-size:15px;font-weight:800;margin:16px 0 8px;">चुकलेले प्रश्न (${mistakeQs.length})</h3>${mistakeQs.length ? mistakeQs.map(q => `<div class="stat-box" style="margin-bottom:8px;"><span class="badge badge-rose">${q.subject}</span> <span class="badge badge-blue">${q.topic}</span><div style="font-weight:700;margin:4px 0;">${repairDevanagariText(q.question_mr)}</div><div style="font-size:12px;color:var(--emerald);">उत्तर: ${repairDevanagariText(q.options[q.answer])} • ${repairDevanagariText(q.explanation_mr)}</div></div>`).join("") : `<p style="font-size:13px;color:var(--muted);">अद्याप कोणताही प्रश्न चुकलेला नाही.</p>`}<h3 style="font-size:15px;font-weight:800;margin:16px 0 8px;">बुकमार्क प्रश्न (${bookmarkQs.length})</h3>${bookmarkQs.length ? bookmarkQs.map(q => `<div class="stat-box" style="margin-bottom:8px;"><span class="badge badge-amber">${q.subject}</span><div style="font-weight:700;margin:4px 0;">${repairDevanagariText(q.question_mr)}</div><div style="font-size:12px;color:var(--muted);">उत्तर: ${repairDevanagariText(q.options[q.answer])}</div></div>`).join("") : `<p style="font-size:13px;color:var(--muted);">कोणताही प्रश्न बुकमार्क केलेला नाही.</p>`}</div>`;
     }
 
         function renderPdfsTab() {
@@ -3115,8 +3076,8 @@
       const demoCount = pairedSets.filter(s => s.isDemo).length;
       const paidCount = pairedSets.filter(s => !s.isDemo).length;
 
-      const listToShow = pairedSets.filter((setItem) => {
-        if (appState.pdfAccessFilter === "IMP10") return false;
+      const listToShow = pairedSets.filter((setItem, idx) => {
+        if (appState.pdfAccessFilter === "IMP10") return idx < 10 || /set\s*(10|[1-9])|probable|imp/i.test(`${setItem.questionPaper?.title || ""} ${setItem.questionPaper?.fileName || ""}`);
         if (appState.pdfAccessFilter === "DEMO") return !!setItem.isDemo;
         if (appState.pdfAccessFilter === "PAID") return !setItem.isDemo;
         return true;
@@ -3155,14 +3116,14 @@
                 const aPdf = setItem.answerKey;
                 const isLocked = !setItem.isDemo && !appState.isProUnlocked;
 
-                const qTitle = (qPdf.title || "").replace(/'/g, "\&#39;");
-                const qUrl = (qPdf.file_url || "").replace(/'/g, "\&#39;");
-                const qFile = (qPdf.fileName || "").replace(/'/g, "\&#39;");
-                const qKey = (qPdf.fileName || qPdf.title || "").replace(/'/g, "\&#39;");
+                const qTitle = (qPdf.title || "").replace(/'/g, "\'");
+                const qUrl = (qPdf.file_url || "").replace(/'/g, "\'");
+                const qFile = (qPdf.fileName || "").replace(/'/g, "\'");
+                const qKey = (qPdf.fileName || qPdf.title || "").replace(/'/g, "\'");
 
-                const aTitle = aPdf ? (aPdf.title || "").replace(/'/g, "\&#39;") : "";
-                const aUrl = aPdf ? (aPdf.file_url || "").replace(/'/g, "\&#39;") : "";
-                const aFile = aPdf ? (aPdf.fileName || "").replace(/'/g, "\&#39;") : "";
+                const aTitle = aPdf ? (aPdf.title || "").replace(/'/g, "\'") : "";
+                const aUrl = aPdf ? (aPdf.file_url || "").replace(/'/g, "\'") : "";
+                const aFile = aPdf ? (aPdf.fileName || "").replace(/'/g, "\'") : "";
 
                 return `
                   <div class="topic-card ${setItem.isDemo ? "demo-pair" : "paid-locked"}">
@@ -3184,7 +3145,7 @@
                         : `<button type="button" class="btn btn-primary btn-sm" onclick="openPdfInPortal('${qTitle}', '${qUrl}', '${qFile}')">👁️ पेपर पहा</button>
                            <button type="button" class="btn btn-sm" onclick="triggerPdfDownload('${qTitle}', '${qUrl}', '${qFile}')">⬇ पेपर डाउनलोड</button>
                            ${aPdf ? `<button type="button" class="btn btn-accent btn-sm" onclick="openPdfInPortal('${aTitle}', '${aUrl}', '${aFile}')">✅ Answer Key पहा</button>
-                                     <button type="button" class="btn btn-sm" onclick="triggerPdfDownload('${aTitle}', '${aUrl}', '${aFile}')">⬇ Key डाउनलोड</button>` : ""`}
+                                     <button type="button" class="btn btn-sm" onclick="triggerPdfDownload('${aTitle}', '${aUrl}', '${aFile}')">⬇ Key डाउनलोड</button>` : ""}`}
                       
                     </div>
                   </div>
@@ -3193,33 +3154,29 @@
             </div>
           ` : `<p style="font-size:13px;color:var(--muted);">PDFs लोड होत आहेत किंवा <strong>🔄 रिफ्रेश</strong> दाबा.</p>`}
 
-          <div id="impPaperSetsStandaloneSection" class="card" style="margin-top:16px;border:2px solid #f59e0b;background:linear-gradient(180deg,#fffbeb 0%,#ffffff 100%);">
-            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+          <div class="stat-box" style="margin-top:16px;background:#fffbeb;border-color:#fde68a;">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
               <div>
-                <span class="badge badge-amber">SEPARATE SECTION • 10 IMP PAPER SETS</span>
-                <h3 class="card-title" style="margin:4px 0 2px;font-size:17px;">⭐ IMP Paper Set (१० स्वतंत्र पेपर संच)</h3>
-                <div style="font-size:12px;color:var(--muted);"><code>imp-paper-sets/MPSCGroupCPrelimsProbablePaperSet1..10.pdf</code> — जुन्या PDFs मध्ये न मिसळता स्वतंत्र विभागात (${serverImpPdfs.length} संच).</div>
+                <span class="badge badge-amber">GITHUB UPLOAD CHECK • IMP PDFs</span>
+                <h4 style="margin:4px 0 0;font-size:15px;font-weight:800;">⭐ GitHub वर अपलोड केलेले IMP PDFs (${serverImpPdfs.length} स्वतंत्र पेपर संच)</h4>
               </div>
               <button type="button" class="btn btn-accent btn-sm" onclick="fetchImpPdfsFromGithubServer(false)">🔄 GitHub वरून IMP PDFs तपासा</button>
             </div>
             ${serverImpPdfs.length ? `
               <div class="grid-2">
                 ${serverImpPdfs.map((ip, idx) => {
-                  const setNo = Number(extractSetNumberForDedup(`${ip?.fileName || ""} ${ip?.title || ""}`)) || (idx + 1);
-                  const unlocked = setNo <= 2 || appState.isProUnlocked;
-                  const cleanSetTitle = `IMP Paper Set ${setNo}`;
-                  const tEsc = (cleanSetTitle + " — " + (ip.title || "")).replace(/'/g, "\&#39;");
-                  const uEsc = (ip.file_url || "").replace(/'/g, "\&#39;");
-                  const fEsc = (ip.fileName || "").replace(/'/g, "\&#39;");
+                  const unlocked = idx < 2 || appState.isProUnlocked;
+                  const tEsc = (ip.title || "").replace(/'/g, "'");
+                  const uEsc = (ip.file_url || "").replace(/'/g, "'");
+                  const fEsc = (ip.fileName || "").replace(/'/g, "'");
                   return `
-                    <div class="topic-card ${setNo <= 2 ? "demo-pair" : "paid-locked"}" style="background:#fff;padding:12px;">
+                    <div class="topic-card ${idx < 2 ? "demo-pair" : "paid-locked"}" style="background:#fff;padding:12px;">
                       <div>
                         <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:4px;">
-                          <span class="badge badge-amber">⭐ IMP PAPER SET ${setNo}</span>
-                          <span class="badge ${setNo <= 2 ? "badge-green" : "badge-blue"}">${setNo <= 2 ? "FREE DEMO" : "PRO ₹199/yr"}</span>
+                          <span class="badge badge-amber">📄 स्वतंत्र पेपर संच ${idx + 1}</span>
+                          <span class="badge ${idx < 2 ? "badge-green" : "badge-blue"}">${idx < 2 ? "FREE DEMO" : "IMP SET"}</span>
                         </div>
-                        <div style="font-weight:800;font-size:14.5px;">${cleanSetTitle}</div>
-                        <div style="font-size:12px;color:var(--muted);">${ip.title}</div>
+                        <div style="font-weight:800;font-size:14px;">पेपर संच ${idx + 1} — ${ip.title}</div>
                       </div>
                       <div>
                         ${unlocked
@@ -3236,14 +3193,15 @@
             ` : `<div style="font-size:12.5px;color:var(--muted);">GitHub वर IMP PDFs अपलोड केल्यानंतर <strong>🔄 GitHub वरून IMP PDFs तपासा</strong> दाबा.</div>`}
           </div>
 
-          <div style="margin-top:18px;">
+                    ${standaloneAnswers.length ? `
+            <div style="margin-top:18px;">
               <h4 style="margin:0 0 8px;font-size:14.5px;font-weight:800;">✅ इतर स्वतंत्र Answer Keys (${standaloneAnswers.length})</h4>
               <div class="grid-2">
                 ${standaloneAnswers.map((aItem, aIdx) => {
                   const isAnsFree = aIdx < 2 || appState.isProUnlocked;
-                  const tEsc = (aItem.title || "").replace(/'/g, "\&#39;");
-                  const uEsc = (aItem.file_url || "").replace(/'/g, "\&#39;");
-                  const fEsc = (aItem.fileName || "").replace(/'/g, "\&#39;");
+                  const tEsc = (aItem.title || "").replace(/'/g, "\'");
+                  const uEsc = (aItem.file_url || "").replace(/'/g, "\'");
+                  const fEsc = (aItem.fileName || "").replace(/'/g, "\'");
                   return `
                     <div class="stat-box">
                       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:4px;">
@@ -3262,7 +3220,7 @@
                 }).join("")}
               </div>
             </div>
-          ` : ""
+          ` : ""}
         </div>
       `;
     }
@@ -3554,7 +3512,7 @@
                 `).join("")}
               </div>
             </div>
-          ` : ""
+          ` : ""}
 
           <div>
             <div style="font-weight:800;font-size:15px;margin-bottom:8px;color:var(--primary-dark);">📌 आजच्या महत्त्वाच्या घडामोडी (${newsList.length})</div>
@@ -3680,7 +3638,7 @@ function renderLeaderboardTab() {
                   </tbody>
                 </table>
               </div>
-            ` : ""
+            ` : ""}
 
             <div class="stat-box" style="margin-bottom:14px;">
               <h3 style="margin:0 0 8px;font-size:15px;font-weight:800;">नवीन Passcode तयार करा (1 Passcode = 1 Student ID + 1 Device Lock)</h3>
@@ -3728,7 +3686,7 @@ function renderLeaderboardTab() {
                 `).join("") : `<tr><td colspan="6" style="color:var(--muted);">निवडलेल्या निकषानुसार Passcode आढळला नाही.</td></tr>`}
               </tbody>
             </table>
-          ` : ""
+          ` : ""}
 
           ${aTab === "json" ? `
                         <div class="stat-box" style="margin-bottom:14px;background:#fffbeb;border-color:#fde68a;">
@@ -3759,7 +3717,7 @@ function renderLeaderboardTab() {
                 <tbody>${MPSC_SUBJECTS.map(s => { const c = stats.subjCounts[s.key] || 0; return `<tr><td><strong>${s.key}</strong></td><td>${c}</td><td>${getMaxSetsCount(c, 20)} सेट्स</td></tr>`; }).join("")}</tbody>
               </table>
             </div>
-          ` : ""
+          ` : ""}
 
           ${aTab === "pdfs" ? `
             <div class="stat-box" style="margin-bottom:14px;">
@@ -3780,7 +3738,7 @@ function renderLeaderboardTab() {
               <thead><tr><th>शीर्षक</th><th>वर्ष</th><th>प्रकार</th><th>लिंक</th><th>क्रिया</th></tr></thead>
               <tbody>${appState.pdfs.map(pdf => `<tr><td><strong>${pdf.title}</strong></td><td>${pdf.year}</td><td>${pdf.access_type === "pro" ? "PRO" : "FREE"}</td><td><a href="${pdf.file_url}" target="_blank" rel="noopener">उघडा</a></td><td><button class="btn btn-sm btn-rose" onclick="deletePdfEntry('${pdf.id}')">काढा</button></td></tr>`).join("")}</tbody>
             </table>
-          ` : ""
+          ` : ""}
 
           ${aTab === "cloud" ? `
             <div class="stat-box" style="margin-bottom:14px;">
@@ -3809,7 +3767,7 @@ function renderLeaderboardTab() {
                 <button type="button" class="btn btn-amber btn-sm" onclick="changeAdminPassword()">🔐 OTP तपासून पासवर्ड बदला</button>
               </div>
             </div>
-          ` : ""
+          ` : ""}
         </div>
       `;
     }
@@ -3817,10 +3775,8 @@ function renderLeaderboardTab() {
     function saveSupabaseConfig() { appState.supabaseUrl = document.getElementById("sbUrlInput").value.trim(); appState.supabaseKey = document.getElementById("sbKeyInput").value.trim(); saveState(); checkCloudConnection(); showToast("Supabase सेटिंग्ज सेव्ह केली."); }
 
     function renderAll() {
-      try { renderTopAndProfile(); } catch (e) {}
+      renderTopAndProfile();
       const container = document.getElementById("viewContainer");
-      if (!container) return;
-      try {
       if (activeExam) { container.innerHTML = renderExamView(); return; }
       switch (appState.activeTab) {
         case "pre": container.innerHTML = renderPreExamTab(); break;
@@ -3833,28 +3789,25 @@ function renderLeaderboardTab() {
         case "admin": container.innerHTML = renderAdminTab(); break;
         default: container.innerHTML = renderDashboard(); break;
       }
-      } catch (err) {
-        container.innerHTML = `<div class="card"><h3>पोर्टल रेंडर करताना त्रुटी आली</h3><p style="color:var(--rose);">${err && err.message ? err.message : err}</p><button class="btn btn-primary btn-sm" onclick="localStorage.clear();location.reload();">डेटा रीसेट करून पुन्हा लोड करा</button></div>`;
-      }
     }
 
-    function bootPortal() {
+    async function bootPortal() {
       renderAll();
       checkCloudConnection();
-      setTimeout(() => {
-        pullPasscodesFromCloud().then(() => { if (appState.activeTab === "admin") renderAll(); }).catch(() => {});
-        loadPortalPdfCatalog(false).catch(() => {});
-        fetchImpPdfsFromGithubServer(true).catch(() => {});
-        loadQuestionsChunked().then(stored => {
-          if (Array.isArray(stored) && stored.length > 10) {
-            appState.questions = stored;
-            renderAll();
-          }
-          silentPullFromCloud().catch(() => {});
-        }).catch(() => {
-          silentPullFromCloud().catch(() => {});
-        });
-      }, 30);
+      pullPasscodesFromCloud().then(() => { if (appState.activeTab === "admin") renderAll(); });
+      loadPortalPdfCatalog(false);
+      const stored = await loadQuestionsChunked();
+      if (Array.isArray(stored) && stored.length > 10) {
+        appState.questions = stored;
+        renderAll();
+        silentPullFromCloud();
+      } else {
+        const pulled = await silentPullFromCloud();
+        if (!pulled && Array.isArray(stored) && stored.length > 10) {
+          appState.questions = stored;
+          renderAll();
+        }
+      }
     }
     bootPortal();
   </script>
