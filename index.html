@@ -1792,28 +1792,41 @@
       saveState();
     }
 
+    function setCloudPillState(isConnected, labelOverride = "") {
+      const pill = document.getElementById("cloudStatusPill");
+      if (!pill) return;
+      if (labelOverride) {
+        pill.className = isConnected ? "pill cloud-ok" : "pill";
+        pill.textContent = labelOverride;
+        return;
+      }
+      pill.className = isConnected ? "pill cloud-ok" : "pill";
+      pill.textContent = isConnected ? "☁️ Cloud Connected" : "☁️ Local Ready";
+    }
+
     async function checkCloudConnection() {
       const pill = document.getElementById("cloudStatusPill");
       if (!pill) return;
       if (!appState.supabaseUrl || !appState.supabaseKey) {
-        pill.className = "pill";
-        pill.textContent = "☁️ Local Mode";
+        setCloudPillState(false, "☁️ Local Mode");
         return;
       }
+      setCloudPillState(false, "☁️ Local Ready");
       const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
-      const timer = ctrl ? setTimeout(() => ctrl.abort(), 2500) : null;
+      const safetyTimer = setTimeout(() => {
+        if (ctrl) { try { ctrl.abort(); } catch (err) {} }
+        setCloudPillState(false, "☁️ Local Ready");
+      }, 1800);
       try {
         const res = await fetch(`${appState.supabaseUrl}/rest/v1/mpsc_questions?select=id&limit=1`, {
           headers: { apikey: appState.supabaseKey, Authorization: `Bearer ${appState.supabaseKey}` },
           signal: ctrl ? ctrl.signal : undefined
         });
-        if (timer) clearTimeout(timer);
-        pill.className = res.ok ? "pill cloud-ok" : "pill";
-        pill.textContent = res.ok ? "☁️ Cloud Connected" : "☁️ Local Ready";
+        clearTimeout(safetyTimer);
+        setCloudPillState(!!res.ok, res.ok ? "☁️ Cloud Connected" : "☁️ Local Ready");
       } catch (e) {
-        if (timer) clearTimeout(timer);
-        pill.className = "pill";
-        pill.textContent = "☁️ Local Ready";
+        clearTimeout(safetyTimer);
+        setCloudPillState(false, "☁️ Local Ready");
       }
     }
 
