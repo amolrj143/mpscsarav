@@ -2574,11 +2574,17 @@
           const found = await scanRepoForAllPdfs(GITHUB_REPO_OWNER, rName, GITHUB_REPO_BRANCH, "", 0);
           found.forEach(f => allFound.push(f));
         }
-        const impMatched = allFound.filter(it => /imp|probable|set|paper/i.test(it.path || ""));
-        const candidateFiles = impMatched.length > 0 ? impMatched : allFound;
+        const impMatched = allFound.filter(it => /imp|probable|paper[\s_-]*set|set[\s_-]*\d+/i.test(it.path || ""));
+        const candidateFiles = impMatched.length > 0 ? impMatched : [];
         const builtItems = candidateFiles.map((f, idx) => buildPdfItemFromName(f.path, idx, { file_url: f.download_url }));
-        const deduped = deduplicateImpPdfsList(builtItems);
+        const deduped = deduplicateImpPdfsList(builtItems).slice(0, 10);
         appState.impPdfs = deduped;
+        const impKeyLookup = new Set(deduped.map(x => normalizeImpPdfDedupKey(x)));
+        appState.githubPdfs = (appState.githubPdfs || []).filter(p => {
+          const pk = normalizeImpPdfDedupKey(p);
+          const pHay = `${p?.fileName || ""} ${p?.title || ""}`.toLowerCase();
+          return !impKeyLookup.has(pk) && !/imp|probable|paper[\s_-]*set|set[\s_-]*\d+/i.test(pHay);
+        });
         saveState();
         if (appState.activeTab === "pdfs") renderAll();
         if (!silent) {
@@ -2900,97 +2906,84 @@
     }
 
     function renderTopicsTab() {
-      const selectedSubj = appState.selectedTopicSubject || MPSC_SUBJECTS[0].key;
+      const showAllSubjects = appState.showAllSubjectsInTopics !== false;
+      const focusSubj = appState.selectedTopicSubject || MPSC_SUBJECTS[0].key;
       const subjectTotals = {};
       MPSC_SUBJECTS.forEach(s => subjectTotals[s.key] = 0);
-      const topicNames = Object.keys(TOPIC_KEYWORDS[selectedSubj] || {});
-      const topicCounts = {};
-      topicNames.forEach(t => topicCounts[t] = 0);
-
       for (let i = 0; i < appState.questions.length; i++) {
         const q = appState.questions[i];
         if (Object.prototype.hasOwnProperty.call(subjectTotals, q.subject)) subjectTotals[q.subject]++;
-        if (q.subject === selectedSubj && Object.prototype.hasOwnProperty.call(topicCounts, q.topic)) topicCounts[q.topic]++;
       }
-
       const allMappedTotal = Object.values(subjectTotals).reduce((a, b) => a + b, 0);
-      const subjTotalQ = subjectTotals[selectedSubj] || 0;
-      const subjSetsTotal = getMaxSetsCount(subjTotalQ, 20);
-
-      const unsolvedSubjSets = [];
-      const solvedSubjSets = [];
-      for (let s = 0; s < Math.min(subjSetsTotal, 40); s++) {
-        const startQ = s * 20 + 1;
-        const endQ = Math.min(subjTotalQ, (s + 1) * 20);
-        const setId = `subj_${selectedSubj}_${s}`;
-        const solvedInfo = appState.solvedExamSets?.[setId];
-        const isFreeDemo = s < 2;
-        const btnHtml = `<button class="btn btn-sm ${solvedInfo ? "btn-accent" : (isFreeDemo ? "btn-primary" : "")}" onclick="startExamByKey('subj_set', '${encodeURIComponent(selectedSubj)}||${s}')">${solvedInfo ? "✅" : (isFreeDemo ? "🎁" : (appState.isProUnlocked ? "▶" : "🔒"))} Set ${s + 1} (प्र. ${startQ}-${endQ})</button>`;
-        if (solvedInfo) solvedSubjSets.push(btnHtml);
-        else unsolvedSubjSets.push(btnHtml);
-      }
+      const subjectsToRender = showAllSubjects ? MPSC_SUBJECTS : MPSC_SUBJECTS.filter(s => s.key === focusSubj);
 
       return `
         <div class="card">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
             <div>
-              <h2 class="card-title" style="margin:0;">🎯 विषयनिहाय व घटकनिहाय न-रिपीट सराव संच (एकूण: ${allMappedTotal} प्रश्न)</h2>
-              <p class="card-sub" style="margin-bottom:0;">प्रत्येक विषयाचे व प्रत्येक घटकाचे पहिले <strong>२-२ संच (Set 1 व Set 2) पूर्ण मोफत</strong> आहेत. सोडवलेले व न-सोडवलेले संच स्वतंत्र विभागांत दाखवले आहेत.</p>
+              <h2 class="card-title" style="margin:0;">🎯 विषयनिहाय व घटकनिहाय सराव संच (सर्व ${MPSC_SUBJECTS.length} विषय • एकूण ${allMappedTotal} प्रश्न)</h2>
+              <p class="card-sub" style="margin-bottom:0;">येथे <strong>प्रत्येक विषय खुला (open) आहे</strong> आणि प्रत्येक विषयाचे <strong>२ मोफत डेमो संच (Demo Set 1 व Demo Set 2)</strong> तसेच त्यातील घटक संच लगेच उपलब्ध आहेत.</p>
             </div>
-            ${appState.isAdminAuthenticated ? `<button class="btn btn-sm btn-accent" onclick="reclassifyExistingQuestions()">🔄 सर्व प्रश्न पुन्हा अक्षर स्वच्छ व वर्गवारी करा</button>` : ""}
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn btn-sm ${showAllSubjects ? "btn-primary" : ""}" onclick="appState.showAllSubjectsInTopics=true;saveState();renderAll();">सर्व ९ विषय एकत्र उघडे (${MPSC_SUBJECTS.length})</button>
+              <button class="btn btn-sm ${!showAllSubjects ? "btn-accent" : ""}" onclick="appState.showAllSubjectsInTopics=false;saveState();renderAll();">निवडक विषय (${focusSubj})</button>
+              ${appState.isAdminAuthenticated ? `<button class="btn btn-sm btn-accent" onclick="reclassifyExistingQuestions()">🔄 सर्व प्रश्न पुन्हा अक्षर स्वच्छ व वर्गवारी करा</button>` : ""}
+            </div>
           </div>
 
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
-            ${MPSC_SUBJECTS.map(s => `<button class="btn btn-sm ${s.key === selectedSubj ? "btn-primary" : ""}" onclick="selectTopicSubject('${encodeURIComponent(s.key)}')">${s.key} (${subjectTotals[s.key] || 0})</button>`).join("")}
+            ${MPSC_SUBJECTS.map(s => `<button class="btn btn-sm ${s.key === focusSubj ? "btn-accent" : ""}" onclick="appState.selectedTopicSubject='${encodeURIComponent(s.key)}';appState.showAllSubjectsInTopics=false;saveState();renderAll();">${s.key} (${subjectTotals[s.key] || 0})</button>`).join("")}
           </div>
 
-          ${subjSetsTotal > 0 ? `
-            <div class="stat-box" style="margin-bottom:14px;background:#f0fdfa;border-color:#99f6e4;">
-              <div style="font-weight:800;font-size:14px;margin-bottom:8px;">🆕 ${selectedSubj} — न-सोडवलेले न-रिपीट संच (${unsolvedSubjSets.length} / ${subjSetsTotal} संच • Set 1 व 2 मोफत)</div>
-              <div style="display:flex;gap:6px;flex-wrap:wrap;">${unsolvedSubjSets.join("")}</div>
-            </div>
-          ` : ""}
+          <div class="grid-2">
+            ${subjectsToRender.map(s => {
+              const sKey = s.key;
+              const sTotal = subjectTotals[sKey] || 0;
+              const sSets = getMaxSetsCount(sTotal, 20);
+              const d1Solved = isSetSolved(`subj_${sKey}_0`);
+              const d2Solved = isSetSolved(`subj_${sKey}_1`);
+              const tMap = TOPIC_KEYWORDS[sKey] || {};
+              const tEntries = Object.entries(tMap);
 
-          ${solvedSubjSets.length > 0 ? `
-            <div class="stat-box" style="margin-bottom:16px;background:#ecfdf5;border-color:#6ee7b7;">
-              <div style="font-weight:800;font-size:14px;margin-bottom:8px;color:var(--emerald);">✅ ${selectedSubj} — तुम्ही सोडवलेले संच (${solvedSubjSets.length})</div>
-              <div style="display:flex;gap:6px;flex-wrap:wrap;">${solvedSubjSets.join("")}</div>
-            </div>
-          ` : ""}
-
-          <h3 style="font-size:15px;font-weight:800;margin:14px 0 8px;">📌 ${selectedSubj} — घटकनिहाय (Topic-wise) स्वतंत्र सराव संच</h3>
-          <div class="grid-3">
-            ${topicNames.map(tName => {
-              const cnt = topicCounts[tName] || 0;
-              const tSets = getMaxSetsCount(cnt, 20);
-              const unsolvedTopicBtns = [];
-              const solvedTopicBtns = [];
-              for (let k = 0; k < Math.min(tSets, 12); k++) {
-                const qFrom = k * 20 + 1;
-                const qTo = Math.min(cnt, (k + 1) * 20);
-                const tSetId = `topic_${selectedSubj}_${tName}_${k}`;
-                const sInfo = appState.solvedExamSets?.[tSetId];
-                const isFreeTopic = k < 2;
-                const bHtml = `<button class="btn ${sInfo ? "btn-accent" : (isFreeTopic ? "btn-primary" : "")} btn-sm" onclick="startExamByKey('topic_set', '${encodeURIComponent(selectedSubj)}||${encodeURIComponent(tName)}||${k}')">${sInfo ? "✅" : (isFreeTopic ? "🎁" : (appState.isProUnlocked ? "▶" : "🔒"))} Set ${k + 1} (${qTo - qFrom + 1} प्र.)</button>`;
-                if (sInfo) solvedTopicBtns.push(bHtml);
-                else unsolvedTopicBtns.push(bHtml);
-              }
               return `
-                <div class="topic-card">
+                <div class="topic-card demo-pair" style="padding:14px;">
                   <div>
-                    <span class="badge badge-blue">${selectedSubj}</span>
-                    <span class="badge badge-green">Set 1 & 2 मोफत</span>
-                    <h3 style="margin:6px 0 4px;font-size:15px;">${tName}</h3>
-                    <div style="font-size:12px;color:var(--muted);">प्रश्न उपलब्ध: <strong>${cnt}</strong> • एकूण न-रिपीट संच: <strong>${tSets}</strong></div>
-                  </div>
-                  <div>
-                    <div style="font-size:11.5px;font-weight:700;color:var(--primary-dark);margin-bottom:4px;">न-सोडवलेले संच (${unsolvedTopicBtns.length}):</div>
-                    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
-                      ${cnt > 0 ? (unsolvedTopicBtns.length ? unsolvedTopicBtns.join("") : `<span style="font-size:12px;color:var(--emerald);">सर्व उपलब्ध संच सोडवले आहेत!</span>`) : `<button class="btn btn-sm" disabled>या घटकाचे प्रश्न उपलब्ध नाहीत</button>`}
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+                      <span class="badge badge-blue">${sKey}</span>
+                      <span class="badge badge-green">2 FREE DEMO SETS</span>
+                      <span class="badge badge-teal">एकूण ${sTotal} प्रश्न (${sSets} संच)</span>
                     </div>
-                    ${solvedTopicBtns.length ? `
-                      <div style="font-size:11.5px;font-weight:700;color:var(--emerald);margin-bottom:4px;">सोडवलेले संच (${solvedTopicBtns.length}):</div>
-                      <div style="display:flex;gap:6px;flex-wrap:wrap;">${solvedTopicBtns.join("")}</div>
+                    <h3 style="margin:8px 0 6px;font-size:16px;">${s.label}</h3>
+
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+                      <button class="btn ${d1Solved ? "btn-accent" : "btn-primary"} btn-sm" ${sTotal===0?"disabled":""} onclick="startExamByKey('subj_set', '${encodeURIComponent(sKey)}||0')">
+                        ${d1Solved ? "✅ Demo Set 1 (सोडवला)" : "▶ Demo Set 1 (20 प्र.)"}
+                      </button>
+                      <button class="btn ${d2Solved ? "btn-accent" : "btn-primary"} btn-sm" ${sSets<2?"disabled":""} onclick="startExamByKey('subj_set', '${encodeURIComponent(sKey)}||1')">
+                        ${d2Solved ? "✅ Demo Set 2 (सोडवला)" : "▶ Demo Set 2 (20 प्र.)"}
+                      </button>
+                      <button class="btn btn-sm" ${sSets<3?"disabled":""} onclick="startExamByKey('subj_set', '${encodeURIComponent(sKey)}||2')">
+                        ${appState.isProUnlocked ? "▶ Set 3 (20 प्र.)" : "🔒 Set 3 (Pro)"}
+                      </button>
+                    </div>
+
+                    ${tEntries.length ? `
+                      <div style="border-top:1px dashed var(--line);padding-top:8px;">
+                        <div style="font-size:12px;font-weight:800;color:var(--primary-dark);margin-bottom:6px;">घटक (Topics) व २ मोफत डेमो:</div>
+                        ${tEntries.map(([tName, _kws]) => {
+                          const tCount = appState.questions.filter(q => q.subject === sKey && q.topic === tName).length;
+                          const tSetsCount = getMaxSetsCount(tCount, 20);
+                          return `
+                            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:8px;padding:6px 8px;margin-bottom:6px;">
+                              <span style="font-size:12px;font-weight:700;">${tName} <span style="color:var(--muted);">(${tCount} प्र.)</span></span>
+                              <div style="display:flex;gap:4px;">
+                                <button class="btn btn-primary btn-sm" style="padding:4px 8px;font-size:11px;" ${tCount===0?"disabled":""} onclick="startExamByKey('topic_set', '${encodeURIComponent(sKey)}||${encodeURIComponent(tName)}||0')">Demo 1</button>
+                                <button class="btn btn-accent btn-sm" style="padding:4px 8px;font-size:11px;" ${tSetsCount<2?"disabled":""} onclick="startExamByKey('topic_set', '${encodeURIComponent(sKey)}||${encodeURIComponent(tName)}||1')">Demo 2</button>
+                              </div>
+                            </div>
+                          `;
+                        }).join("")}
+                      </div>
                     ` : ""}
                   </div>
                 </div>
@@ -3008,15 +3001,22 @@
 
         function renderPdfsTab() {
 
-      const rawImpPdfs = Array.isArray(appState.impPdfs) ? appState.impPdfs : [];
-      const serverImpPdfs = deduplicateImpPdfsList(rawImpPdfs);
+      const isTodayImpSetPdf = (item) => {
+        const hay = `${item?.fileName || ""} ${item?.path || ""} ${item?.title || ""}`.toLowerCase();
+        return /imp|probable|paper[\s_-]*set|set[\s_-]*\d+/i.test(hay);
+      };
+
+      const rawImpPdfs = [
+        ...(Array.isArray(appState.impPdfs) ? appState.impPdfs : []),
+        ...(Array.isArray(appState.githubPdfs) ? appState.githubPdfs.filter(isTodayImpSetPdf) : [])
+      ];
+      const serverImpPdfs = deduplicateImpPdfsList(rawImpPdfs).slice(0, 10);
       const impKeysSet = new Set(serverImpPdfs.map(x => normalizeImpPdfDedupKey(x)));
 
       const ghAll = (Array.isArray(appState.githubPdfs) ? appState.githubPdfs : []).filter(item => {
         const k = normalizeImpPdfDedupKey(item);
-        const nameCheck = `${item?.fileName || ""} ${item?.title || ""}`;
         if (impKeysSet.has(k)) return false;
-        if (/\bimp\b|probable/i.test(nameCheck)) return false;
+        if (isTodayImpSetPdf(item)) return false;
         return true;
       });
       const questionsList = ghAll.filter(i => i.kind !== "answer");
@@ -3035,7 +3035,7 @@
         };
       });
 
-      const standaloneAnswers = answersList.filter(a => !usedAnswerIds.has(a.id));
+      const standaloneAnswers = answersList.filter(a => !usedAnswerIds.has(a.id) && !isTodayImpSetPdf(a));
       const demoCount = pairedSets.filter(s => s.isDemo).length;
       const paidCount = pairedSets.filter(s => !s.isDemo).length;
 
@@ -3121,7 +3121,7 @@
             <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
               <div>
                 <span class="badge badge-amber">GITHUB UPLOAD CHECK • IMP PDFs</span>
-                <h4 style="margin:4px 0 0;font-size:15px;font-weight:800;">⭐ GitHub वर अपलोड केलेले IMP PDFs (${serverImpPdfs.length})</h4>
+                <h4 style="margin:4px 0 0;font-size:15px;font-weight:800;">⭐ GitHub वर अपलोड केलेले IMP PDFs (${serverImpPdfs.length} स्वतंत्र पेपर संच)</h4>
               </div>
               <button type="button" class="btn btn-accent btn-sm" onclick="fetchImpPdfsFromGithubServer(false)">🔄 GitHub वरून IMP PDFs तपासा</button>
             </div>
@@ -3129,18 +3129,26 @@
               <div class="grid-2">
                 ${serverImpPdfs.map((ip, idx) => {
                   const unlocked = idx < 2 || appState.isProUnlocked;
-                  const tEsc = (ip.title || "").replace(/'/g, "\'");
-                  const uEsc = (ip.file_url || "").replace(/'/g, "\'");
-                  const fEsc = (ip.fileName || "").replace(/'/g, "\'");
+                  const tEsc = (ip.title || "").replace(/'/g, "'");
+                  const uEsc = (ip.file_url || "").replace(/'/g, "'");
+                  const fEsc = (ip.fileName || "").replace(/'/g, "'");
                   return `
-                    <div class="stat-box" style="background:#fff;">
-                      <div style="font-weight:700;font-size:13.5px;margin-bottom:6px;">${ip.title}</div>
-                      ${unlocked
-                        ? `<div style="display:flex;gap:8px;flex-wrap:wrap;">
-                             <button type="button" class="btn btn-primary btn-sm" onclick="openPdfInPortal('${tEsc}', '${uEsc}', '${fEsc}')">👁️ पहा</button>
-                             <button type="button" class="btn btn-sm" onclick="triggerPdfDownload('${tEsc}', '${uEsc}', '${fEsc}')">⬇ डाउनलोड</button>
-                           </div>`
-                        : `<button type="button" class="btn btn-amber btn-sm" onclick="openProModal()">🔒 Pro ₹199 घ्या</button>`}
+                    <div class="topic-card ${idx < 2 ? "demo-pair" : "paid-locked"}" style="background:#fff;padding:12px;">
+                      <div>
+                        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:4px;">
+                          <span class="badge badge-amber">📄 स्वतंत्र पेपर संच ${idx + 1}</span>
+                          <span class="badge ${idx < 2 ? "badge-green" : "badge-blue"}">${idx < 2 ? "FREE DEMO" : "IMP SET"}</span>
+                        </div>
+                        <div style="font-weight:800;font-size:14px;">पेपर संच ${idx + 1} — ${ip.title}</div>
+                      </div>
+                      <div>
+                        ${unlocked
+                          ? `<div style="display:flex;gap:8px;flex-wrap:wrap;">
+                               <button type="button" class="btn btn-primary btn-sm" onclick="openPdfInPortal('${tEsc}', '${uEsc}', '${fEsc}')">👁️ पहा</button>
+                               <button type="button" class="btn btn-sm" onclick="triggerPdfDownload('${tEsc}', '${uEsc}', '${fEsc}')">⬇ डाउनलोड</button>
+                             </div>`
+                          : `<button type="button" class="btn btn-amber btn-sm" onclick="openProModal()">🔒 Pro ₹199 घ्या</button>`}
+                      </div>
                     </div>
                   `;
                 }).join("")}
