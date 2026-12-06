@@ -2542,24 +2542,47 @@
       }
     }
 
+    function extractSetNumberForDedup(rawStr) {
+      const s = String(rawStr || "").toLowerCase();
+      const m =
+        s.match(/probable[\s_-]*paper[\s_-]*set[\s_-]*0?([1-9]|10)(?:[^0-9]|$)/i) ||
+        s.match(/(?:paper[\s_-]*)?set[\s_-]*0?([1-9]|10)(?:[^0-9]|$)/i) ||
+        s.match(/(?:संच|पेपर)[\s_-]*0?([1-9]|10)(?:[^0-9]|$)/i);
+      return m ? String(Number(m[1])) : "";
+    }
+
     function normalizeImpPdfDedupKey(item) {
-      const raw = String(item?.fileName || item?.path || item?.title || "").split("/").pop().replace(/\.pdf$/i, "").toLowerCase();
-      return raw
+      const fullPath = String(item?.fileName || item?.path || "").toLowerCase();
+      const base = fullPath.split("/").pop().replace(/\.pdf$/i, "");
+      const titleLower = String(item?.title || "").toLowerCase();
+      const setNum = extractSetNumberForDedup(`${base} ${titleLower} ${fullPath}`);
+      const isProbable = /probable|imp/i.test(`${base} ${titleLower} ${fullPath}`);
+      if (setNum && isProbable) {
+        return `imp_probable_set_${setNum}`;
+      }
+      if (setNum) {
+        return `imp_set_${setNum}`;
+      }
+      return base
         .replace(/\(?\d+\)?$/g, "")
-        .replace(/(copy|dup|duplicate|final|v\d+)/gi, "")
+        .replace(/(copy|dup|duplicate|final|v\d+|part[-_ ]*\d+)/gi, "")
         .replace(/[^a-z0-9ऀ-ॿ]+/g, "")
         .trim();
     }
 
     function deduplicateImpPdfsList(pdfItems) {
-      const seen = new Set();
+      const seenKeys = new Set();
+      const seenUrls = new Set();
       const unique = [];
       for (let i = 0; i < (pdfItems || []).length; i++) {
         const it = pdfItems[i];
         if (!it) continue;
         const key = normalizeImpPdfDedupKey(it);
-        if (!key || seen.has(key)) continue;
-        seen.add(key);
+        const urlNorm = String(it.file_url || it.download_url || "").trim().toLowerCase();
+        if (!key || seenKeys.has(key)) continue;
+        if (urlNorm && seenUrls.has(urlNorm)) continue;
+        seenKeys.add(key);
+        if (urlNorm) seenUrls.add(urlNorm);
         unique.push(it);
       }
       return unique;
@@ -2567,17 +2590,25 @@
 
     async function fetchImpPdfsFromGithubServer(silent = true) {
       try {
-        if (!silent) showToast("GitHub वर अपलोड केलेल्या IMP PDFs (डुप्लिकेट वगळून) तपासत आहे...");
+        if (!silent) showToast("GitHub वरून IMP Paper Sets (शून्य डुप्लिकेट) तपासत आहे...");
         const reposToCheck = [GITHUB_REPO_NAME, "mpscsarav"];
         const allFound = [];
         for (const rName of reposToCheck) {
           const found = await scanRepoForAllPdfs(GITHUB_REPO_OWNER, rName, GITHUB_REPO_BRANCH, "", 0);
           found.forEach(f => allFound.push(f));
         }
-        const impMatched = allFound.filter(it => /imp|probable|paper[\s_-]*set|set[\s_-]*\d+/i.test(it.path || ""));
-        const candidateFiles = impMatched.length > 0 ? impMatched : [];
-        const builtItems = candidateFiles.map((f, idx) => buildPdfItemFromName(f.path, idx, { file_url: f.download_url }));
-        const deduped = deduplicateImpPdfsList(builtItems).slice(0, 10);
+        const dedicatedFolderFiles = allFound.filter(it => /(?:^|\/)imp[-_ ]?paper[-_ ]?sets?\//i.test(it.path || "") || /(?:^|\/)imp[-_ ]?sets?\//i.test(it.path || ""));
+        const impMatched = dedicatedFolderFiles.length > 0
+          ? dedicatedFolderFiles
+          : allFound.filter(it => /imp|probable|paper[\s_-]*set|set[\s_-]*\d+/i.test(it.path || ""));
+        const builtItems = impMatched.map((f, idx) => buildPdfItemFromName(f.path, idx, { file_url: f.download_url }));
+        const deduped = deduplicateImpPdfsList(builtItems)
+          .sort((a, b) => {
+            const na = Number(extractSetNumberForDedup(`${a?.fileName || ""} ${a?.title || ""}`)) || 999;
+            const nb = Number(extractSetNumberForDedup(`${b?.fileName || ""} ${b?.title || ""}`)) || 999;
+            return na - nb;
+          })
+          .slice(0, 10);
         appState.impPdfs = deduped;
         const impKeyLookup = new Set(deduped.map(x => normalizeImpPdfDedupKey(x)));
         appState.githubPdfs = (appState.githubPdfs || []).filter(p => {
@@ -3003,14 +3034,20 @@
 
       const isTodayImpSetPdf = (item) => {
         const hay = `${item?.fileName || ""} ${item?.path || ""} ${item?.title || ""}`.toLowerCase();
-        return /imp|probable|paper[\s_-]*set|set[\s_-]*\d+/i.test(hay);
+        return /mpscgroupcprelimsprobablepaperset|imp|probable|paper[\s_-]*set|set[\s_-]*\d+/i.test(hay);
       };
 
       const rawImpPdfs = [
         ...(Array.isArray(appState.impPdfs) ? appState.impPdfs : []),
         ...(Array.isArray(appState.githubPdfs) ? appState.githubPdfs.filter(isTodayImpSetPdf) : [])
       ];
-      const serverImpPdfs = deduplicateImpPdfsList(rawImpPdfs).slice(0, 10);
+      const serverImpPdfs = deduplicateImpPdfsList(rawImpPdfs)
+        .sort((a, b) => {
+          const na = Number(extractSetNumberForDedup(`${a?.fileName || ""} ${a?.title || ""}`)) || 999;
+          const nb = Number(extractSetNumberForDedup(`${b?.fileName || ""} ${b?.title || ""}`)) || 999;
+          return na - nb;
+        })
+        .slice(0, 10);
       const impKeysSet = new Set(serverImpPdfs.map(x => normalizeImpPdfDedupKey(x)));
 
       const ghAll = (Array.isArray(appState.githubPdfs) ? appState.githubPdfs : []).filter(item => {
