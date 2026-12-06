@@ -1794,12 +1794,27 @@
 
     async function checkCloudConnection() {
       const pill = document.getElementById("cloudStatusPill");
-      if (!appState.supabaseUrl || !appState.supabaseKey) { pill.className = "pill"; pill.textContent = "☁️ Local Mode"; return; }
+      if (!pill) return;
+      if (!appState.supabaseUrl || !appState.supabaseKey) {
+        pill.className = "pill";
+        pill.textContent = "☁️ Local Mode";
+        return;
+      }
+      const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+      const timer = ctrl ? setTimeout(() => ctrl.abort(), 2500) : null;
       try {
-        const res = await fetch(`${appState.supabaseUrl}/rest/v1/mpsc_questions?select=id&limit=1`, { headers: { apikey: appState.supabaseKey, Authorization: `Bearer ${appState.supabaseKey}` } });
+        const res = await fetch(`${appState.supabaseUrl}/rest/v1/mpsc_questions?select=id&limit=1`, {
+          headers: { apikey: appState.supabaseKey, Authorization: `Bearer ${appState.supabaseKey}` },
+          signal: ctrl ? ctrl.signal : undefined
+        });
+        if (timer) clearTimeout(timer);
         pill.className = res.ok ? "pill cloud-ok" : "pill";
         pill.textContent = res.ok ? "☁️ Cloud Connected" : "☁️ Local Ready";
-      } catch (e) { pill.className = "pill"; pill.textContent = "☁️ Local Ready"; }
+      } catch (e) {
+        if (timer) clearTimeout(timer);
+        pill.className = "pill";
+        pill.textContent = "☁️ Local Ready";
+      }
     }
 
     async function syncCloudPasscode(record) {
@@ -1872,14 +1887,7 @@
           for (let i = 0; i < p.rows.length; i++) allRows.push(p.rows[i]);
           if (p.rows.length < pageSize) { reachedEnd = true; break; }
         }
-        for (let baseOffset = 5000; !reachedEnd && baseOffset < 25000; baseOffset += 5000) {
-          const wave = await Promise.all([0, 1, 2, 3, 4].map(k => fetchPage(baseOffset + k * pageSize)));
-          for (const p of wave) {
-            if (!p.ok || p.rows.length === 0) { reachedEnd = true; break; }
-            for (let i = 0; i < p.rows.length; i++) allRows.push(p.rows[i]);
-            if (p.rows.length < pageSize) { reachedEnd = true; break; }
-          }
-        }
+        
         if (allRows.length > 0) {
           const seenExactIds = new Set();
           const seenExactText = new Set();
@@ -2588,7 +2596,10 @@
       return unique;
     }
 
+    let lastImpPdfScanAt = 0;
     async function fetchImpPdfsFromGithubServer(silent = true) {
+      if (silent && Date.now() - lastImpPdfScanAt < 60000) return Array.isArray(appState.impPdfs) && appState.impPdfs.length > 0;
+      lastImpPdfScanAt = Date.now();
       try {
         if (!silent) showToast("GitHub वरून IMP Paper Sets (शून्य डुप्लिकेट) तपासत आहे...");
         const reposToCheck = [GITHUB_REPO_NAME, "mpscsarav"];
@@ -3794,23 +3805,23 @@ function renderLeaderboardTab() {
       }
     }
 
-    async function bootPortal() {
+    function bootPortal() {
       renderAll();
       checkCloudConnection();
-      pullPasscodesFromCloud().then(() => { if (appState.activeTab === "admin") renderAll(); });
-      loadPortalPdfCatalog(false);
-      const stored = await loadQuestionsChunked();
-      if (Array.isArray(stored) && stored.length > 10) {
-        appState.questions = stored;
-        renderAll();
-        silentPullFromCloud();
-      } else {
-        const pulled = await silentPullFromCloud();
-        if (!pulled && Array.isArray(stored) && stored.length > 10) {
-          appState.questions = stored;
-          renderAll();
-        }
-      }
+      setTimeout(() => {
+        pullPasscodesFromCloud().then(() => { if (appState.activeTab === "admin") renderAll(); }).catch(() => {});
+        loadPortalPdfCatalog(false).catch(() => {});
+        fetchImpPdfsFromGithubServer(true).catch(() => {});
+        loadQuestionsChunked().then(stored => {
+          if (Array.isArray(stored) && stored.length > 10) {
+            appState.questions = stored;
+            renderAll();
+          }
+          silentPullFromCloud().catch(() => {});
+        }).catch(() => {
+          silentPullFromCloud().catch(() => {});
+        });
+      }, 30);
     }
     bootPortal();
   </script>
