@@ -3155,14 +3155,14 @@
                 const aPdf = setItem.answerKey;
                 const isLocked = !setItem.isDemo && !appState.isProUnlocked;
 
-                const qTitle = (qPdf.title || "").replace(/'/g, "\\'");
-                const qUrl = (qPdf.file_url || "").replace(/'/g, "\\'");
-                const qFile = (qPdf.fileName || "").replace(/'/g, "\\'");
-                const qKey = (qPdf.fileName || qPdf.title || "").replace(/'/g, "\\'");
+                const qTitle = (qPdf.title || "").replace(/'/g, "\&#39;");
+                const qUrl = (qPdf.file_url || "").replace(/'/g, "\&#39;");
+                const qFile = (qPdf.fileName || "").replace(/'/g, "\&#39;");
+                const qKey = (qPdf.fileName || qPdf.title || "").replace(/'/g, "\&#39;");
 
-                const aTitle = aPdf ? (aPdf.title || "").replace(/'/g, "\\'") : "";
-                const aUrl = aPdf ? (aPdf.file_url || "").replace(/'/g, "\\'") : "";
-                const aFile = aPdf ? (aPdf.fileName || "").replace(/'/g, "\\'") : "";
+                const aTitle = aPdf ? (aPdf.title || "").replace(/'/g, "\&#39;") : "";
+                const aUrl = aPdf ? (aPdf.file_url || "").replace(/'/g, "\&#39;") : "";
+                const aFile = aPdf ? (aPdf.fileName || "").replace(/'/g, "\&#39;") : "";
 
                 return `
                   <div class="topic-card ${setItem.isDemo ? "demo-pair" : "paid-locked"}">
@@ -3208,9 +3208,9 @@
                   const setNo = Number(extractSetNumberForDedup(`${ip?.fileName || ""} ${ip?.title || ""}`)) || (idx + 1);
                   const unlocked = setNo <= 2 || appState.isProUnlocked;
                   const cleanSetTitle = `IMP Paper Set ${setNo}`;
-                  const tEsc = (cleanSetTitle + " — " + (ip.title || "")).replace(/'/g, "\\'");
-                  const uEsc = (ip.file_url || "").replace(/'/g, "\\'");
-                  const fEsc = (ip.fileName || "").replace(/'/g, "\\'");
+                  const tEsc = (cleanSetTitle + " — " + (ip.title || "")).replace(/'/g, "\&#39;");
+                  const uEsc = (ip.file_url || "").replace(/'/g, "\&#39;");
+                  const fEsc = (ip.fileName || "").replace(/'/g, "\&#39;");
                   return `
                     <div class="topic-card ${setNo <= 2 ? "demo-pair" : "paid-locked"}" style="background:#fff;padding:12px;">
                       <div>
@@ -3241,9 +3241,9 @@
               <div class="grid-2">
                 ${standaloneAnswers.map((aItem, aIdx) => {
                   const isAnsFree = aIdx < 2 || appState.isProUnlocked;
-                  const tEsc = (aItem.title || "").replace(/'/g, "\\'");
-                  const uEsc = (aItem.file_url || "").replace(/'/g, "\\'");
-                  const fEsc = (aItem.fileName || "").replace(/'/g, "\\'");
+                  const tEsc = (aItem.title || "").replace(/'/g, "\&#39;");
+                  const uEsc = (aItem.file_url || "").replace(/'/g, "\&#39;");
+                  const fEsc = (aItem.fileName || "").replace(/'/g, "\&#39;");
                   return `
                     <div class="stat-box">
                       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:4px;">
