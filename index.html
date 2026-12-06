@@ -159,7 +159,7 @@
         </div>
       </div>
       <div class="top-controls">
-        <span id="cloudStatusPill" class="pill">☁️ Local Ready</span><script>(function(){var p=document.getElementById("cloudStatusPill");if(p){p.textContent="☁️ Local Ready";}})();</script>
+        <span id="cloudStatusPill" class="pill">☁️ Cloud Checking...</span>
         <span id="proStatusPill" class="pill">FREE PLAN</span>
         <button class="btn btn-wa btn-sm" onclick="openWhatsAppInquiry()">💬 WhatsApp Help</button>
         <button class="btn btn-amber btn-sm" onclick="openProModal()">⭐ Pro ₹199/yr</button>
@@ -314,12 +314,6 @@
   <div class="toast" id="toastBox"></div>
 
   <script>
-    window.addEventListener("error", function(ev) {
-      var vc = document.getElementById("viewContainer");
-      if (vc && !vc.innerHTML.trim()) {
-        vc.innerHTML = '<div class="card"><h3>Script Error</h3><p>' + (ev && ev.message ? ev.message : "Unknown error") + '</p></div>';
-      }
-    });
     const DEFAULT_SUPABASE_URL = "https://bibxfzxsivmsdwolrlet.supabase.co";
     const DEFAULT_SUPABASE_KEY = "sb_publishable_nrJCmCUTbjTjQq7TPV_AAw_nL9-cg8I";
     const UPI_NUMBER = "8554011484";
@@ -1798,42 +1792,14 @@
       saveState();
     }
 
-    function setCloudPillState(isConnected, labelOverride = "") {
-      const pill = document.getElementById("cloudStatusPill");
-      if (!pill) return;
-      if (labelOverride) {
-        pill.className = isConnected ? "pill cloud-ok" : "pill";
-        pill.textContent = labelOverride;
-        return;
-      }
-      pill.className = isConnected ? "pill cloud-ok" : "pill";
-      pill.textContent = isConnected ? "☁️ Cloud Connected" : "☁️ Local Ready";
-    }
-
     async function checkCloudConnection() {
       const pill = document.getElementById("cloudStatusPill");
-      if (!pill) return;
-      if (!appState.supabaseUrl || !appState.supabaseKey) {
-        setCloudPillState(false, "☁️ Local Mode");
-        return;
-      }
-      setCloudPillState(false, "☁️ Local Ready");
-      const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
-      const safetyTimer = setTimeout(() => {
-        if (ctrl) { try { ctrl.abort(); } catch (err) {} }
-        setCloudPillState(false, "☁️ Local Ready");
-      }, 1800);
+      if (!appState.supabaseUrl || !appState.supabaseKey) { pill.className = "pill"; pill.textContent = "☁️ Local Mode"; return; }
       try {
-        const res = await fetch(`${appState.supabaseUrl}/rest/v1/mpsc_questions?select=id&limit=1`, {
-          headers: { apikey: appState.supabaseKey, Authorization: `Bearer ${appState.supabaseKey}` },
-          signal: ctrl ? ctrl.signal : undefined
-        });
-        clearTimeout(safetyTimer);
-        setCloudPillState(!!res.ok, res.ok ? "☁️ Cloud Connected" : "☁️ Local Ready");
-      } catch (e) {
-        clearTimeout(safetyTimer);
-        setCloudPillState(false, "☁️ Local Ready");
-      }
+        const res = await fetch(`${appState.supabaseUrl}/rest/v1/mpsc_questions?select=id&limit=1`, { headers: { apikey: appState.supabaseKey, Authorization: `Bearer ${appState.supabaseKey}` } });
+        pill.className = res.ok ? "pill cloud-ok" : "pill";
+        pill.textContent = res.ok ? "☁️ Cloud Connected" : "☁️ Local Ready";
+      } catch (e) { pill.className = "pill"; pill.textContent = "☁️ Local Ready"; }
     }
 
     async function syncCloudPasscode(record) {
@@ -1906,7 +1872,14 @@
           for (let i = 0; i < p.rows.length; i++) allRows.push(p.rows[i]);
           if (p.rows.length < pageSize) { reachedEnd = true; break; }
         }
-        
+        for (let baseOffset = 5000; !reachedEnd && baseOffset < 25000; baseOffset += 5000) {
+          const wave = await Promise.all([0, 1, 2, 3, 4].map(k => fetchPage(baseOffset + k * pageSize)));
+          for (const p of wave) {
+            if (!p.ok || p.rows.length === 0) { reachedEnd = true; break; }
+            for (let i = 0; i < p.rows.length; i++) allRows.push(p.rows[i]);
+            if (p.rows.length < pageSize) { reachedEnd = true; break; }
+          }
+        }
         if (allRows.length > 0) {
           const seenExactIds = new Set();
           const seenExactText = new Set();
@@ -2615,10 +2588,7 @@
       return unique;
     }
 
-    let lastImpPdfScanAt = 0;
     async function fetchImpPdfsFromGithubServer(silent = true) {
-      if (silent && Date.now() - lastImpPdfScanAt < 60000) return Array.isArray(appState.impPdfs) && appState.impPdfs.length > 0;
-      lastImpPdfScanAt = Date.now();
       try {
         if (!silent) showToast("GitHub वरून IMP Paper Sets (शून्य डुप्लिकेट) तपासत आहे...");
         const reposToCheck = [GITHUB_REPO_NAME, "mpscsarav"];
@@ -3146,14 +3116,14 @@
                 const aPdf = setItem.answerKey;
                 const isLocked = !setItem.isDemo && !appState.isProUnlocked;
 
-                const qTitle = (qPdf.title || "").replace(/'/g, "\\'");
-                const qUrl = (qPdf.file_url || "").replace(/'/g, "\\'");
-                const qFile = (qPdf.fileName || "").replace(/'/g, "\\'");
-                const qKey = (qPdf.fileName || qPdf.title || "").replace(/'/g, "\\'");
+                const qTitle = (qPdf.title || "").replace(/'/g, "\'");
+                const qUrl = (qPdf.file_url || "").replace(/'/g, "\'");
+                const qFile = (qPdf.fileName || "").replace(/'/g, "\'");
+                const qKey = (qPdf.fileName || qPdf.title || "").replace(/'/g, "\'");
 
-                const aTitle = aPdf ? (aPdf.title || "").replace(/'/g, "\\'") : "";
-                const aUrl = aPdf ? (aPdf.file_url || "").replace(/'/g, "\\'") : "";
-                const aFile = aPdf ? (aPdf.fileName || "").replace(/'/g, "\\'") : "";
+                const aTitle = aPdf ? (aPdf.title || "").replace(/'/g, "\'") : "";
+                const aUrl = aPdf ? (aPdf.file_url || "").replace(/'/g, "\'") : "";
+                const aFile = aPdf ? (aPdf.fileName || "").replace(/'/g, "\'") : "";
 
                 return `
                   <div class="topic-card ${setItem.isDemo ? "demo-pair" : "paid-locked"}">
@@ -3232,9 +3202,9 @@
               <div class="grid-2">
                 ${standaloneAnswers.map((aItem, aIdx) => {
                   const isAnsFree = aIdx < 2 || appState.isProUnlocked;
-                  const tEsc = (aItem.title || "").replace(/'/g, "\\'");
-                  const uEsc = (aItem.file_url || "").replace(/'/g, "\\'");
-                  const fEsc = (aItem.fileName || "").replace(/'/g, "\\'");
+                  const tEsc = (aItem.title || "").replace(/'/g, "\'");
+                  const uEsc = (aItem.file_url || "").replace(/'/g, "\'");
+                  const fEsc = (aItem.fileName || "").replace(/'/g, "\'");
                   return `
                     <div class="stat-box">
                       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:4px;">
@@ -3808,10 +3778,8 @@ function renderLeaderboardTab() {
     function saveSupabaseConfig() { appState.supabaseUrl = document.getElementById("sbUrlInput").value.trim(); appState.supabaseKey = document.getElementById("sbKeyInput").value.trim(); saveState(); checkCloudConnection(); showToast("Supabase सेटिंग्ज सेव्ह केली."); }
 
     function renderAll() {
-      try { renderTopAndProfile(); } catch (e) {}
+      renderTopAndProfile();
       const container = document.getElementById("viewContainer");
-      if (!container) return;
-      try {
       if (activeExam) { container.innerHTML = renderExamView(); return; }
       switch (appState.activeTab) {
         case "pre": container.innerHTML = renderPreExamTab(); break;
@@ -3824,28 +3792,25 @@ function renderLeaderboardTab() {
         case "admin": container.innerHTML = renderAdminTab(); break;
         default: container.innerHTML = renderDashboard(); break;
       }
-      } catch (err) {
-        container.innerHTML = `<div class="card"><h3>पोर्टल रेंडर करताना त्रुटी आली</h3><p style="color:var(--rose);">${err && err.message ? err.message : err}</p><button class="btn btn-primary btn-sm" onclick="localStorage.clear();location.reload();">डेटा रीसेट करून पुन्हा लोड करा</button></div>`;
-      }
     }
 
-    function bootPortal() {
+    async function bootPortal() {
       renderAll();
       checkCloudConnection();
-      setTimeout(() => {
-        pullPasscodesFromCloud().then(() => { if (appState.activeTab === "admin") renderAll(); }).catch(() => {});
-        loadPortalPdfCatalog(false).catch(() => {});
-        fetchImpPdfsFromGithubServer(true).catch(() => {});
-        loadQuestionsChunked().then(stored => {
-          if (Array.isArray(stored) && stored.length > 10) {
-            appState.questions = stored;
-            renderAll();
-          }
-          silentPullFromCloud().catch(() => {});
-        }).catch(() => {
-          silentPullFromCloud().catch(() => {});
-        });
-      }, 30);
+      pullPasscodesFromCloud().then(() => { if (appState.activeTab === "admin") renderAll(); });
+      loadPortalPdfCatalog(false);
+      const stored = await loadQuestionsChunked();
+      if (Array.isArray(stored) && stored.length > 10) {
+        appState.questions = stored;
+        renderAll();
+        silentPullFromCloud();
+      } else {
+        const pulled = await silentPullFromCloud();
+        if (!pulled && Array.isArray(stored) && stored.length > 10) {
+          appState.questions = stored;
+          renderAll();
+        }
+      }
     }
     bootPortal();
   </script>
