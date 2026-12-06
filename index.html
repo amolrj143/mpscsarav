@@ -2921,7 +2921,7 @@
           ${solvedCards.length ? `
             <div style="font-weight:800;font-size:15px;margin:14px 0 8px;color:var(--emerald);">✅ तुम्ही सोडवलेले 100 गुणांचे पेपर्स (${solvedCards.length})</div>
             <div class="grid-3" style="margin-bottom:16px;">${solvedCards.join("")}</div>
-          ` : ""}
+          ` : ""
 
           <div class="stat-box" style="margin-bottom:16px;background:#f0fdfa;border-color:#99f6e4;">
             <div style="font-weight:800;font-size:14px;margin-bottom:8px;">📅 Year-wise PYQ पूर्ण प्रश्नपत्रिका (2024 व 2023 मोफत डेमो)</div>
@@ -2997,7 +2997,7 @@
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
               <button class="btn btn-sm ${showAllSubjects ? "btn-primary" : ""}" onclick="appState.showAllSubjectsInTopics=true;saveState();renderAll();">सर्व ९ विषय एकत्र उघडे (${MPSC_SUBJECTS.length})</button>
               <button class="btn btn-sm ${!showAllSubjects ? "btn-accent" : ""}" onclick="appState.showAllSubjectsInTopics=false;saveState();renderAll();">निवडक विषय (${focusSubj})</button>
-              ${appState.isAdminAuthenticated ? `<button class="btn btn-sm btn-accent" onclick="reclassifyExistingQuestions()">🔄 सर्व प्रश्न पुन्हा अक्षर स्वच्छ व वर्गवारी करा</button>` : ""}
+              ${appState.isAdminAuthenticated ? `<button class="btn btn-sm btn-accent" onclick="reclassifyExistingQuestions()">🔄 सर्व प्रश्न पुन्हा अक्षर स्वच्छ व वर्गवारी करा</button>` : ""
             </div>
           </div>
 
@@ -3054,7 +3054,7 @@
                           `;
                         }).join("")}
                       </div>
-                    ` : ""}
+                    ` : ""
                   </div>
                 </div>
               `;
@@ -3066,7 +3066,7 @@
 
     function renderMistakesTab() {
       const mistakeQs = appState.questions.filter(q => appState.mistakes.includes(q.id)), bookmarkQs = appState.questions.filter(q => appState.bookmarks.includes(q.id));
-      return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;"><div><h2 class="card-title">📌 चुकलेले व बुकमार्क केलेले प्रश्न</h2><p class="card-sub" style="margin-bottom:0;">परीक्षेत चुकलेले प्रश्न येथे जमा होतात जेणेकरून तुम्ही पुन्हा सराव करू शकाल.</p></div>${mistakeQs.length ? `<button class="btn btn-rose btn-sm" onclick="startExamByKey('mistakes')">चुकलेले प्रश्न रिव्हिजन (${mistakeQs.length})</button>` : ""}</div><h3 style="font-size:15px;font-weight:800;margin:16px 0 8px;">चुकलेले प्रश्न (${mistakeQs.length})</h3>${mistakeQs.length ? mistakeQs.map(q => `<div class="stat-box" style="margin-bottom:8px;"><span class="badge badge-rose">${q.subject}</span> <span class="badge badge-blue">${q.topic}</span><div style="font-weight:700;margin:4px 0;">${repairDevanagariText(q.question_mr)}</div><div style="font-size:12px;color:var(--emerald);">उत्तर: ${repairDevanagariText(q.options[q.answer])} • ${repairDevanagariText(q.explanation_mr)}</div></div>`).join("") : `<p style="font-size:13px;color:var(--muted);">अद्याप कोणताही प्रश्न चुकलेला नाही.</p>`}<h3 style="font-size:15px;font-weight:800;margin:16px 0 8px;">बुकमार्क प्रश्न (${bookmarkQs.length})</h3>${bookmarkQs.length ? bookmarkQs.map(q => `<div class="stat-box" style="margin-bottom:8px;"><span class="badge badge-amber">${q.subject}</span><div style="font-weight:700;margin:4px 0;">${repairDevanagariText(q.question_mr)}</div><div style="font-size:12px;color:var(--muted);">उत्तर: ${repairDevanagariText(q.options[q.answer])}</div></div>`).join("") : `<p style="font-size:13px;color:var(--muted);">कोणताही प्रश्न बुकमार्क केलेला नाही.</p>`}</div>`;
+      return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;"><div><h2 class="card-title">📌 चुकलेले व बुकमार्क केलेले प्रश्न</h2><p class="card-sub" style="margin-bottom:0;">परीक्षेत चुकलेले प्रश्न येथे जमा होतात जेणेकरून तुम्ही पुन्हा सराव करू शकाल.</p></div>${mistakeQs.length ? `<button class="btn btn-rose btn-sm" onclick="startExamByKey('mistakes')">चुकलेले प्रश्न रिव्हिजन (${mistakeQs.length})</button>` : ""</div><h3 style="font-size:15px;font-weight:800;margin:16px 0 8px;">चुकलेले प्रश्न (${mistakeQs.length})</h3>${mistakeQs.length ? mistakeQs.map(q => `<div class="stat-box" style="margin-bottom:8px;"><span class="badge badge-rose">${q.subject}</span> <span class="badge badge-blue">${q.topic}</span><div style="font-weight:700;margin:4px 0;">${repairDevanagariText(q.question_mr)}</div><div style="font-size:12px;color:var(--emerald);">उत्तर: ${repairDevanagariText(q.options[q.answer])} • ${repairDevanagariText(q.explanation_mr)}</div></div>`).join("") : `<p style="font-size:13px;color:var(--muted);">अद्याप कोणताही प्रश्न चुकलेला नाही.</p>`}<h3 style="font-size:15px;font-weight:800;margin:16px 0 8px;">बुकमार्क प्रश्न (${bookmarkQs.length})</h3>${bookmarkQs.length ? bookmarkQs.map(q => `<div class="stat-box" style="margin-bottom:8px;"><span class="badge badge-amber">${q.subject}</span><div style="font-weight:700;margin:4px 0;">${repairDevanagariText(q.question_mr)}</div><div style="font-size:12px;color:var(--muted);">उत्तर: ${repairDevanagariText(q.options[q.answer])}</div></div>`).join("") : `<p style="font-size:13px;color:var(--muted);">कोणताही प्रश्न बुकमार्क केलेला नाही.</p>`}</div>`;
     }
 
         function renderPdfsTab() {
@@ -3136,8 +3136,8 @@
               <button class="btn btn-sm ${appState.pdfAccessFilter==='DEMO'?'btn-accent':''}" onclick="appState.pdfAccessFilter='DEMO';saveState();renderAll();">Free Demo (${demoCount})</button>
               <button class="btn btn-sm ${appState.pdfAccessFilter==='PAID'?'btn-amber':''}" onclick="appState.pdfAccessFilter='PAID';saveState();renderAll();">Pro Plan (${paidCount})</button>
               <button class="btn btn-sm btn-accent" onclick="loadPortalPdfCatalog(true)">🔄 रिफ्रेश</button>
-              ${appState.isAdminAuthenticated ? `<button class="btn btn-sm btn-rose" onclick="checkAndRemoveBrokenPdfs()">🧹 न उघडणारे PDFs काढा</button>` : ""}
-              ${appState.isAdminAuthenticated && (appState.removedPdfKeys || []).length ? `<button class="btn btn-sm" onclick="restoreRemovedPdfs()">↺ काढलेले (${appState.removedPdfKeys.length}) परत आणा</button>` : ""}
+              ${appState.isAdminAuthenticated ? `<button class="btn btn-sm btn-rose" onclick="checkAndRemoveBrokenPdfs()">🧹 न उघडणारे PDFs काढा</button>` : ""
+              ${appState.isAdminAuthenticated && (appState.removedPdfKeys || []).length ? `<button class="btn btn-sm" onclick="restoreRemovedPdfs()">↺ काढलेले (${appState.removedPdfKeys.length}) परत आणा</button>` : ""
             </div>
           </div>
 
@@ -3146,7 +3146,7 @@
               <div style="font-size:13px;"><strong>⭐ सर्व ${paidCount} Pro Question Paper + Answer Key संच आणि संपूर्ण प्रश्न बँक एकाच ₹199/वर्ष प्लॅनमध्ये अनलॉक करा.</strong></div>
               <button type="button" class="btn btn-amber btn-sm" onclick="openProModal()">Pro ₹199/वर्ष घ्या</button>
             </div>
-          ` : ""}
+          ` : ""
 
           ${listToShow.length ? `
             <div class="grid-2">
@@ -3184,7 +3184,7 @@
                         : `<button type="button" class="btn btn-primary btn-sm" onclick="openPdfInPortal('${qTitle}', '${qUrl}', '${qFile}')">👁️ पेपर पहा</button>
                            <button type="button" class="btn btn-sm" onclick="triggerPdfDownload('${qTitle}', '${qUrl}', '${qFile}')">⬇ पेपर डाउनलोड</button>
                            ${aPdf ? `<button type="button" class="btn btn-accent btn-sm" onclick="openPdfInPortal('${aTitle}', '${aUrl}', '${aFile}')">✅ Answer Key पहा</button>
-                                     <button type="button" class="btn btn-sm" onclick="triggerPdfDownload('${aTitle}', '${aUrl}', '${aFile}')">⬇ Key डाउनलोड</button>` : ""}`}
+                                     <button type="button" class="btn btn-sm" onclick="triggerPdfDownload('${aTitle}', '${aUrl}', '${aFile}')">⬇ Key डाउनलोड</button>` : ""`}
                       
                     </div>
                   </div>
@@ -3262,7 +3262,7 @@
                 }).join("")}
               </div>
             </div>
-          ` : ""}
+          ` : ""
         </div>
       `;
     }
@@ -3554,7 +3554,7 @@
                 `).join("")}
               </div>
             </div>
-          ` : ""}
+          ` : ""
 
           <div>
             <div style="font-weight:800;font-size:15px;margin-bottom:8px;color:var(--primary-dark);">📌 आजच्या महत्त्वाच्या घडामोडी (${newsList.length})</div>
@@ -3680,7 +3680,7 @@ function renderLeaderboardTab() {
                   </tbody>
                 </table>
               </div>
-            ` : ""}
+            ` : ""
 
             <div class="stat-box" style="margin-bottom:14px;">
               <h3 style="margin:0 0 8px;font-size:15px;font-weight:800;">नवीन Passcode तयार करा (1 Passcode = 1 Student ID + 1 Device Lock)</h3>
@@ -3728,7 +3728,7 @@ function renderLeaderboardTab() {
                 `).join("") : `<tr><td colspan="6" style="color:var(--muted);">निवडलेल्या निकषानुसार Passcode आढळला नाही.</td></tr>`}
               </tbody>
             </table>
-          ` : ""}
+          ` : ""
 
           ${aTab === "json" ? `
                         <div class="stat-box" style="margin-bottom:14px;background:#fffbeb;border-color:#fde68a;">
@@ -3759,7 +3759,7 @@ function renderLeaderboardTab() {
                 <tbody>${MPSC_SUBJECTS.map(s => { const c = stats.subjCounts[s.key] || 0; return `<tr><td><strong>${s.key}</strong></td><td>${c}</td><td>${getMaxSetsCount(c, 20)} सेट्स</td></tr>`; }).join("")}</tbody>
               </table>
             </div>
-          ` : ""}
+          ` : ""
 
           ${aTab === "pdfs" ? `
             <div class="stat-box" style="margin-bottom:14px;">
@@ -3780,7 +3780,7 @@ function renderLeaderboardTab() {
               <thead><tr><th>शीर्षक</th><th>वर्ष</th><th>प्रकार</th><th>लिंक</th><th>क्रिया</th></tr></thead>
               <tbody>${appState.pdfs.map(pdf => `<tr><td><strong>${pdf.title}</strong></td><td>${pdf.year}</td><td>${pdf.access_type === "pro" ? "PRO" : "FREE"}</td><td><a href="${pdf.file_url}" target="_blank" rel="noopener">उघडा</a></td><td><button class="btn btn-sm btn-rose" onclick="deletePdfEntry('${pdf.id}')">काढा</button></td></tr>`).join("")}</tbody>
             </table>
-          ` : ""}
+          ` : ""
 
           ${aTab === "cloud" ? `
             <div class="stat-box" style="margin-bottom:14px;">
@@ -3809,7 +3809,7 @@ function renderLeaderboardTab() {
                 <button type="button" class="btn btn-amber btn-sm" onclick="changeAdminPassword()">🔐 OTP तपासून पासवर्ड बदला</button>
               </div>
             </div>
-          ` : ""}
+          ` : ""
         </div>
       `;
     }
