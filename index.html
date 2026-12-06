@@ -2574,7 +2574,7 @@
           const found = await scanRepoForAllPdfs(GITHUB_REPO_OWNER, rName, GITHUB_REPO_BRANCH, "", 0);
           found.forEach(f => allFound.push(f));
         }
-        const impMatched = allFound.filter(it => /imp|probable|set/i.test(it.path || ""));
+        const impMatched = allFound.filter(it => /imp|probable|set|paper/i.test(it.path || ""));
         const candidateFiles = impMatched.length > 0 ? impMatched : allFound;
         const builtItems = candidateFiles.map((f, idx) => buildPdfItemFromName(f.path, idx, { file_url: f.download_url }));
         const deduped = deduplicateImpPdfsList(builtItems);
@@ -3056,7 +3056,7 @@
             </div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
               <button class="btn btn-sm ${appState.pdfAccessFilter==='ALL'?'btn-primary':''}" onclick="appState.pdfAccessFilter='ALL';saveState();renderAll();">सर्व संच (${pairedSets.length})</button>
-              <button class="btn btn-sm ${appState.pdfAccessFilter==='IMP10'?'btn-amber':''}" onclick="appState.pdfAccessFilter='IMP10';saveState();renderAll();">⭐ IMP PDFs (10 Sets)</button>
+              <button class="btn btn-sm ${appState.pdfAccessFilter==='IMP10'?'btn-amber':''}" onclick="appState.pdfAccessFilter='IMP10';saveState();renderAll();">⭐ IMP PDFs (${serverImpPdfs.length})</button>
               <button class="btn btn-sm ${appState.pdfAccessFilter==='DEMO'?'btn-accent':''}" onclick="appState.pdfAccessFilter='DEMO';saveState();renderAll();">Free Demo (${demoCount})</button>
               <button class="btn btn-sm ${appState.pdfAccessFilter==='PAID'?'btn-amber':''}" onclick="appState.pdfAccessFilter='PAID';saveState();renderAll();">Pro Plan (${paidCount})</button>
               <button class="btn btn-sm btn-accent" onclick="loadPortalPdfCatalog(true)">🔄 रिफ्रेश</button>
@@ -3109,7 +3109,7 @@
                            <button type="button" class="btn btn-sm" onclick="triggerPdfDownload('${qTitle}', '${qUrl}', '${qFile}')">⬇ पेपर डाउनलोड</button>
                            ${aPdf ? `<button type="button" class="btn btn-accent btn-sm" onclick="openPdfInPortal('${aTitle}', '${aUrl}', '${aFile}')">✅ Answer Key पहा</button>
                                      <button type="button" class="btn btn-sm" onclick="triggerPdfDownload('${aTitle}', '${aUrl}', '${aFile}')">⬇ Key डाउनलोड</button>` : ""}`}
-                      ${appState.isAdminAuthenticated ? `<button type="button" class="btn btn-sm btn-rose" onclick="removeSinglePdfByKey('${qKey}')">✕ काढा</button>` : ""}
+                      
                     </div>
                   </div>
                 `;
