@@ -1034,7 +1034,7 @@
         studentLeads:[],
         supabaseUrl:DEFAULT_SUPABASE_URL,supabaseKey:DEFAULT_SUPABASE_KEY,
         questions:SAMPLE_QUESTIONS,pdfs:DEFAULT_PDFS,githubPdfs:[],removedPdfKeys:[],pdfAccessFilter:"ALL",passcodes:DEFAULT_PASSCODES,
-        mistakes:[],bookmarks:[],
+        impQuestions:[],impPdfs:[],mistakes:[],bookmarks:[],
         leaderboard:[
           { student_name:"आदित्य देशमुख",district:"पुणे",mode:"डेमो पेपर १: पूर्व परीक्षा (100 प्रश्न)",score:74,total:100,accuracy:78 },
           { student_name:"प्रियांका जाधव",district:"नाशिक",mode:"विषय व घटक (20 प्रश्न)",score:17,total:20,accuracy:85 }
@@ -1053,6 +1053,8 @@
           autoDailyNews:Array.isArray(parsed.autoDailyNews)?parsed.autoDailyNews.filter(x => x && x.title && x.summary && x.summary.length >= 70 && !/loksatta|esakal|study\s*room|एमपीएससी\s*मंत्र/i.test(`${x.title} ${x.summary}`)):[],
           githubPdfs:Array.isArray(parsed.githubPdfs)?parsed.githubPdfs:[],
           removedPdfKeys:Array.isArray(parsed.removedPdfKeys)?parsed.removedPdfKeys:[],
+          impQuestions:Array.isArray(parsed.impQuestions)?parsed.impQuestions:[],
+          impPdfs:Array.isArray(parsed.impPdfs)?parsed.impPdfs:[],
           passcodes:parsed.passcodes&&Object.keys(parsed.passcodes).length?{...DEFAULT_PASSCODES,...parsed.passcodes}:DEFAULT_PASSCODES
         };
       } catch (e) { return fallback; }
@@ -2173,6 +2175,41 @@
           requiresPro: !isFreeDemo,
           customQuestions: setQs, count: setQs.length, marksPerQ: 1, negPerQ: 0.25, minutes: 20
         });
+      } else if (presetKey === "very_imp_set") {
+        const setIdx = Math.max(0, Number(extraData) || 0);
+        const setNum = setIdx + 1;
+        const pool = VERY_IMP_QUESTIONS.filter(q => Number(q.paper_set) === setNum);
+        const isFreeDemo = setIdx < 2;
+        if (!pool.length) { showToast(`Very IMP Set ${setNum} चे प्रश्न उपलब्ध नाहीत.`); return; }
+        const tagged = pool.map((q, i) => ({ ...q, _uid: `${q.uid}_vimp_${i}` }));
+        startExamSession({
+          title: `⭐ Very IMP संभाव्य पेपर Set ${setNum} (100 प्रश्न • 100 गुण • ${isFreeDemo ? "FREE DEMO" : "PRO"})`,
+          modeKey: "very_imp_set",
+          setStorageId: `vimp_set_${setNum}`,
+          requiresPro: !isFreeDemo,
+          customQuestions: tagged,
+          count: tagged.length,
+          marksPerQ: 1,
+          negPerQ: 0.25,
+          minutes: 60
+        });
+      } else if (presetKey === "imp_set") {
+        const setIdx = Math.max(0, Number(extraData) || 0);
+        const pool = getImpPool();
+        const setQs = getNonRepeatingSetQuestions(pool, setIdx, 100);
+        const isFreeDemo = setIdx < 2;
+        if (!setQs.length) { showToast(`IMP Set ${setIdx + 1} चे प्रश्न उपलब्ध नाहीत.`); return; }
+        startExamSession({
+          title: `⭐ IMP पेपर Set ${setIdx + 1} (${setQs.length} प्रश्न • ${isFreeDemo ? "FREE DEMO" : "PRO"})`,
+          modeKey: "imp_set",
+          setStorageId: `imp_set_${setIdx}`,
+          requiresPro: !isFreeDemo,
+          customQuestions: setQs,
+          count: setQs.length,
+          marksPerQ: 1,
+          negPerQ: 0.25,
+          minutes: 60
+        });
       } else if (presetKey === "mistakes") {
         const mistakeQs = appState.questions.filter(q => appState.mistakes.includes(q.id)).map((q, i) => ({ ...q, _uid: q.id + "_" + i }));
         startExamSession({ title: "चुकलेले प्रश्न रिव्हिजन", modeKey: "mistakes", customQuestions: mistakeQs, count: mistakeQs.length, marksPerQ: 1, negPerQ: 0, minutes: 25 });
@@ -2400,6 +2437,171 @@
       return !!(appState.solvedExamSets && appState.solvedExamSets[setId]);
     }
 
+    function getImpPool() {
+      const list = Array.isArray(appState.impQuestions) ? appState.impQuestions : [];
+      return deduplicateQuestionsList(list.filter(q => q && q.q_type === "imp" && q.question_mr));
+    }
+
+    function getImpSetsCount(setSize = 100) {
+      return getMaxSetsCount(getImpPool().length, setSize);
+    }
+
+    async function syncImpQuestionsToServer(impList) {
+      if (!appState.supabaseUrl || !appState.supabaseKey || !Array.isArray(impList) || !impList.length) return false;
+      try {
+        const batchSize = 500;
+        for (let i = 0; i < impList.length; i += batchSize) {
+          const chunk = impList.slice(i, i + batchSize).map(q => ({
+            id: q.id,
+            q_type: "imp",
+            year: q.year || 2026,
+            subject: q.subject,
+            topic: q.topic,
+            exam_stage: q.exam_stage || "pre",
+            question_mr: q.question_mr,
+            options: q.options,
+            answer: q.answer,
+            explanation_mr: q.explanation_mr
+          }));
+          const res = await fetch(`${appState.supabaseUrl}/rest/v1/mpsc_questions?on_conflict=id`, {
+            method: "POST",
+            headers: {
+              apikey: appState.supabaseKey,
+              Authorization: `Bearer ${appState.supabaseKey}`,
+              "Content-Type": "application/json",
+              Prefer: "resolution=merge-duplicates"
+            },
+            body: JSON.stringify(chunk)
+          });
+          if (!res.ok) return false;
+        }
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    async function fetchImpQuestionsFromServer(silent = true) {
+      if (!appState.supabaseUrl || !appState.supabaseKey) return false;
+      try {
+        const res = await fetch(`${appState.supabaseUrl}/rest/v1/mpsc_questions?q_type=eq.imp&select=id,q_type,year,subject,topic,exam_stage,question_mr,options,answer,explanation_mr&limit=5000`, {
+          headers: { apikey: appState.supabaseKey, Authorization: `Bearer ${appState.supabaseKey}` }
+        });
+        if (!res.ok) return false;
+        const rows = await res.json();
+        if (Array.isArray(rows) && rows.length > 0) {
+          appState.impQuestions = deduplicateQuestionsList(rows.map((r, i) => normalizeQuestion(r, i, "imp")));
+          saveState();
+          renderAll();
+          if (!silent) showToast(`Server वरून ${appState.impQuestions.length} IMP प्रश्न लोड झाले.`);
+          return true;
+        }
+        return false;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    async function fetchImpPdfsFromGithubServer(silent = true) {
+      try {
+        const res = await fetch(`https://api.github.com/repos/${GITHUB_REPO_OWNER}/${GITHUB_REPO_NAME}/contents?ref=${GITHUB_REPO_BRANCH}`, { cache: "no-store" });
+        if (!res.ok) return false;
+        const items = await res.json();
+        if (!Array.isArray(items)) return false;
+        const pdfFiles = items.filter(it => it && it.type === "file" && /\.pdf$/i.test(it.name || ""));
+        const impOnly = pdfFiles.filter(it => /imp|probable|set/i.test(it.name || ""));
+        const sourceList = impOnly.length > 0 ? impOnly : pdfFiles;
+        appState.impPdfs = sourceList.map((f, idx) => buildPdfItemFromName(f.path || f.name, idx, { file_url: f.download_url || f.html_url }));
+        saveState();
+        if (appState.activeTab === "pdfs") renderAll();
+        if (!silent) showToast(`GitHub वरून ${appState.impPdfs.length} IMP PDFs लोड झाल्या.`);
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    async function handleImpJsonAdminUpload(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      showToast("IMP JSON फाइल वाचत व Server वर पाठवत आहे...");
+      const reader = new FileReader();
+      reader.onload = async () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          const arr = Array.isArray(parsed) ? parsed : (parsed.questions || []);
+          if (!Array.isArray(arr) || !arr.length) {
+            showToast("JSON मध्ये प्रश्न सापडले नाहीत.");
+            return;
+          }
+          const normalized = deduplicateQuestionsList(
+            arr.map((raw, idx) => {
+              const q = normalizeQuestion(raw, idx, "imp");
+              const pset = raw.paper_set || (Math.floor(idx / 100) + 1);
+              return { ...q, id: `ADMIN-IMP-${idx + 1}`, q_type: "imp", paper_set: pset };
+            })
+          );
+          appState.impQuestions = normalized;
+          saveState();
+          renderAll();
+          const synced = await syncImpQuestionsToServer(normalized);
+          showToast(synced
+            ? `यशस्वी! ${normalized.length} IMP प्रश्न वेगळे सेव्ह व Server वर Sync झाले.`
+            : `${normalized.length} IMP प्रश्न वेगळे सेव्ह झाले (Server sync साठी Supabase तपासा).`);
+        } catch (err) {
+          showToast("अवैध JSON फाइल: " + err.message);
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function renderSeparateImpQuestionsSection() {
+      const pool = getImpPool();
+      const totalSets = getImpSetsCount(100);
+      if (!pool.length) {
+        return "";
+      }
+
+      const setCards = [];
+      for (let s = 0; s < totalSets; s++) {
+        const startQ = s * 100 + 1;
+        const endQ = Math.min(pool.length, (s + 1) * 100);
+        const sid = `imp_set_${s}`;
+        const solvedInfo = appState.solvedExamSets?.[sid];
+        const isFreeDemo = s < 2;
+        setCards.push(`
+          <div class="topic-card ${isFreeDemo ? "demo-pair" : "paid-locked"}" style="padding:12px;">
+            <div>
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+                <span class="badge ${isFreeDemo ? "badge-green" : "badge-amber"}">${isFreeDemo ? "FREE DEMO" : "PRO ₹199/yr"}</span>
+                <span class="badge badge-blue">⭐ IMP SET ${s + 1}</span>
+                ${solvedInfo ? `<span class="badge badge-teal">✅ ${solvedInfo.score}/${solvedInfo.maxMarks}</span>` : `<span class="badge badge-rose">न-सोडवलेला</span>`}
+              </div>
+              <h4 style="margin:7px 0 4px;font-size:14.5px;">IMP पेपर Set ${s + 1} (प्र. ${startQ}–${endQ})</h4>
+              <div style="font-size:12px;color:var(--muted);">${endQ - startQ + 1} प्रश्न • +1 / -0.25 गुण • स्वतंत्र IMP संच</div>
+            </div>
+            <button class="btn ${solvedInfo ? "btn-accent" : (isFreeDemo ? "btn-primary" : "")} btn-sm" onclick="startExamByKey('imp_set', '${s}')">
+              ${solvedInfo ? "🔄 पुन्हा सोडवा" : (isFreeDemo ? `▶ Set ${s + 1} सुरू करा` : (appState.isProUnlocked ? `▶ Set ${s + 1} सुरू करा` : `🔒 Pro ने Set ${s + 1} सुरू करा`))}
+            </button>
+          </div>
+        `);
+      }
+
+      return `
+        <div class="card" style="margin-top:14px;border-left:4px solid var(--amber);">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
+            <div>
+              <span class="badge badge-amber">IMP QUESTION SETS • ${pool.length} प्रश्न (${totalSets} पेपर्स)</span>
+              <h2 class="card-title" style="margin-top:4px;">⭐ IMP प्रश्न संच (स्वतंत्र पेपर्स)</h2>
+              <p class="card-sub" style="margin-bottom:0;">Admin मधून अपलोड केलेले IMP प्रश्न येथे वेगळे पेपर्स म्हणून दिले आहेत.</p>
+            </div>
+            <button class="btn btn-accent btn-sm" onclick="fetchImpQuestionsFromServer(false)">☁️ Server रिफ्रेश</button>
+          </div>
+          <div class="grid-2">${setCards.join("")}</div>
+        </div>
+      `;
+    }
+
     function renderDashboard() {
       const total100Sets = getMaxSetsCount(getFilteredPool("pre").length, 100);
       const subjCounts = {};
@@ -2504,6 +2706,8 @@
               `;
             }).join("")}
           </div>
+
+          ${renderSeparateImpQuestionsSection()}
 
           <div class="marketing-strip">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
@@ -2731,6 +2935,8 @@
     }
 
         function renderPdfsTab() {
+      const serverImpPdfs = Array.isArray(appState.impPdfs) ? appState.impPdfs : [];
+
       const ghAll = Array.isArray(appState.githubPdfs) ? appState.githubPdfs : [];
       const questionsList = ghAll.filter(i => i.kind !== "answer");
       const answersList = ghAll.filter(i => i.kind === "answer");
@@ -2752,7 +2958,8 @@
       const demoCount = pairedSets.filter(s => s.isDemo).length;
       const paidCount = pairedSets.filter(s => !s.isDemo).length;
 
-      const listToShow = pairedSets.filter(setItem => {
+      const listToShow = pairedSets.filter((setItem, idx) => {
+        if (appState.pdfAccessFilter === "IMP10") return idx < 10 || /set\s*(10|[1-9])|probable|imp/i.test(`${setItem.questionPaper?.title || ""} ${setItem.questionPaper?.fileName || ""}`);
         if (appState.pdfAccessFilter === "DEMO") return !!setItem.isDemo;
         if (appState.pdfAccessFilter === "PAID") return !setItem.isDemo;
         return true;
@@ -2768,6 +2975,7 @@
             </div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
               <button class="btn btn-sm ${appState.pdfAccessFilter==='ALL'?'btn-primary':''}" onclick="appState.pdfAccessFilter='ALL';saveState();renderAll();">सर्व संच (${pairedSets.length})</button>
+              <button class="btn btn-sm ${appState.pdfAccessFilter==='IMP10'?'btn-amber':''}" onclick="appState.pdfAccessFilter='IMP10';saveState();renderAll();">⭐ IMP PDFs (10 Sets)</button>
               <button class="btn btn-sm ${appState.pdfAccessFilter==='DEMO'?'btn-accent':''}" onclick="appState.pdfAccessFilter='DEMO';saveState();renderAll();">Free Demo (${demoCount})</button>
               <button class="btn btn-sm ${appState.pdfAccessFilter==='PAID'?'btn-amber':''}" onclick="appState.pdfAccessFilter='PAID';saveState();renderAll();">Pro Plan (${paidCount})</button>
               <button class="btn btn-sm btn-accent" onclick="loadPortalPdfCatalog(true)">🔄 रिफ्रेश</button>
@@ -2828,7 +3036,38 @@
             </div>
           ` : `<p style="font-size:13px;color:var(--muted);">PDFs लोड होत आहेत किंवा <strong>🔄 रिफ्रेश</strong> दाबा.</p>`}
 
-          ${standaloneAnswers.length ? `
+          <div class="stat-box" style="margin-top:16px;background:#fffbeb;border-color:#fde68a;">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+              <div>
+                <span class="badge badge-amber">GITHUB UPLOAD CHECK • IMP PDFs</span>
+                <h4 style="margin:4px 0 0;font-size:15px;font-weight:800;">⭐ GitHub वर अपलोड केलेले IMP PDFs (${serverImpPdfs.length})</h4>
+              </div>
+              <button type="button" class="btn btn-accent btn-sm" onclick="fetchImpPdfsFromGithubServer(false)">🔄 GitHub वरून IMP PDFs तपासा</button>
+            </div>
+            ${serverImpPdfs.length ? `
+              <div class="grid-2">
+                ${serverImpPdfs.map((ip, idx) => {
+                  const unlocked = idx < 2 || appState.isProUnlocked;
+                  const tEsc = (ip.title || "").replace(/'/g, "\'");
+                  const uEsc = (ip.file_url || "").replace(/'/g, "\'");
+                  const fEsc = (ip.fileName || "").replace(/'/g, "\'");
+                  return `
+                    <div class="stat-box" style="background:#fff;">
+                      <div style="font-weight:700;font-size:13.5px;margin-bottom:6px;">${ip.title}</div>
+                      ${unlocked
+                        ? `<div style="display:flex;gap:8px;flex-wrap:wrap;">
+                             <button type="button" class="btn btn-primary btn-sm" onclick="openPdfInPortal('${tEsc}', '${uEsc}', '${fEsc}')">👁️ पहा</button>
+                             <button type="button" class="btn btn-sm" onclick="triggerPdfDownload('${tEsc}', '${uEsc}', '${fEsc}')">⬇ डाउनलोड</button>
+                           </div>`
+                        : `<button type="button" class="btn btn-amber btn-sm" onclick="openProModal()">🔒 Pro ₹199 घ्या</button>`}
+                    </div>
+                  `;
+                }).join("")}
+              </div>
+            ` : `<div style="font-size:12.5px;color:var(--muted);">GitHub वर IMP PDFs अपलोड केल्यानंतर <strong>🔄 GitHub वरून IMP PDFs तपासा</strong> दाबा.</div>`}
+          </div>
+
+                    ${standaloneAnswers.length ? `
             <div style="margin-top:18px;">
               <h4 style="margin:0 0 8px;font-size:14.5px;font-weight:800;">✅ इतर स्वतंत्र Answer Keys (${standaloneAnswers.length})</h4>
               <div class="grid-2">
@@ -2873,24 +3112,41 @@
             "id": "DN-2026-12-04-2",
             "date": "2026-12-04",
             "month": "2026-12",
-            "category": "भारतीय संसद व राज्यघटना • सविस्तर विश्लेषण",
-            "title": "संसदेत महिलांना ३३% आरक्षण व मतदारसंघ पुनर्रचना (Delimitation) विधेयके मंजूर — संवैधानिक विश्लेषण",
-            "summary": "सविस्तर तपशील: संसदेने महिलांना लोकसभा व राज्य/केंद्रशासित प्रदेशांच्या विधानसभांमध्ये ३३% आरक्षण देणारे घटनादुरुस्ती विधेयक (१३२ वी घटनादुरुस्ती विधेयक २०२६), मतदारसंघ पुनर्रचना (Delimitation) विधेयक २०२६ आणि संबंधित केंद्रशासित कायदे सुधारणा विधेयके संमत केली आहेत.\n• महत्त्वाचे मुद्दे: ३३% महिला प्रतिनिधित्व, मतदारसंघ पुनर्रचना (Delimitation), लोकसभा व विधानसभा जागा विस्तार.\n• MPSC परीक्षा विश्लेषण: भारतीय संविधानातील घटनादुरुस्ती प्रक्रिया (कलम ३६८), लोकसभा व विधानसभा जागांचे परिसीमन (कलम ८२ व १७०), आणि प्रतिनिधित्व सुधारणा यांवर MPSC साठी महत्त्वाचे संकल्पनात्मक प्रश्न तयार होतात."
+            "category": "महाराष्ट्र भूगोल, कृषी व पायाभूत सुविधा • सविस्तर विश्लेषण",
+            "title": "महाराष्ट्रातील सिंचन प्रकल्प, कृषी पणन व प्रादेशिक दळणवळण — राज्य अर्थव्यवस्था व भूगोल विश्लेषण",
+            "summary": "सविस्तर तपशील: महाराष्ट्रात गोदावरी, कृष्णा, तापी व कोकण खोऱ्यातील जलसंपदा व्यवस्थापन, शेतकरी उत्पादक कंपन्यांद्वारे थेट बाजारपेठ जोडणी आणि रस्ते-रेल्वे दळणवळण सुधारणांवर प्रशासकीय भर दिला जात आहे.\n• महत्त्वाचे मुद्दे: नदीखोरे जलव्यवस्थापन, कृषी पणन साखळी, प्रादेशिक दळणवळण व ग्रामीण रोजगार.\n• MPSC परीक्षा विश्लेषण: महाराष्ट्राचा भूगोल (नदी प्रणाली, पर्जन्यछायेचा प्रदेश, मृदा) आणि राज्य अर्थव्यवस्था (कृषी व संलग्न क्षेत्र, पायाभूत सुविधा) यांवर पूर्व व मुख्य परीक्षेत प्रश्न येतात."
       },
       {
             "id": "DN-2026-12-04-3",
             "date": "2026-12-04",
             "month": "2026-12",
-            "category": "राष्ट्रीय, आंतरराष्ट्रीय व संरक्षण • सविस्तर विश्लेषण",
-            "title": "भारतीय नौदल दिन (४ डिसेंबर) व स्वदेशी संरक्षण सज्जता तसेच जागतिक आर्थिक/धोरणात्मक घडामोडी",
-            "summary": "सविस्तर तपशील: ४ डिसेंबर हा 'भारतीय नौदल दिन' म्हणून साजरा केला जातो; १९७१ च्या भारत-पाक युद्धातील 'ऑपरेशन ट्रायडेंट' आणि सागरी सुरक्षेतील नौदलाच्या भूमिकेचे स्मरण या दिवशी केले जाते. मुंबईतील गेटवे ऑफ इंडिया, विशाखापट्टणम व कोची येथे नौदल प्रात्यक्षिके व संचलन आयोजित केले जाते.\n• महत्त्वाचे मुद्दे: ४ डिसेंबर — भारतीय नौदल दिन, ऑपरेशन ट्रायडेंट (१९७१), 'शं नो वरुणः' ब्रीदवाक्य, स्वदेशी नौदल सज्जता.\n• MPSC परीक्षा विश्लेषण: भारताची सागरी सुरक्षा, कोकण किनारपट्टी व पश्चिम नौदल कमांड (मुंबई), तसेच संरक्षण सज्जता यांवर चालू घडामोडी व सामान्य ज्ञानावर प्रश्न येतात."
+            "category": "भारतीय संसद व राज्यघटना • सविस्तर विश्लेषण",
+            "title": "संसदेत महिलांना ३३% आरक्षण व मतदारसंघ पुनर्रचना (Delimitation) विधेयके मंजूर — संवैधानिक विश्लेषण",
+            "summary": "सविस्तर तपशील: संसदेने महिलांना लोकसभा व राज्य/केंद्रशासित प्रदेशांच्या विधानसभांमध्ये ३३% आरक्षण देणारे घटनादुरुस्ती विधेयक (१३२ वी घटनादुरुस्ती विधेयक २०२६), मतदारसंघ पुनर्रचना (Delimitation) विधेयक २०२६ आणि संबंधित केंद्रशासित कायदे सुधारणा विधेयके संमत केली आहेत.\n• महत्त्वाचे मुद्दे: ३३% महिला प्रतिनिधित्व, मतदारसंघ पुनर्रचना (Delimitation), लोकसभा व विधानसभा जागा विस्तार.\n• MPSC परीक्षा विश्लेषण: भारतीय संविधानातील घटनादुरुस्ती प्रक्रिया (कलम ३६८), लोकसभा व विधानसभा जागांचे परिसीमन (कलम ८२ व १७०), आणि प्रतिनिधित्व सुधारणा यांवर MPSC साठी महत्त्वाचे संकल्पनात्मक प्रश्न तयार होतात."
       },
       {
             "id": "DN-2026-12-04-4",
             "date": "2026-12-04",
             "month": "2026-12",
+            "category": "राष्ट्रीय अर्थव्यवस्था व तंत्रज्ञान • सविस्तर विश्लेषण",
+            "title": "डिजिटल सार्वजनिक पायाभूत सुविधा, MSME वित्तपुरवठा व हरित ऊर्जा संक्रमण — भारतीय अर्थव्यवस्था विश्लेषण",
+            "summary": "सविस्तर तपशील: राष्ट्रीय स्तरावर सूक्ष्म, लघु व मध्यम उद्योगांना (MSME) सुलभ वित्तपुरवठा, डिजिटल पेमेंट/सार्वजनिक सेवांचा विस्तार आणि अक्षय/हरित ऊर्जा क्षमतेत वाढ यांमुळे देशाच्या आर्थिक वाढीला चालना मिळत आहे.\n• महत्त्वाचे मुद्दे: MSME पतपुरवठा, डिजिटल पायाभूत सुविधा, हरित व अक्षय ऊर्जा संक्रमण.\n• MPSC परीक्षा विश्लेषण: भारतीय अर्थव्यवस्था (बँकिंग व वित्त, उद्योग व सेवा क्षेत्र, शाश्वत विकास) आणि सामान्य विज्ञान/पर्यावरण घटकांवर संकल्पनात्मक प्रश्न येतात."
+      },
+      {
+            "id": "DN-2026-12-04-5",
+            "date": "2026-12-04",
+            "month": "2026-12",
+            "category": "आंतरराष्ट्रीय घडामोडी व संरक्षण • सविस्तर विश्लेषण",
+            "title": "भारतीय नौदल दिन (४ डिसेंबर), सागरी सुरक्षा सहकार्य व जागतिक भू-राजकीय/व्यापार घडामोडी",
+            "summary": "सविस्तर तपशील: ४ डिसेंबर रोजी 'भारतीय नौदल दिन' साजरा केला जात असतानाच हिंदी महासागर क्षेत्रातील सागरी सुरक्षा, द्विपक्षीय राजनैतिक सहकार्य आणि जागतिक पुरवठा साखळी व व्यापार संतुलनाबाबत आंतरराष्ट्रीय स्तरावर महत्त्वाच्या घडामोडी सुरू आहेत.\n• महत्त्वाचे मुद्दे: हिंदी महासागर सागरी सुरक्षा, ऑपरेशन ट्रायडेंट (१९७१) स्मरण, आंतरराष्ट्रीय व्यापार व राजनैतिक सहकार्य.\n• MPSC परीक्षा विश्लेषण: आंतरराष्ट्रीय घडामोडी, भारताचे परराष्ट्र धोरण व सागरी सुरक्षा तसेच संरक्षण सज्जता यांवर पूर्व व मुख्य परीक्षेत प्रश्न येतात."
+      },
+      {
+            "id": "DN-2026-12-04-6",
+            "date": "2026-12-04",
+            "month": "2026-12",
             "category": "दिनविशेष • ४ डिसेंबर: भारतीय नौदल दिन व ऐतिहासिक नोंदी",
-            "summary": "सविस्तर तपशील: ४ डिसेंबर रोजी 'भारतीय नौदल दिन' (Indian Navy Day) साजरा केला जातो. १९७१ च्या युद्धात ४-५ डिसेंबरच्या रात्री कराची बंदरावर केलेल्या यशस्वी कारवाईची ('ऑपरेशन ट्रायडेंट') आठवण म्हणून हा दिवस पाळला जातो; तसेच छत्रपती शिवाजी महाराजांना भारतीय आरमाराचे जनक मानले जाते.\n• महत्त्वाचे मुद्दे: ४ डिसेंबर — भारतीय नौदल दिन, ऑपरेशन ट्रायडेंट (१९७१), सागरी इतिहास व आरमार.\n• MPSC परीक्षा विश्लेषण: आधुनिक भारताचा इतिहास (१९७१ युद्ध), महाराष्ट्राचा सागरी किनारा व किल्ले/आरमार, तसेच महत्त्वाचे राष्ट्रीय दिवस या घटकांवर प्रश्न येतात."
+            "title": "दिनविशेष (४ डिसेंबर): भारतीय नौदल दिन (ऑपरेशन ट्रायडेंट १९७१) व सागरी आरमार इतिहास",
+            "summary": "सविस्तर तपशील: ४ डिसेंबर रोजी 'भारतीय नौदल दिन' साजरा केला जातो. १९७१ च्या भारत-पाक युद्धात ४-५ डिसेंबरच्या रात्री कराची बंदरावर केलेल्या यशस्वी मोहिमेची ('ऑपरेशन ट्रायडेंट') आठवण म्हणून हा दिवस पाळला जातो; तसेच छत्रपती शिवाजी महाराजांचे सागरी आरमार व सिंधुदुर्ग/कुलाबा जलदुर्ग भारतीय आरमारी इतिहासात महत्त्वाचे स्थान राखतात.\n• महत्त्वाचे मुद्दे: ४ डिसेंबर — भारतीय नौदल दिन, ऑपरेशन ट्रायडेंट (१९७१), 'शं नो वरुणः', छत्रपती शिवाजी महाराजांचे आरमार.\n• MPSC परीक्षा विश्लेषण: आधुनिक भारताचा इतिहास (१९७१ युद्ध), महाराष्ट्राचा इतिहास व सागरी भूगोल, तसेच राष्ट्रीय दिनविशेष यांवर प्रश्न येतात."
       },
       {
             "id": "DN-2026-12-03-1",
@@ -2913,6 +3169,7 @@
             "date": "2026-12-03",
             "month": "2026-12",
             "category": "दिनविशेष • ३ डिसेंबर: डॉ. राजेंद्र प्रसाद जयंती व आंतरराष्ट्रीय दिव्यांग दिन",
+            "title": "दिनविशेष (३ डिसेंबर): भारताचे पहिले राष्ट्रपती डॉ. राजेंद्र प्रसाद जयंती (१८८४) व आंतरराष्ट्रीय दिव्यांग दिन",
             "summary": "सविस्तर तपशील: ३ डिसेंबर १८८४ रोजी भारताचे पहिले राष्ट्रपती व संविधान सभेचे अध्यक्ष डॉ. राजेंद्र प्रसाद यांचा जन्म झाला. तसेच ३ डिसेंबर हा 'आंतरराष्ट्रीय दिव्यांग दिन' म्हणून पाळला जातो.\n• महत्त्वाचे मुद्दे: डॉ. राजेंद्र प्रसाद, भारतरत्न (१९६२), ३ डिसेंबर — आंतरराष्ट्रीय दिव्यांग दिन.\n• MPSC परीक्षा विश्लेषण: संविधान सभा, राष्ट्रपती पद आणि दिव्यांग कल्याण कायदे यांवर प्रश्न येतात."
       },
       {
@@ -3306,6 +3563,11 @@ function renderLeaderboardTab() {
           ` : ""}
 
           ${aTab === "json" ? `
+                        <div class="stat-box" style="margin-bottom:14px;background:#fffbeb;border-color:#fde68a;">
+              <h3 style="margin:0 0 6px;font-size:15px;font-weight:800;">⭐ IMP JSON फाइल अपलोड (स्वतंत्र IMP संच • Server Sync)</h3>
+              <p style="font-size:12px;color:var(--muted);margin:0 0 8px;">येथून अपलोड केलेली JSON फाइल मुख्य प्रश्न बँकेत न मिसळता स्वतंत्र <strong>IMP प्रश्न संच</strong> म्हणून दाखवली जाईल व Server वर Sync होईल.</p>
+              <input type="file" accept=".json" onchange="handleImpJsonAdminUpload(event)" />
+            </div>
             <div class="grid-2" style="margin-bottom:14px;">
               <div class="stat-box"><h3 style="margin:0 0 6px;font-size:15px;">PYQ JSON फाइल अपलोड</h3><input type="file" accept=".json" onchange="handleJsonFileUpload(event, 'pyq')" /></div>
               <div class="stat-box"><h3 style="margin:0 0 6px;font-size:15px;">नवीन प्रश्न JSON फाइल अपलोड</h3><input type="file" accept=".json" onchange="handleJsonFileUpload(event, 'new')" /></div>
@@ -3421,7 +3683,6 @@ function renderLeaderboardTab() {
         }
       }
     }
-
     bootPortal();
   </script>
 </body>
