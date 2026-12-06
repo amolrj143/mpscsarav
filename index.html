@@ -2403,7 +2403,7 @@
     function switchTab(tab) {
       if (activeExam && !activeExam.submitted) { showToast("सध्या सुरू असलेली चाचणी पूर्ण करा किंवा बाहेर पडा."); return; }
       activeExam = null; appState.activeTab = tab; saveState(); renderAll();
-      if (tab === "pdfs") loadPortalPdfCatalog(false);
+      if (tab === "pdfs") { loadPortalPdfCatalog(false); fetchImpPdfsFromGithubServer(true); }
       fetchAutoDailyNewsFromCloudOrGitHub(true);
     }
 
@@ -3076,8 +3076,8 @@
       const demoCount = pairedSets.filter(s => s.isDemo).length;
       const paidCount = pairedSets.filter(s => !s.isDemo).length;
 
-      const listToShow = pairedSets.filter((setItem, idx) => {
-        if (appState.pdfAccessFilter === "IMP10") return idx < 10 || /set\s*(10|[1-9])|probable|imp/i.test(`${setItem.questionPaper?.title || ""} ${setItem.questionPaper?.fileName || ""}`);
+      const listToShow = pairedSets.filter((setItem) => {
+        if (appState.pdfAccessFilter === "IMP10") return false;
         if (appState.pdfAccessFilter === "DEMO") return !!setItem.isDemo;
         if (appState.pdfAccessFilter === "PAID") return !setItem.isDemo;
         return true;
@@ -3154,29 +3154,33 @@
             </div>
           ` : `<p style="font-size:13px;color:var(--muted);">PDFs लोड होत आहेत किंवा <strong>🔄 रिफ्रेश</strong> दाबा.</p>`}
 
-          <div class="stat-box" style="margin-top:16px;background:#fffbeb;border-color:#fde68a;">
-            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+          <div id="impPaperSetsStandaloneSection" class="card" style="margin-top:16px;border:2px solid #f59e0b;background:linear-gradient(180deg,#fffbeb 0%,#ffffff 100%);">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
               <div>
-                <span class="badge badge-amber">GITHUB UPLOAD CHECK • IMP PDFs</span>
-                <h4 style="margin:4px 0 0;font-size:15px;font-weight:800;">⭐ GitHub वर अपलोड केलेले IMP PDFs (${serverImpPdfs.length} स्वतंत्र पेपर संच)</h4>
+                <span class="badge badge-amber">SEPARATE SECTION • 10 IMP PAPER SETS</span>
+                <h3 class="card-title" style="margin:4px 0 2px;font-size:17px;">⭐ IMP Paper Set (१० स्वतंत्र पेपर संच)</h3>
+                <div style="font-size:12px;color:var(--muted);"><code>imp-paper-sets/MPSCGroupCPrelimsProbablePaperSet1..10.pdf</code> — जुन्या PDFs मध्ये न मिसळता स्वतंत्र विभागात (${serverImpPdfs.length} संच).</div>
               </div>
               <button type="button" class="btn btn-accent btn-sm" onclick="fetchImpPdfsFromGithubServer(false)">🔄 GitHub वरून IMP PDFs तपासा</button>
             </div>
             ${serverImpPdfs.length ? `
               <div class="grid-2">
                 ${serverImpPdfs.map((ip, idx) => {
-                  const unlocked = idx < 2 || appState.isProUnlocked;
-                  const tEsc = (ip.title || "").replace(/'/g, "'");
-                  const uEsc = (ip.file_url || "").replace(/'/g, "'");
-                  const fEsc = (ip.fileName || "").replace(/'/g, "'");
+                  const setNo = Number(extractSetNumberForDedup(`${ip?.fileName || ""} ${ip?.title || ""}`)) || (idx + 1);
+                  const unlocked = setNo <= 2 || appState.isProUnlocked;
+                  const cleanSetTitle = `IMP Paper Set ${setNo}`;
+                  const tEsc = (cleanSetTitle + " — " + (ip.title || "")).replace(/'/g, "\\'");
+                  const uEsc = (ip.file_url || "").replace(/'/g, "\\'");
+                  const fEsc = (ip.fileName || "").replace(/'/g, "\\'");
                   return `
-                    <div class="topic-card ${idx < 2 ? "demo-pair" : "paid-locked"}" style="background:#fff;padding:12px;">
+                    <div class="topic-card ${setNo <= 2 ? "demo-pair" : "paid-locked"}" style="background:#fff;padding:12px;">
                       <div>
                         <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:4px;">
-                          <span class="badge badge-amber">📄 स्वतंत्र पेपर संच ${idx + 1}</span>
-                          <span class="badge ${idx < 2 ? "badge-green" : "badge-blue"}">${idx < 2 ? "FREE DEMO" : "IMP SET"}</span>
+                          <span class="badge badge-amber">⭐ IMP PAPER SET ${setNo}</span>
+                          <span class="badge ${setNo <= 2 ? "badge-green" : "badge-blue"}">${setNo <= 2 ? "FREE DEMO" : "PRO ₹199/yr"}</span>
                         </div>
-                        <div style="font-weight:800;font-size:14px;">पेपर संच ${idx + 1} — ${ip.title}</div>
+                        <div style="font-weight:800;font-size:14.5px;">${cleanSetTitle}</div>
+                        <div style="font-size:12px;color:var(--muted);">${ip.title}</div>
                       </div>
                       <div>
                         ${unlocked
@@ -3193,8 +3197,7 @@
             ` : `<div style="font-size:12.5px;color:var(--muted);">GitHub वर IMP PDFs अपलोड केल्यानंतर <strong>🔄 GitHub वरून IMP PDFs तपासा</strong> दाबा.</div>`}
           </div>
 
-                    ${standaloneAnswers.length ? `
-            <div style="margin-top:18px;">
+          <div style="margin-top:18px;">
               <h4 style="margin:0 0 8px;font-size:14.5px;font-weight:800;">✅ इतर स्वतंत्र Answer Keys (${standaloneAnswers.length})</h4>
               <div class="grid-2">
                 ${standaloneAnswers.map((aItem, aIdx) => {
