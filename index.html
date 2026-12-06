@@ -2921,7 +2921,7 @@
           ${solvedCards.length ? `
             <div style="font-weight:800;font-size:15px;margin:14px 0 8px;color:var(--emerald);">✅ तुम्ही सोडवलेले 100 गुणांचे पेपर्स (${solvedCards.length})</div>
             <div class="grid-3" style="margin-bottom:16px;">${solvedCards.join("")}</div>
-          ` : ""
+          ` : ""}
 
           <div class="stat-box" style="margin-bottom:16px;background:#f0fdfa;border-color:#99f6e4;">
             <div style="font-weight:800;font-size:14px;margin-bottom:8px;">📅 Year-wise PYQ पूर्ण प्रश्नपत्रिका (2024 व 2023 मोफत डेमो)</div>
@@ -2997,7 +2997,7 @@
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
               <button class="btn btn-sm ${showAllSubjects ? "btn-primary" : ""}" onclick="appState.showAllSubjectsInTopics=true;saveState();renderAll();">सर्व ९ विषय एकत्र उघडे (${MPSC_SUBJECTS.length})</button>
               <button class="btn btn-sm ${!showAllSubjects ? "btn-accent" : ""}" onclick="appState.showAllSubjectsInTopics=false;saveState();renderAll();">निवडक विषय (${focusSubj})</button>
-              ${appState.isAdminAuthenticated ? `<button class="btn btn-sm btn-accent" onclick="reclassifyExistingQuestions()">🔄 सर्व प्रश्न पुन्हा अक्षर स्वच्छ व वर्गवारी करा</button>` : ""
+              ${appState.isAdminAuthenticated ? `<button class="btn btn-sm btn-accent" onclick="reclassifyExistingQuestions()">🔄 सर्व प्रश्न पुन्हा अक्षर स्वच्छ व वर्गवारी करा</button>` : ""}
             </div>
           </div>
 
@@ -3136,8 +3136,8 @@
               <button class="btn btn-sm ${appState.pdfAccessFilter==='DEMO'?'btn-accent':''}" onclick="appState.pdfAccessFilter='DEMO';saveState();renderAll();">Free Demo (${demoCount})</button>
               <button class="btn btn-sm ${appState.pdfAccessFilter==='PAID'?'btn-amber':''}" onclick="appState.pdfAccessFilter='PAID';saveState();renderAll();">Pro Plan (${paidCount})</button>
               <button class="btn btn-sm btn-accent" onclick="loadPortalPdfCatalog(true)">🔄 रिफ्रेश</button>
-              ${appState.isAdminAuthenticated ? `<button class="btn btn-sm btn-rose" onclick="checkAndRemoveBrokenPdfs()">🧹 न उघडणारे PDFs काढा</button>` : ""
-              ${appState.isAdminAuthenticated && (appState.removedPdfKeys || []).length ? `<button class="btn btn-sm" onclick="restoreRemovedPdfs()">↺ काढलेले (${appState.removedPdfKeys.length}) परत आणा</button>` : ""
+              ${appState.isAdminAuthenticated ? `<button class="btn btn-sm btn-rose" onclick="checkAndRemoveBrokenPdfs()">🧹 न उघडणारे PDFs काढा</button>` : ""}
+              ${appState.isAdminAuthenticated && (appState.removedPdfKeys || []).length ? `<button class="btn btn-sm" onclick="restoreRemovedPdfs()">↺ काढलेले (${appState.removedPdfKeys.length}) परत आणा</button>` : ""}
             </div>
           </div>
 
@@ -3146,7 +3146,7 @@
               <div style="font-size:13px;"><strong>⭐ सर्व ${paidCount} Pro Question Paper + Answer Key संच आणि संपूर्ण प्रश्न बँक एकाच ₹199/वर्ष प्लॅनमध्ये अनलॉक करा.</strong></div>
               <button type="button" class="btn btn-amber btn-sm" onclick="openProModal()">Pro ₹199/वर्ष घ्या</button>
             </div>
-          ` : ""
+          ` : ""}
 
           ${listToShow.length ? `
             <div class="grid-2">
