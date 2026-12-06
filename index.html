@@ -2195,12 +2195,11 @@
         });
       } else if (presetKey === "imp_set") {
         const setIdx = Math.max(0, Number(extraData) || 0);
-        const pool = getImpPool();
-        const setQs = getNonRepeatingSetQuestions(pool, setIdx, 100);
+        const setQs = getImpSetQuestions(setIdx, 100);
         const isFreeDemo = setIdx < 2;
         if (!setQs.length) { showToast(`IMP Set ${setIdx + 1} चे प्रश्न उपलब्ध नाहीत.`); return; }
         startExamSession({
-          title: `⭐ IMP पेपर Set ${setIdx + 1} (${setQs.length} प्रश्न • ${isFreeDemo ? "FREE DEMO" : "PRO"})`,
+          title: `⭐ IMP पेपर Set ${setIdx + 1} (प्र. 1–${setQs.length} • ${isFreeDemo ? "FREE DEMO" : "PRO"})`,
           modeKey: "imp_set",
           setStorageId: `imp_set_${setIdx}`,
           requiresPro: !isFreeDemo,
@@ -2442,8 +2441,25 @@
       return deduplicateQuestionsList(list.filter(q => q && q.q_type === "imp" && q.question_mr));
     }
 
+    function getImpSetQuestions(setIdx, setSize = 100) {
+      const pool = getImpPool();
+      if (!pool.length) return [];
+      const targetSetNum = setIdx + 1;
+      const byPaperSet = pool.filter(q => Number(q.paper_set) === targetSetNum);
+      const slicePool = byPaperSet.length ? byPaperSet : pool.slice(setIdx * setSize, (setIdx + 1) * setSize);
+      return slicePool.slice(0, setSize).map((q, i) => ({
+        ...q,
+        question_no_in_set: i + 1,
+        _uid: `${q.id}_impS${targetSetNum}_Q${i + 1}`
+      }));
+    }
+
     function getImpSetsCount(setSize = 100) {
-      return getMaxSetsCount(getImpPool().length, setSize);
+      const total = getImpPool().length;
+      if (!total) return 0;
+      const maxExplicitSet = Math.max(0, ...getImpPool().map(q => Number(q.paper_set) || 0));
+      const computed = Math.max(maxExplicitSet, Math.ceil(total / setSize));
+      return Math.min(10, computed);
     }
 
     async function syncImpQuestionsToServer(impList) {
@@ -2502,21 +2518,61 @@
       }
     }
 
+    async function scanRepoForAllPdfs(owner, repo, branch = "main", dirPath = "", depth = 0) {
+      if (depth > 2) return [];
+      const suffix = dirPath ? `/${dirPath.split("/").map(encodeURIComponent).join("/")}` : "";
+      try {
+        const res = await fetch(`https://api.github.com/repos/${owner}/${repo}/contents${suffix}?ref=${branch}&_=${Date.now()}`, { cache: "no-store" });
+        if (!res.ok) return [];
+        const items = await res.json();
+        if (!Array.isArray(items)) return [];
+        const out = [];
+        for (const it of items) {
+          if (!it) continue;
+          if (it.type === "file" && /\.pdf$/i.test(it.name || "")) {
+            out.push({ path: it.path || it.name, download_url: it.download_url || it.html_url, repo });
+          } else if (it.type === "dir" && depth < 2) {
+            const sub = await scanRepoForAllPdfs(owner, repo, branch, it.path || it.name, depth + 1);
+            sub.forEach(s => out.push(s));
+          }
+        }
+        return out;
+      } catch (e) {
+        return [];
+      }
+    }
+
     async function fetchImpPdfsFromGithubServer(silent = true) {
       try {
-        const res = await fetch(`https://api.github.com/repos/${GITHUB_REPO_OWNER}/${GITHUB_REPO_NAME}/contents?ref=${GITHUB_REPO_BRANCH}`, { cache: "no-store" });
-        if (!res.ok) return false;
-        const items = await res.json();
-        if (!Array.isArray(items)) return false;
-        const pdfFiles = items.filter(it => it && it.type === "file" && /\.pdf$/i.test(it.name || ""));
-        const impOnly = pdfFiles.filter(it => /imp|probable|set/i.test(it.name || ""));
-        const sourceList = impOnly.length > 0 ? impOnly : pdfFiles;
-        appState.impPdfs = sourceList.map((f, idx) => buildPdfItemFromName(f.path || f.name, idx, { file_url: f.download_url || f.html_url }));
+        if (!silent) showToast("GitHub वर नुकत्याच अपलोड केलेल्या IMP PDFs तपासत आहे...");
+        const reposToCheck = [GITHUB_REPO_NAME, "mpscsarav"];
+        const allFound = [];
+        for (const rName of reposToCheck) {
+          const found = await scanRepoForAllPdfs(GITHUB_REPO_OWNER, rName, GITHUB_REPO_BRANCH, "", 0);
+          found.forEach(f => allFound.push(f));
+        }
+        const uniqueByPath = [];
+        const seenPaths = new Set();
+        allFound.forEach(f => {
+          const key = `${f.repo}::${(f.path || "").toLowerCase()}`;
+          if (!seenPaths.has(key)) {
+            seenPaths.add(key);
+            uniqueByPath.push(f);
+          }
+        });
+        const impMatched = uniqueByPath.filter(it => /imp|probable|set|paper/i.test(it.path || ""));
+        const finalPdfList = (impMatched.length > 0 ? impMatched : uniqueByPath).slice(0, 20);
+        appState.impPdfs = finalPdfList.map((f, idx) => buildPdfItemFromName(f.path, idx, { file_url: f.download_url }));
         saveState();
         if (appState.activeTab === "pdfs") renderAll();
-        if (!silent) showToast(`GitHub वरून ${appState.impPdfs.length} IMP PDFs लोड झाल्या.`);
-        return true;
+        if (!silent) {
+          showToast(appState.impPdfs.length
+            ? `GitHub वरून ${appState.impPdfs.length} IMP PDFs अद्ययावत झाल्या.`
+            : "GitHub वर नवीन IMP PDFs आढळल्या नाहीत; कृपया repo तपासा.");
+        }
+        return appState.impPdfs.length > 0;
       } catch (e) {
+        if (!silent) showToast("GitHub PDF तपासताना अडचण: " + (e?.message || ""));
         return false;
       }
     }
@@ -2564,8 +2620,8 @@
 
       const setCards = [];
       for (let s = 0; s < totalSets; s++) {
-        const startQ = s * 100 + 1;
-        const endQ = Math.min(pool.length, (s + 1) * 100);
+        const sQs = getImpSetQuestions(s, 100);
+        if (!sQs.length) continue;
         const sid = `imp_set_${s}`;
         const solvedInfo = appState.solvedExamSets?.[sid];
         const isFreeDemo = s < 2;
@@ -2577,8 +2633,8 @@
                 <span class="badge badge-blue">⭐ IMP SET ${s + 1}</span>
                 ${solvedInfo ? `<span class="badge badge-teal">✅ ${solvedInfo.score}/${solvedInfo.maxMarks}</span>` : `<span class="badge badge-rose">न-सोडवलेला</span>`}
               </div>
-              <h4 style="margin:7px 0 4px;font-size:14.5px;">IMP पेपर Set ${s + 1} (प्र. ${startQ}–${endQ})</h4>
-              <div style="font-size:12px;color:var(--muted);">${endQ - startQ + 1} प्रश्न • +1 / -0.25 गुण • स्वतंत्र IMP संच</div>
+              <h4 style="margin:7px 0 4px;font-size:14.5px;">IMP पेपर Set ${s + 1} (प्र. 1–${sQs.length})</h4>
+              <div style="font-size:12px;color:var(--muted);">${sQs.length} प्रश्न • +1 / -0.25 गुण • स्वतंत्र संच (1–100)</div>
             </div>
             <button class="btn ${solvedInfo ? "btn-accent" : (isFreeDemo ? "btn-primary" : "")} btn-sm" onclick="startExamByKey('imp_set', '${s}')">
               ${solvedInfo ? "🔄 पुन्हा सोडवा" : (isFreeDemo ? `▶ Set ${s + 1} सुरू करा` : (appState.isProUnlocked ? `▶ Set ${s + 1} सुरू करा` : `🔒 Pro ने Set ${s + 1} सुरू करा`))}
