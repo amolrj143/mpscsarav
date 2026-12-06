@@ -2542,35 +2542,51 @@
       }
     }
 
+    function normalizeImpPdfDedupKey(item) {
+      const raw = String(item?.fileName || item?.path || item?.title || "").split("/").pop().replace(/\.pdf$/i, "").toLowerCase();
+      return raw
+        .replace(/\(?\d+\)?$/g, "")
+        .replace(/(copy|dup|duplicate|final|v\d+)/gi, "")
+        .replace(/[^a-z0-9ऀ-ॿ]+/g, "")
+        .trim();
+    }
+
+    function deduplicateImpPdfsList(pdfItems) {
+      const seen = new Set();
+      const unique = [];
+      for (let i = 0; i < (pdfItems || []).length; i++) {
+        const it = pdfItems[i];
+        if (!it) continue;
+        const key = normalizeImpPdfDedupKey(it);
+        if (!key || seen.has(key)) continue;
+        seen.add(key);
+        unique.push(it);
+      }
+      return unique;
+    }
+
     async function fetchImpPdfsFromGithubServer(silent = true) {
       try {
-        if (!silent) showToast("GitHub वर नुकत्याच अपलोड केलेल्या IMP PDFs तपासत आहे...");
+        if (!silent) showToast("GitHub वर अपलोड केलेल्या IMP PDFs (डुप्लिकेट वगळून) तपासत आहे...");
         const reposToCheck = [GITHUB_REPO_NAME, "mpscsarav"];
         const allFound = [];
         for (const rName of reposToCheck) {
           const found = await scanRepoForAllPdfs(GITHUB_REPO_OWNER, rName, GITHUB_REPO_BRANCH, "", 0);
           found.forEach(f => allFound.push(f));
         }
-        const uniqueByPath = [];
-        const seenPaths = new Set();
-        allFound.forEach(f => {
-          const key = `${f.repo}::${(f.path || "").toLowerCase()}`;
-          if (!seenPaths.has(key)) {
-            seenPaths.add(key);
-            uniqueByPath.push(f);
-          }
-        });
-        const impMatched = uniqueByPath.filter(it => /imp|probable|set|paper/i.test(it.path || ""));
-        const finalPdfList = (impMatched.length > 0 ? impMatched : uniqueByPath).slice(0, 20);
-        appState.impPdfs = finalPdfList.map((f, idx) => buildPdfItemFromName(f.path, idx, { file_url: f.download_url }));
+        const impMatched = allFound.filter(it => /imp|probable|set/i.test(it.path || ""));
+        const candidateFiles = impMatched.length > 0 ? impMatched : allFound;
+        const builtItems = candidateFiles.map((f, idx) => buildPdfItemFromName(f.path, idx, { file_url: f.download_url }));
+        const deduped = deduplicateImpPdfsList(builtItems);
+        appState.impPdfs = deduped;
         saveState();
         if (appState.activeTab === "pdfs") renderAll();
         if (!silent) {
-          showToast(appState.impPdfs.length
-            ? `GitHub वरून ${appState.impPdfs.length} IMP PDFs अद्ययावत झाल्या.`
-            : "GitHub वर नवीन IMP PDFs आढळल्या नाहीत; कृपया repo तपासा.");
+          showToast(deduped.length
+            ? `GitHub वरून ${deduped.length} अचूक IMP PDFs वेगळ्या विभागात लोड झाल्या.`
+            : "GitHub वर IMP PDFs आढळल्या नाहीत; कृपया repo तपासा.");
         }
-        return appState.impPdfs.length > 0;
+        return deduped.length > 0;
       } catch (e) {
         if (!silent) showToast("GitHub PDF तपासताना अडचण: " + (e?.message || ""));
         return false;
@@ -2991,9 +3007,18 @@
     }
 
         function renderPdfsTab() {
-      const serverImpPdfs = Array.isArray(appState.impPdfs) ? appState.impPdfs : [];
 
-      const ghAll = Array.isArray(appState.githubPdfs) ? appState.githubPdfs : [];
+      const rawImpPdfs = Array.isArray(appState.impPdfs) ? appState.impPdfs : [];
+      const serverImpPdfs = deduplicateImpPdfsList(rawImpPdfs);
+      const impKeysSet = new Set(serverImpPdfs.map(x => normalizeImpPdfDedupKey(x)));
+
+      const ghAll = (Array.isArray(appState.githubPdfs) ? appState.githubPdfs : []).filter(item => {
+        const k = normalizeImpPdfDedupKey(item);
+        const nameCheck = `${item?.fileName || ""} ${item?.title || ""}`;
+        if (impKeysSet.has(k)) return false;
+        if (/\bimp\b|probable/i.test(nameCheck)) return false;
+        return true;
+      });
       const questionsList = ghAll.filter(i => i.kind !== "answer");
       const answersList = ghAll.filter(i => i.kind === "answer");
       const usedAnswerIds = new Set();
