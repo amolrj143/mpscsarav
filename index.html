@@ -2992,7 +2992,7 @@
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
             <div>
               <h2 class="card-title" style="margin:0;">🎯 विषयनिहाय व घटकनिहाय सराव संच (सर्व ${MPSC_SUBJECTS.length} विषय • एकूण ${allMappedTotal} प्रश्न)</h2>
-              <p class="card-sub" style="margin-bottom:0;">येथे <strong>सर्व ९ विषय खुले आहेत</strong> आणि <strong>प्रत्येक विषयाचे (Subject मिळून) २ मोफत डेमो पेपर्स (Demo Set 1 व Demo Set 2)</strong> सर्वांसाठी मोफत दिले आहेत. सर्व घटक (Topics) व पुढील संच Pro ₹199/वर्ष प्लॅनमध्ये अनलॉक होतात.</p>
+              <p class="card-sub" style="margin-bottom:0;">येथे <strong>सर्व ९ विषय खुले आहेत</strong> आणि <strong>फक्त विषय मिळून २ मोफत डेमो पेपर्स (Demo Set 1 व Demo Set 2)</strong> दिले आहेत. सर्व घटक (Topics) व पुढील संच Pro ₹199/वर्ष प्लॅनमध्ये अनलॉक होतात.</p>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
               ${appState.isAdminAuthenticated ? `<button class="btn btn-sm btn-accent" onclick="reclassifyExistingQuestions()">🔄 सर्व प्रश्न पुन्हा अक्षर स्वच्छ व वर्गवारी करा</button>` : ""}
@@ -3000,21 +3000,27 @@
           </div>
 
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
-            ${MPSC_SUBJECTS.map((s, idx) => `<button class="btn btn-sm ${s.key === focusSubj ? "btn-accent" : ""}" onclick="appState.selectedTopicSubject='${encodeURIComponent(s.key)}';saveState();renderAll();setTimeout(()=>{const el=document.getElementById('subj-card-${idx}');if(el)el.scrollIntoView({behavior:'smooth',block:'nearest'});},40);">${s.key} (${subjectTotals[s.key] || 0})</button>`).join("")}
+            ${MPSC_SUBJECTS.map((s, idx) => {
+              const enc = encodeURIComponent(s.key);
+              const activeCls = s.key === focusSubj ? "btn-accent" : "";
+              return `<button class="btn btn-sm ${activeCls}" onclick="appState.selectedTopicSubject='${enc}';saveState();renderAll();setTimeout(function(){var el=document.getElementById('subj-card-${idx}');if(el)el.scrollIntoView({behavior:'smooth',block:'nearest'});},40);">${s.key} (${subjectTotals[s.key] || 0})</button>`;
+            }).join("")}
           </div>
 
           <div class="grid-2">
             ${MPSC_SUBJECTS.map((s, idx) => {
               const sKey = s.key;
+              const encKey = encodeURIComponent(sKey);
               const sTotal = subjectTotals[sKey] || 0;
               const sSets = getMaxSetsCount(sTotal, 20);
-              const d1Solved = isSetSolved(`subj_${sKey}_0`);
-              const d2Solved = isSetSolved(`subj_${sKey}_1`);
+              const d1Solved = isSetSolved("subj_" + sKey + "_0");
+              const d2Solved = isSetSolved("subj_" + sKey + "_1");
               const tMap = TOPIC_KEYWORDS[sKey] || {};
               const tEntries = Object.entries(tMap);
+              const borderStyle = sKey === focusSubj ? "border:2px solid var(--primary);" : "";
 
               return `
-                <div id="subj-card-${idx}" class="topic-card demo-pair" style="padding:14px;${sKey===focusSubj?"border:2px solid var(--primary);":""}">
+                <div id="subj-card-${idx}" class="topic-card demo-pair" style="padding:14px;${borderStyle}">
                   <div>
                     <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
                       <span class="badge badge-blue">${sKey}</span>
@@ -3024,13 +3030,13 @@
                     <h3 style="margin:8px 0 6px;font-size:16px;">${s.label}</h3>
 
                     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
-                      <button class="btn ${d1Solved ? "btn-accent" : "btn-primary"} btn-sm" ${sTotal===0?"disabled":""} onclick="startExamByKey('subj_set', '${encodeURIComponent(sKey)}||0')">
+                      <button class="btn ${d1Solved ? "btn-accent" : "btn-primary"} btn-sm" ${sTotal===0?"disabled":""} onclick="startExamByKey('subj_set', '${encKey}||0')">
                         ${d1Solved ? "✅ Demo Set 1 (सोडवला)" : "▶ Demo Set 1 (20 प्र.)"}
                       </button>
-                      <button class="btn ${d2Solved ? "btn-accent" : "btn-primary"} btn-sm" ${sSets<2?"disabled":""} onclick="startExamByKey('subj_set', '${encodeURIComponent(sKey)}||1')">
+                      <button class="btn ${d2Solved ? "btn-accent" : "btn-primary"} btn-sm" ${sSets<2?"disabled":""} onclick="startExamByKey('subj_set', '${encKey}||1')">
                         ${d2Solved ? "✅ Demo Set 2 (सोडवला)" : "▶ Demo Set 2 (20 प्र.)"}
                       </button>
-                      <button class="btn btn-sm" ${sSets<3?"disabled":""} onclick="startExamByKey('subj_set', '${encodeURIComponent(sKey)}||2')">
+                      <button class="btn btn-sm" ${sSets<3?"disabled":""} onclick="startExamByKey('subj_set', '${encKey}||2')">
                         ${appState.isProUnlocked ? "▶ Set 3 (20 प्र.)" : "🔒 Set 3 (Pro)"}
                       </button>
                     </div>
@@ -3041,11 +3047,12 @@
                         ${tEntries.map(([tName, _kws]) => {
                           const tCount = appState.questions.filter(q => q.subject === sKey && q.topic === tName).length;
                           const tSetsCount = getMaxSetsCount(tCount, 20);
+                          const encTopic = encodeURIComponent(tName);
                           return `
                             <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:8px;padding:6px 8px;margin-bottom:6px;">
                               <span style="font-size:12px;font-weight:700;">${tName} <span style="color:var(--muted);">(${tCount} प्र. • ${tSetsCount} संच)</span></span>
                               <div style="display:flex;gap:4px;">
-                                <button class="btn ${appState.isProUnlocked ? "btn-primary" : "btn-amber"} btn-sm" style="padding:4px 9px;font-size:11px;" ${tCount===0?"disabled":""} onclick="startExamByKey('topic_set', '${encodeURIComponent(sKey)}||${encodeURIComponent(tName)}||0')">${appState.isProUnlocked ? "▶ सराव सुरू करा" : "🔒 Pro सराव"}</button>
+                                <button class="btn ${appState.isProUnlocked ? "btn-primary" : "btn-amber"} btn-sm" style="padding:4px 9px;font-size:11px;" ${tCount===0?"disabled":""} onclick="startExamByKey('topic_set', '${encKey}||${encTopic}||0')">${appState.isProUnlocked ? "▶ सराव सुरू करा" : "🔒 Pro सराव"}</button>
                               </div>
                             </div>
                           `;
@@ -3259,7 +3266,7 @@
                 }).join("")}
               </div>
             </div>
-          ` : ""
+          ` : ""}
         </div>
       `;
     }
@@ -3552,7 +3559,7 @@
               </div>
             </div>
           ` : ""
-
+}
           <div>
             <div style="font-weight:800;font-size:15px;margin-bottom:8px;color:var(--primary-dark);">📌 आजच्या महत्त्वाच्या घडामोडी (${newsList.length})</div>
             ${newsList.length ? `
@@ -3678,7 +3685,7 @@ function renderLeaderboardTab() {
                 </table>
               </div>
             ` : ""
-
+}
             <div class="stat-box" style="margin-bottom:14px;">
               <h3 style="margin:0 0 8px;font-size:15px;font-weight:800;">नवीन Passcode तयार करा (1 Passcode = 1 Student ID + 1 Device Lock)</h3>
               <div class="grid-4" style="margin-bottom:8px;">
@@ -3726,7 +3733,7 @@ function renderLeaderboardTab() {
               </tbody>
             </table>
           ` : ""
-
+}
           ${aTab === "json" ? `
                         <div class="stat-box" style="margin-bottom:14px;background:#fffbeb;border-color:#fde68a;">
               <h3 style="margin:0 0 6px;font-size:15px;font-weight:800;">⭐ IMP JSON फाइल अपलोड (स्वतंत्र IMP संच • Server Sync)</h3>
@@ -3757,7 +3764,7 @@ function renderLeaderboardTab() {
               </table>
             </div>
           ` : ""
-
+}
           ${aTab === "pdfs" ? `
             <div class="stat-box" style="margin-bottom:14px;">
               <h3 style="margin:0 0 8px;font-size:15px;">न उघडणारे PDFs स्वच्छ करा व नवीन Paper PDF जोडा</h3>
@@ -3778,7 +3785,7 @@ function renderLeaderboardTab() {
               <tbody>${appState.pdfs.map(pdf => `<tr><td><strong>${pdf.title}</strong></td><td>${pdf.year}</td><td>${pdf.access_type === "pro" ? "PRO" : "FREE"}</td><td><a href="${pdf.file_url}" target="_blank" rel="noopener">उघडा</a></td><td><button class="btn btn-sm btn-rose" onclick="deletePdfEntry('${pdf.id}')">काढा</button></td></tr>`).join("")}</tbody>
             </table>
           ` : ""
-
+}
           ${aTab === "cloud" ? `
             <div class="stat-box" style="margin-bottom:14px;">
               <h3 style="margin:0 0 8px;font-size:15px;">Supabase Cloud & GitHub Auto-Sync Details</h3>
@@ -3806,7 +3813,7 @@ function renderLeaderboardTab() {
                 <button type="button" class="btn btn-amber btn-sm" onclick="changeAdminPassword()">🔐 OTP तपासून पासवर्ड बदला</button>
               </div>
             </div>
-          ` : ""
+          ` : ""}
         </div>
       `;
     }
