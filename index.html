@@ -142,6 +142,34 @@
     .admin-link:hover { color:var(--primary);border-color:var(--primary); }
     .toast { position:fixed;bottom:20px;right:20px;background:#0f172a;color:#fff;padding:11px 16px;border-radius:10px;font-size:13px;font-weight:600;box-shadow:0 12px 28px rgba(0,0,0,.25);z-index:80;display:none; }
     .toast.show { display:block; }
+
+    .mobile-profile-toggle { display:none; }
+    .collapsible-profile { display:block; }
+    @media (max-width:768px) {
+      .mobile-profile-toggle {
+        display:flex;align-items:center;justify-content:space-between;width:100%;
+        background:var(--surface-alt);border:1px solid var(--line);border-radius:10px;
+        padding:9px 12px;font-weight:800;font-size:13px;color:var(--ink);cursor:pointer;
+      }
+      .collapsible-profile { display:none;padding-top:10px; }
+      .collapsible-profile.open { display:block; }
+      .btn { min-height:40px; }
+      .btn-sm { min-height:36px;padding:7px 11px; }
+      .tab-btn { min-height:40px;padding:9px 13px; }
+      .option-item { min-height:50px;padding:13px 14px; }
+    }
+    .sub-topics-drawer { margin-top:8px;padding-top:8px;border-top:1px dashed var(--line); }
+    .sub-topic-row {
+      display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;
+      background:#fff;border:1px solid var(--line);border-radius:9px;padding:7px 10px;margin-bottom:6px;
+    }
+    .sticky-exam-footer {
+      position:sticky;bottom:10px;z-index:25;background:rgba(255,255,255,.96);
+      backdrop-filter:blur(8px);border:1px solid #cbd5e1;border-radius:12px;
+      padding:10px 12px;margin-top:12px;box-shadow:var(--shadow);
+      display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;
+    }
+
   </style>
 </head>
 <body>
@@ -168,29 +196,35 @@
   </header>
 
   <div class="profile-strip">
-    <div class="container profile-row">
-      <div class="profile-inputs">
-        <label for="studentNameInput"><strong>विद्यार्थी:</strong></label>
-        <input id="studentNameInput" name="studentNameInput" class="input" style="width:140px;" placeholder="तुमचे नाव" onchange="saveStudentProfile()" />
-        <select id="studentDistrictInput" name="studentDistrictInput" class="select" style="width:140px;" onchange="saveStudentProfile()">
-          <option value="नाशिक">नाशिक</option>
-          <option value="पुणे">पुणे</option>
-          <option value="छत्रपती संभाजीनगर">छत्रपती संभाजीनगर</option>
-          <option value="नागपूर">नागपूर</option>
-          <option value="ठाणे">ठाणे</option>
-          <option value="परभणी / जालना">परभणी / जालना</option>
-          <option value="बुलढाणा / नांदुरा">बुलढाणा / नांदुरा</option>
-          <option value="अहमदनगर">अहमदनगर</option>
-          <option value="कोल्हापूर">कोल्हापूर</option>
-          <option value="इतर जिल्हा">इतर जिल्हा</option>
-        </select>
-        <span class="badge badge-blue" id="deviceIdBadge">Device: ...</span>
-      </div>
-      <div class="profile-inputs" id="passcodeLoginArea">
-        <input id="passcodeStudentId" name="passcodeStudentId" class="input" style="width:140px;" placeholder="Student ID (STU101)" />
-        <input id="passcodeInput" name="passcodeInput" class="input" style="width:155px;" placeholder="Passcode" />
-        <button class="btn btn-primary btn-sm" onclick="activateStudentPasscode()">🔐 Passcode सक्रिय करा</button>
-        <button class="btn btn-sm" id="logoutPasscodeBtn" style="display:none;" onclick="logoutPasscode()">बाहेर पडा</button>
+    <div class="container">
+      <button type="button" class="mobile-profile-toggle" onclick="toggleMobileProfileDrawer()">
+        <span id="mobileProfileSummary">👤 विद्यार्थी प्रोफाइल व Passcode</span>
+        <span id="mobileProfileArrow">▼ दाखवा</span>
+      </button>
+      <div class="profile-row collapsible-profile" id="collapsibleProfileDrawer">
+        <div class="profile-inputs">
+          <label for="studentNameInput"><strong>विद्यार्थी:</strong></label>
+          <input id="studentNameInput" name="studentNameInput" class="input" style="width:140px;" placeholder="तुमचे नाव" onchange="saveStudentProfile()" />
+          <select id="studentDistrictInput" name="studentDistrictInput" class="select" style="width:140px;" onchange="saveStudentProfile()">
+            <option value="नाशिक">नाशिक</option>
+            <option value="पुणे">पुणे</option>
+            <option value="छत्रपती संभाजीनगर">छत्रपती संभाजीनगर</option>
+            <option value="नागपूर">नागपूर</option>
+            <option value="ठाणे">ठाणे</option>
+            <option value="परभणी / जालना">परभणी / जालना</option>
+            <option value="बुलढाणा / नांदुरा">बुलढाणा / नांदुरा</option>
+            <option value="अहमदनगर">अहमदनगर</option>
+            <option value="कोल्हापूर">कोल्हापूर</option>
+            <option value="इतर जिल्हा">इतर जिल्हा</option>
+          </select>
+          <span class="badge badge-blue" id="deviceIdBadge">Device: ...</span>
+        </div>
+        <div class="profile-inputs" id="passcodeLoginArea">
+          <input id="passcodeStudentId" name="passcodeStudentId" class="input" style="width:140px;" placeholder="Student ID (STU101)" />
+          <input id="passcodeInput" name="passcodeInput" class="input" style="width:155px;" placeholder="Passcode" />
+          <button class="btn btn-primary btn-sm" onclick="activateStudentPasscode()">🔐 Passcode सक्रिय करा</button>
+          <button class="btn btn-sm" id="logoutPasscodeBtn" style="display:none;" onclick="logoutPasscode()">बाहेर पडा</button>
+        </div>
       </div>
     </div>
   </div>
@@ -1080,6 +1114,32 @@
     }
 
     let appState = loadState();
+    let mobileProfileOpen = false;
+    let expandedTopicCards = {};
+    let resultFilterMode = "ALL";
+
+    function toggleMobileProfileDrawer() {
+      mobileProfileOpen = !mobileProfileOpen;
+      const drawer = document.getElementById("collapsibleProfileDrawer");
+      const arrow = document.getElementById("mobileProfileArrow");
+      if (drawer) drawer.classList.toggle("open", mobileProfileOpen);
+      if (arrow) arrow.textContent = mobileProfileOpen ? "▲ लपवा" : "▼ दाखवा";
+    }
+
+    function toggleSubjectTopicsDrawer(subjKey) {
+      const k = safeSubjectName(subjKey);
+      expandedTopicCards[k] = !expandedTopicCards[k];
+      renderAll();
+    }
+
+    function scrollActiveTabIntoView() {
+      setTimeout(() => {
+        const activeBtn = document.querySelector("#mainTabs .tab-btn.active");
+        if (activeBtn && activeBtn.scrollIntoView) {
+          activeBtn.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+        }
+      }, 20);
+    }
     let activeExam = null;
     let examTimerInterval = null;
     let githubPdfFetchInProgress = false;
@@ -2431,16 +2491,35 @@
       document.getElementById("studentNameInput").value = appState.studentName || "";
       document.getElementById("studentDistrictInput").value = appState.studentDistrict || "नाशिक";
       document.getElementById("deviceIdBadge").textContent = `Device: ${CURRENT_DEVICE_ID}`;
+      const mobileSummary = document.getElementById("mobileProfileSummary");
+      if (mobileSummary) {
+        const sName = appState.studentName || "उमेदवार";
+        const sDist = appState.studentDistrict || "नाशिक";
+        const planTag = appState.isProUnlocked ? `⭐ PRO (${appState.boundStudentId})` : "FREE PLAN";
+        mobileSummary.textContent = `👤 ${sName} (${sDist}) • ${planTag}`;
+      }
       const proPill = document.getElementById("proStatusPill"), logoutBtn = document.getElementById("logoutPasscodeBtn");
       if (appState.isProUnlocked && appState.activePasscode) { proPill.className = "pill pro"; proPill.textContent = `⭐ PRO ₹199/yr (${appState.boundStudentId})`; logoutBtn.style.display = "inline-flex"; }
       else { proPill.className = "pill"; proPill.textContent = "FREE PLAN"; logoutBtn.style.display = "none"; }
       document.querySelectorAll("#mainTabs .tab-btn").forEach(btn => btn.classList.toggle("active", btn.dataset.tab === appState.activeTab));
+      scrollActiveTabIntoView();
     }
 
     function renderExamView() {
       if (activeExam.submitted) {
         const r = activeExam.result;
-        return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;"><div><span class="badge badge-green">निकाल व सविस्तर स्पष्टीकरण</span><h2 class="card-title" style="margin-top:6px;">${activeExam.title} — निकाल</h2></div><button class="btn btn-primary" onclick="exitExam()">← डॅशबोर्डवर परत जा</button></div><div class="grid-4" style="margin:14px 0;"><div class="stat-box"><div class="stat-num">${r.score} / ${r.maxMarks}</div><div class="stat-lbl">एकूण गुण</div></div><div class="stat-box"><div class="stat-num" style="color:var(--emerald);">${r.correct}</div><div class="stat-lbl">बरोबर प्रश्न</div></div><div class="stat-box"><div class="stat-num" style="color:var(--rose);">${r.wrong}</div><div class="stat-lbl">चुकलेले प्रश्न</div></div><div class="stat-box"><div class="stat-num" style="color:var(--accent);">${r.accuracy}%</div><div class="stat-lbl">अचूकता (Accuracy)</div></div></div><h3 style="font-size:15px;font-weight:800;margin:14px 0 8px;">विषयनिहाय विश्लेषण</h3><table><thead><tr><th>विषय</th><th>बरोबर</th><th>चूक</th><th>सोडलेले</th></tr></thead><tbody>${Object.entries(r.subjectBreakdown).map(([subj, st]) => `<tr><td><strong>${subj}</strong></td><td>${st.c}</td><td>${st.w}</td><td>${st.s}</td></tr>`).join("")}</tbody></table><h3 style="font-size:15px;font-weight:800;margin:18px 0 8px;">तपशीलवार स्पष्टीकरण व उत्तरतालिका</h3>${activeExam.questions.map((q, idx) => {
+        return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;"><div><span class="badge badge-green">निकाल व सविस्तर स्पष्टीकरण</span><h2 class="card-title" style="margin-top:6px;">${activeExam.title} — निकाल</h2></div><button class="btn btn-primary" onclick="exitExam()">← डॅशबोर्डवर परत जा</button></div><div class="grid-4" style="margin:14px 0;"><div class="stat-box"><div class="stat-num">${r.score} / ${r.maxMarks}</div><div class="stat-lbl">एकूण गुण</div></div><div class="stat-box"><div class="stat-num" style="color:var(--emerald);">${r.correct}</div><div class="stat-lbl">बरोबर प्रश्न</div></div><div class="stat-box"><div class="stat-num" style="color:var(--rose);">${r.wrong}</div><div class="stat-lbl">चुकलेले प्रश्न</div></div><div class="stat-box"><div class="stat-num" style="color:var(--accent);">${r.accuracy}%</div><div class="stat-lbl">अचूकता (Accuracy)</div></div></div><h3 style="font-size:15px;font-weight:800;margin:14px 0 8px;">विषयनिहाय विश्लेषण</h3><table><thead><tr><th>विषय</th><th>बरोबर</th><th>चूक</th><th>सोडलेले</th></tr></thead><tbody>${Object.entries(r.subjectBreakdown).map(([subj, st]) => `<tr><td><strong>${subj}</strong></td><td>${st.c}</td><td>${st.w}</td><td>${st.s}</td></tr>`).join("")}</tbody></table><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin:18px 0 8px;">
+          <h3 style="font-size:15px;font-weight:800;margin:0;">तपशीलवार स्पष्टीकरण व उत्तरतालिका</h3>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-sm ${resultFilterMode==='ALL'?'btn-primary':''}" onclick="resultFilterMode='ALL';renderAll();">सर्व प्रश्न (${activeExam.questions.length})</button>
+            <button type="button" class="btn btn-sm ${resultFilterMode==='WRONG'?'btn-rose':''}" onclick="resultFilterMode='WRONG';renderAll();">फक्त चुकलेले (${r.wrong})</button>
+            <button type="button" class="btn btn-sm ${resultFilterMode==='CORRECT'?'btn-accent':''}" onclick="resultFilterMode='CORRECT';renderAll();">फक्त बरोबर (${r.correct})</button>
+          </div>
+        </div>${activeExam.questions.map((q, idx) => {
+          const preChosen = activeExam.answers[q._uid];
+          const preIsRight = preChosen === q.answer;
+          if (resultFilterMode === "WRONG" && preIsRight) return "";
+          if (resultFilterMode === "CORRECT" && !preIsRight) return "";
           const chosen = activeExam.answers[q._uid];
           const isRight = chosen === q.answer;
           const steps = buildDetailedExplanation(q, chosen);
@@ -2449,7 +2528,7 @@
       }
       const q = activeExam.questions[activeExam.currentIndex], chosen = activeExam.answers[q._uid], isBookmarked = appState.bookmarks.includes(q.id);
       const mins = String(Math.floor(activeExam.secondsLeft / 60)).padStart(2, "0"), secs = String(activeExam.secondsLeft % 60).padStart(2, "0");
-      return `<div class="exam-header"><div><div style="font-weight:800;font-size:15.5px;">${activeExam.title}</div><div style="font-size:12px;color:#cbd5e1;">प्रश्न ${activeExam.currentIndex + 1} / ${activeExam.questions.length} • गुण: +${activeExam.marksPerQ} / -${activeExam.negPerQ}</div></div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><span class="timer-box" id="examTimerDisplay">⏱ ${mins}:${secs}</span><button class="btn btn-rose btn-sm" onclick="submitExam()">सबमिट करा</button><button class="btn btn-sm" onclick="exitExam()">बाहेर</button></div></div><div class="exam-split"><div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;"><div><span class="badge badge-blue">${q.subject}</span> <span class="badge badge-teal">${q.topic}</span> <span class="badge badge-amber">${q.q_type.toUpperCase()} ${q.year}</span></div><button class="btn btn-sm" onclick="toggleBookmark('${q.id}')">${isBookmarked ? "★ बुकमार्क" : "☆ बुकमार्क"}</button></div><div style="font-size:16px;font-weight:700;margin-bottom:14px;">${repairDevanagariText(q.question_mr)}</div>${q.options.map((opt, idx) => `<div class="option-item ${chosen === idx ? "selected" : ""}" onclick="selectExamOption(${idx})"><strong>(${String.fromCharCode(65 + idx)})</strong><span>${repairDevanagariText(opt)}</span></div>`).join("")}<div style="display:flex;justify-content:space-between;margin-top:14px;"><button class="btn" onclick="jumpExamQuestion(${activeExam.currentIndex - 1})" ${activeExam.currentIndex === 0 ? "disabled" : ""}>← मागील</button><button class="btn btn-primary" onclick="jumpExamQuestion(${activeExam.currentIndex + 1})" ${activeExam.currentIndex === activeExam.questions.length - 1 ? "disabled" : ""}>पुढील →</button></div></div><div class="card"><div style="font-weight:800;font-size:14px;margin-bottom:10px;">प्रश्न पॅलेट</div><div class="palette-grid">${activeExam.questions.map((item, idx) => `<button class="pal-btn ${activeExam.answers[item._uid] !== undefined ? "answered" : ""} ${idx === activeExam.currentIndex ? "current" : ""}" onclick="jumpExamQuestion(${idx})">${idx + 1}</button>`).join("")}</div></div></div>`;
+      return `<div class="exam-header"><div><div style="font-weight:800;font-size:15.5px;">${activeExam.title}</div><div style="font-size:12px;color:#cbd5e1;">प्रश्न ${activeExam.currentIndex + 1} / ${activeExam.questions.length} • गुण: +${activeExam.marksPerQ} / -${activeExam.negPerQ}</div></div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><span class="timer-box" id="examTimerDisplay">⏱ ${mins}:${secs}</span><button class="btn btn-rose btn-sm" onclick="submitExam()">सबमिट करा</button><button class="btn btn-sm" onclick="exitExam()">बाहेर</button></div></div><div class="exam-split"><div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;"><div><span class="badge badge-blue">${q.subject}</span> <span class="badge badge-teal">${q.topic}</span> <span class="badge badge-amber">${q.q_type.toUpperCase()} ${q.year}</span></div><button class="btn btn-sm" onclick="toggleBookmark('${q.id}')">${isBookmarked ? "★ बुकमार्क" : "☆ बुकमार्क"}</button></div><div style="font-size:16px;font-weight:700;margin-bottom:14px;">${repairDevanagariText(q.question_mr)}</div>${q.options.map((opt, idx) => `<div class="option-item ${chosen === idx ? "selected" : ""}" onclick="selectExamOption(${idx})"><strong>(${String.fromCharCode(65 + idx)})</strong><span>${repairDevanagariText(opt)}</span></div>`).join("")}<div class="sticky-exam-footer"><button type="button" class="btn" onclick="jumpExamQuestion(${activeExam.currentIndex - 1})" ${activeExam.currentIndex === 0 ? "disabled" : ""}>← मागील</button><span class="badge badge-blue">प्र. ${activeExam.currentIndex + 1} / ${activeExam.questions.length}</span><button type="button" class="btn btn-primary" onclick="jumpExamQuestion(${activeExam.currentIndex + 1})" ${activeExam.currentIndex === activeExam.questions.length - 1 ? "disabled" : ""}>पुढील →</button></div></div><div class="card"><div style="font-weight:800;font-size:14px;margin-bottom:10px;">प्रश्न पॅलेट</div><div class="palette-grid">${activeExam.questions.map((item, idx) => `<button class="pal-btn ${activeExam.answers[item._uid] !== undefined ? "answered" : ""} ${idx === activeExam.currentIndex ? "current" : ""}" onclick="jumpExamQuestion(${idx})">${idx + 1}</button>`).join("")}</div></div></div>`;
     }
 
         function isSetSolved(setId) {
@@ -3020,7 +3099,14 @@
                     </div>
 
                     ${tEntries.length ? `
-                      <div style="border-top:1px dashed var(--line);padding-top:8px;">
+                      <div style="margin-bottom:8px;">
+                        <button type="button" class="btn btn-sm" style="width:100%;justify-content:space-between;" onclick="toggleSubjectTopicsDrawer('${encodeURIComponent(sKey)}')">
+                          <span>📑 घटक (Topics) पहा (${tEntries.length} घटक)</span>
+                          <span>${(expandedTopicCards[sKey] || !showAllSubjects) ? "▲ लपवा" : "▼ उघडा"}</span>
+                        </button>
+                      </div>
+                      ${(expandedTopicCards[sKey] || !showAllSubjects) ? `
+                      <div class="sub-topics-drawer">
                         <div style="font-size:12px;font-weight:800;color:var(--primary-dark);margin-bottom:6px;">घटक (Topics) व २ मोफत डेमो:</div>
                         ${tEntries.map(([tName, _kws]) => {
                           const tCount = appState.questions.filter(q => q.subject === sKey && q.topic === tName).length;
@@ -3036,6 +3122,7 @@
                           `;
                         }).join("")}
                       </div>
+                      ` : ""}
                     ` : ""}
                   </div>
                 </div>
