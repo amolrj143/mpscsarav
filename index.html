@@ -1026,6 +1026,23 @@
 
     const CURRENT_DEVICE_ID = getOrCreateDeviceId();
 
+    function safeSubjectName(raw) {
+      let val = String(raw || "");
+      try { val = decodeURIComponent(val); } catch (e) {}
+      return VALID_SUBJECT_SET.has(val) ? val : MPSC_SUBJECTS[0].key;
+    }
+
+    function selectTopicSubject(subjKey) {
+      appState.selectedTopicSubject = safeSubjectName(subjKey);
+      appState.showAllSubjectsInTopics = false;
+      saveState();
+      renderAll();
+    }
+
+    function escJsSingleQuote(val) {
+      return String(val || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+    }
+
     function loadState() {
       const fallback = {
         activeTab:"dashboard",studentName:"उमेदवार",studentDistrict:"नाशिक",studentMobile:"",boundStudentId:"",activePasscode:"",isProUnlocked:false,
@@ -1039,7 +1056,7 @@
           { student_name:"आदित्य देशमुख",district:"पुणे",mode:"डेमो पेपर १: पूर्व परीक्षा (100 प्रश्न)",score:74,total:100,accuracy:78 },
           { student_name:"प्रियांका जाधव",district:"नाशिक",mode:"विषय व घटक (20 प्रश्न)",score:17,total:20,accuracy:85 }
         ],
-        selectedTopicSubject:"राज्यघटना व प्रशासन",selectedPyqYear:"2022",yearFilter:"ALL",qTypeFilter:"ALL"
+        selectedTopicSubject:safeSubjectName("राज्यघटना व प्रशासन"),selectedPyqYear:"2022",yearFilter:"ALL",qTypeFilter:"ALL"
       };
       try {
         const raw = localStorage.getItem(STATE_KEY);
@@ -1047,7 +1064,9 @@
         const parsed = JSON.parse(raw);
         const resolvedAdminHash = (!parsed.adminPasswordHash || parsed.adminPasswordHash === "YWRtaW4xMjM=") ? "QWR2aWtAMjUwNA==" : parsed.adminPasswordHash;
         return {
-          ...fallback,...parsed,adminPasswordHash:resolvedAdminHash,questions:SAMPLE_QUESTIONS,
+          ...fallback,...parsed,
+          selectedTopicSubject:safeSubjectName(parsed.selectedTopicSubject),
+          adminPasswordHash:resolvedAdminHash,questions:SAMPLE_QUESTIONS,
           studentLeads:Array.isArray(parsed.studentLeads)?parsed.studentLeads:[],
           pdfs:Array.isArray(parsed.pdfs)?parsed.pdfs:DEFAULT_PDFS,
           autoDailyNews:Array.isArray(parsed.autoDailyNews)?parsed.autoDailyNews.filter(x => x && x.title && x.summary && x.summary.length >= 70 && !/loksatta|esakal|study\s*room|एमपीएससी\s*मंत्र/i.test(`${x.title} ${x.summary}`)):[],
@@ -2176,9 +2195,10 @@
           customQuestions: setQs, count: setQs.length, marksPerQ: 1, negPerQ: 0.25, minutes: 20
         });
       } else if (presetKey === "very_imp_set") {
+        const baseImpList = typeof VERY_IMP_QUESTIONS !== "undefined" && Array.isArray(VERY_IMP_QUESTIONS) ? VERY_IMP_QUESTIONS : [];
         const setIdx = Math.max(0, Number(extraData) || 0);
         const setNum = setIdx + 1;
-        const pool = VERY_IMP_QUESTIONS.filter(q => Number(q.paper_set) === setNum);
+        const pool = baseImpList.filter(q => Number(q.paper_set) === setNum);
         const isFreeDemo = setIdx < 2;
         if (!pool.length) { showToast(`Very IMP Set ${setNum} चे प्रश्न उपलब्ध नाहीत.`); return; }
         const tagged = pool.map((q, i) => ({ ...q, _uid: `${q.uid}_vimp_${i}` }));
@@ -2938,7 +2958,8 @@
 
     function renderTopicsTab() {
       const showAllSubjects = appState.showAllSubjectsInTopics !== false;
-      const focusSubj = appState.selectedTopicSubject || MPSC_SUBJECTS[0].key;
+      const focusSubj = safeSubjectName(appState.selectedTopicSubject);
+      appState.selectedTopicSubject = focusSubj;
       const subjectTotals = {};
       MPSC_SUBJECTS.forEach(s => subjectTotals[s.key] = 0);
       for (let i = 0; i < appState.questions.length; i++) {
@@ -2963,7 +2984,7 @@
           </div>
 
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
-            ${MPSC_SUBJECTS.map(s => `<button class="btn btn-sm ${s.key === focusSubj ? "btn-accent" : ""}" onclick="appState.selectedTopicSubject='${encodeURIComponent(s.key)}';appState.showAllSubjectsInTopics=false;saveState();renderAll();">${s.key} (${subjectTotals[s.key] || 0})</button>`).join("")}
+            ${MPSC_SUBJECTS.map((s, sIdx) => `<button type="button" class="btn btn-sm ${s.key === focusSubj ? "btn-accent" : ""}" onclick="selectTopicSubject(MPSC_SUBJECTS[${sIdx}].key)">${s.key} (${subjectTotals[s.key] || 0})</button>`).join("")}
           </div>
 
           <div class="grid-2">
@@ -3166,9 +3187,9 @@
               <div class="grid-2">
                 ${serverImpPdfs.map((ip, idx) => {
                   const unlocked = idx < 2 || appState.isProUnlocked;
-                  const tEsc = (ip.title || "").replace(/'/g, "'");
-                  const uEsc = (ip.file_url || "").replace(/'/g, "'");
-                  const fEsc = (ip.fileName || "").replace(/'/g, "'");
+                  const tEsc = escJsSingleQuote(ip.title || "");
+                  const uEsc = escJsSingleQuote(ip.file_url || "");
+                  const fEsc = escJsSingleQuote(ip.fileName || "");
                   return `
                     <div class="topic-card ${idx < 2 ? "demo-pair" : "paid-locked"}" style="background:#fff;padding:12px;">
                       <div>
