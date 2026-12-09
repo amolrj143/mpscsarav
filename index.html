@@ -163,6 +163,13 @@
       display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;
       background:#fff;border:1px solid var(--line);border-radius:9px;padding:7px 10px;margin-bottom:6px;
     }
+
+    @media (max-width:768px) {
+      .imp-sets-grid { grid-template-columns:1fr !important;gap:10px !important; }
+      .imp-sets-card { padding:14px !important;margin-top:12px !important; }
+      .imp-set-item { padding:12px !important; }
+    }
+
     .sticky-exam-footer {
       position:sticky;bottom:10px;z-index:25;background:rgba(255,255,255,.96);
       backdrop-filter:blur(8px);border:1px solid #cbd5e1;border-radius:12px;
@@ -2625,37 +2632,69 @@
     }
 
     async function fetchImpQuestionsFromServer(silent = true) {
-      if (!appState.supabaseUrl || !appState.supabaseKey) return false;
-      try {
-        const res = await fetch(`${appState.supabaseUrl}/rest/v1/mpsc_questions?q_type=eq.imp&select=id,q_type,year,subject,topic,exam_stage,question_mr,options,answer,explanation_mr&limit=5000`, {
-          headers: { apikey: appState.supabaseKey, Authorization: `Bearer ${appState.supabaseKey}` }
-        });
-        if (!res.ok) return false;
-        const rows = await res.json();
-        if (Array.isArray(rows) && rows.length > 0) {
-          const mapped = rows.map((r, i) => {
-            const norm = normalizeQuestion(r, i, "imp");
-            const pset = extractPaperSetFromRow(r, i);
-            const mQ = String(r.id || "").match(/[-_]Q(\d+)/i);
-            const qNo = mQ ? Number(mQ[1]) : ((i % 100) + 1);
-            return { ...norm, q_type: "imp", paper_set: pset, question_no_in_set: qNo };
+      let rows = [];
+      if (appState.supabaseUrl && appState.supabaseKey) {
+        try {
+          const res = await fetch(`${appState.supabaseUrl}/rest/v1/mpsc_questions?or=(q_type.eq.imp,id.ilike.*IMP*)&select=id,q_type,year,subject,topic,exam_stage,question_mr,options,answer,explanation_mr&limit=5000`, {
+            headers: { apikey: appState.supabaseKey, Authorization: `Bearer ${appState.supabaseKey}` }
           });
-          const seen = new Set();
-          appState.impQuestions = mapped.filter(item => {
-            const key = `${item.paper_set}__${item.question_no_in_set}__${String(item.question_mr || "").trim()}`;
-            if (seen.has(key)) return false;
-            seen.add(key);
-            return true;
-          });
-          saveState();
-          renderAll();
-          if (!silent) showToast(`Server वरून ${appState.impQuestions.length} IMP प्रश्न लोड झाले.`);
-          return true;
-        }
-        return false;
-      } catch (e) {
-        return false;
+          if (res.ok) {
+            const data = await res.json();
+            if (Array.isArray(data)) rows = data;
+          }
+        } catch (e) {}
       }
+
+      if (rows.length < 1000) {
+        const ghCandidates = [
+          `mpsc_group_c_prelims_10_sets_probable_database.json?t=${Date.now()}`,
+          `https://raw.githubusercontent.com/${GITHUB_REPO_OWNER}/mpscsarav/main/mpsc_group_c_prelims_10_sets_probable_database.json?t=${Date.now()}`,
+          `https://raw.githubusercontent.com/${GITHUB_REPO_OWNER}/${GITHUB_REPO_NAME}/${GITHUB_REPO_BRANCH}/mpsc_group_c_prelims_10_sets_probable_database.json?t=${Date.now()}`
+        ];
+        for (const u of ghCandidates) {
+          try {
+            const rGh = await fetch(u, { cache: "no-store" });
+            if (rGh.ok) {
+              const jData = await rGh.json();
+              const arr = Array.isArray(jData) ? jData : (jData.questions || []);
+              if (Array.isArray(arr) && arr.length > rows.length) {
+                rows = arr;
+                break;
+              }
+            }
+          } catch (e) {}
+        }
+      }
+
+      if (Array.isArray(rows) && rows.length > 0) {
+        const mapped = rows.map((r, i) => {
+          const norm = normalizeQuestion(r, i, "imp");
+          const pset = extractPaperSetFromRow(r, i);
+          const mQ = String(r.id || r.uid || "").match(/[-_]Q(\d+)/i);
+          const qNo = Number(r.question_no_in_set) || (mQ ? Number(mQ[1]) : ((i % 100) + 1));
+          return {
+            ...norm,
+            id: String(r.id || `IMP-S${pset}-Q${qNo}-${i + 1}`),
+            uid: String(r.uid || r.id || `IMP_S${pset}_Q${qNo}`),
+            q_type: "imp",
+            paper_set: pset,
+            question_no_in_set: qNo
+          };
+        });
+        const seen = new Set();
+        appState.impQuestions = mapped.filter(item => {
+          const key = `${item.paper_set}__${item.question_no_in_set}__${String(item.question_mr || "").trim()}`;
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        });
+        saveState();
+        renderAll();
+        if (!silent) showToast(`Server वरून ${appState.impQuestions.length} IMP प्रश्न (${getImpSetsCount(100)} पेपर्स) लोड झाले.`);
+        return true;
+      }
+      if (!silent) showToast("Server वर IMP प्रश्न आढळले नाहीत; कृपया Admin मधून JSON अपलोड करा.");
+      return false;
     }
 
     async function scanRepoForAllPdfs(owner, repo, branch = "main", dirPath = "", depth = 0) {
@@ -2821,7 +2860,18 @@
       const pool = getImpPool();
       const totalSets = getImpSetsCount(100);
       if (!pool.length) {
-        return "";
+        return `
+          <div class="card imp-sets-card" style="margin-top:14px;border-left:4px solid var(--amber);background:#fffbeb;">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+              <div>
+                <span class="badge badge-amber">IMP QUESTION SETS • 10 संभाव्य पेपर्स</span>
+                <h2 class="card-title" style="margin-top:4px;">⭐ IMP प्रश्न संच (स्वतंत्र पेपर्स)</h2>
+                <p class="card-sub" style="margin-bottom:0;">Server वरून IMP प्रश्न संच लोड करण्यासाठी खालील बटण दाबा किंवा Admin मधून JSON अपलोड करा.</p>
+              </div>
+              <button type="button" class="btn btn-amber btn-sm" onclick="fetchImpQuestionsFromServer(false)">☁️ Server वरून IMP सेट्स लोड करा</button>
+            </div>
+          </div>
+        `;
       }
 
       const setCards = [];
@@ -2832,7 +2882,7 @@
         const solvedInfo = appState.solvedExamSets?.[sid];
         const isFreeDemo = s < 2;
         setCards.push(`
-          <div class="topic-card ${isFreeDemo ? "demo-pair" : "paid-locked"}" style="padding:12px;">
+          <div class="topic-card imp-set-item ${isFreeDemo ? "demo-pair" : "paid-locked"}" style="padding:12px;">
             <div>
               <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
                 <span class="badge ${isFreeDemo ? "badge-green" : "badge-amber"}">${isFreeDemo ? "FREE DEMO" : "PRO ₹199/yr"}</span>
@@ -2842,7 +2892,7 @@
               <h4 style="margin:7px 0 4px;font-size:14.5px;">IMP पेपर Set ${s + 1} (प्र. 1–${sQs.length})</h4>
               <div style="font-size:12px;color:var(--muted);">${sQs.length} प्रश्न • +1 / -0.25 गुण • स्वतंत्र संच (1–100)</div>
             </div>
-            <button class="btn ${solvedInfo ? "btn-accent" : (isFreeDemo ? "btn-primary" : "")} btn-sm" onclick="startExamByKey('imp_set', '${s}')">
+            <button type="button" class="btn ${solvedInfo ? "btn-accent" : (isFreeDemo ? "btn-primary" : "")} btn-sm" style="width:100%;" onclick="startExamByKey('imp_set', '${s}')">
               ${solvedInfo ? "🔄 पुन्हा सोडवा" : (isFreeDemo ? `▶ Set ${s + 1} सुरू करा` : (appState.isProUnlocked ? `▶ Set ${s + 1} सुरू करा` : `🔒 Pro ने Set ${s + 1} सुरू करा`))}
             </button>
           </div>
@@ -2850,16 +2900,16 @@
       }
 
       return `
-        <div class="card" style="margin-top:14px;border-left:4px solid var(--amber);">
+        <div class="card imp-sets-card" style="margin-top:14px;border-left:4px solid var(--amber);">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
             <div>
               <span class="badge badge-amber">IMP QUESTION SETS • ${pool.length} प्रश्न (${totalSets} पेपर्स)</span>
               <h2 class="card-title" style="margin-top:4px;">⭐ IMP प्रश्न संच (स्वतंत्र पेपर्स)</h2>
               <p class="card-sub" style="margin-bottom:0;">Admin मधून अपलोड केलेले IMP प्रश्न येथे वेगळे पेपर्स म्हणून दिले आहेत.</p>
             </div>
-            <button class="btn btn-accent btn-sm" onclick="fetchImpQuestionsFromServer(false)">☁️ Server रिफ्रेश</button>
+            <button type="button" class="btn btn-accent btn-sm" onclick="fetchImpQuestionsFromServer(false)">☁️ Server रिफ्रेश</button>
           </div>
-          <div class="grid-2">${setCards.join("")}</div>
+          <div class="grid-2 imp-sets-grid">${setCards.join("")}</div>
         </div>
       `;
     }
@@ -3970,6 +4020,7 @@ function renderLeaderboardTab() {
           renderAll();
         }
       }
+      fetchImpQuestionsFromServer(true);
     }
     bootPortal();
   </script>
