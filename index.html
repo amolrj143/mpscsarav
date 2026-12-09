@@ -2535,9 +2535,32 @@
       return !!(appState.solvedExamSets && appState.solvedExamSets[setId]);
     }
 
+    function extractPaperSetFromRow(r, fallbackIdx = 0) {
+      if (r && Number(r.paper_set) >= 1 && Number(r.paper_set) <= 20) return Number(r.paper_set);
+      const idStr = String(r?.id || r?.uid || "");
+      const mId = idStr.match(/(?:^|[-_])S0?([1-9]|1[0-9]|20)(?:[-_]|$)/i);
+      if (mId) return Number(mId[1]);
+      const setNameStr = String(r?.paper_set_name || "");
+      const mName = setNameStr.match(/set[\s_-]*0?([1-9]|1[0-9]|20)/i);
+      if (mName) return Number(mName[1]);
+      return Math.floor(fallbackIdx / 100) + 1;
+    }
+
     function getImpPool() {
       const list = Array.isArray(appState.impQuestions) ? appState.impQuestions : [];
-      return deduplicateQuestionsList(list.filter(q => q && q.q_type === "imp" && q.question_mr));
+      const seen = new Set();
+      const out = [];
+      for (let i = 0; i < list.length; i++) {
+        const q = list[i];
+        if (!q || !q.question_mr) continue;
+        const pset = extractPaperSetFromRow(q, i);
+        const qNo = Number(q.question_no_in_set) || ((i % 100) + 1);
+        const uidKey = String(q.uid || q.id || `IMP_S${pset}_Q${qNo}`).trim().toLowerCase();
+        if (seen.has(uidKey)) continue;
+        seen.add(uidKey);
+        out.push({ ...q, q_type: "imp", paper_set: pset, question_no_in_set: qNo });
+      }
+      return out;
     }
 
     function getImpSetQuestions(setIdx, setSize = 100) {
@@ -2548,16 +2571,17 @@
       const slicePool = byPaperSet.length ? byPaperSet : pool.slice(setIdx * setSize, (setIdx + 1) * setSize);
       return slicePool.slice(0, setSize).map((q, i) => ({
         ...q,
-        question_no_in_set: i + 1,
+        paper_set: targetSetNum,
+        question_no_in_set: Number(q.question_no_in_set) || (i + 1),
         _uid: `${q.id}_impS${targetSetNum}_Q${i + 1}`
       }));
     }
 
     function getImpSetsCount(setSize = 100) {
-      const total = getImpPool().length;
-      if (!total) return 0;
-      const maxExplicitSet = Math.max(0, ...getImpPool().map(q => Number(q.paper_set) || 0));
-      const computed = Math.max(maxExplicitSet, Math.ceil(total / setSize));
+      const pool = getImpPool();
+      if (!pool.length) return 0;
+      const maxExplicitSet = Math.max(0, ...pool.map(q => Number(q.paper_set) || 0));
+      const computed = Math.max(maxExplicitSet, Math.ceil(pool.length / setSize));
       return Math.min(10, computed);
     }
 
@@ -2566,18 +2590,22 @@
       try {
         const batchSize = 500;
         for (let i = 0; i < impList.length; i += batchSize) {
-          const chunk = impList.slice(i, i + batchSize).map(q => ({
-            id: q.id,
-            q_type: "imp",
-            year: q.year || 2026,
-            subject: q.subject,
-            topic: q.topic,
-            exam_stage: q.exam_stage || "pre",
-            question_mr: q.question_mr,
-            options: q.options,
-            answer: q.answer,
-            explanation_mr: q.explanation_mr
-          }));
+          const chunk = impList.slice(i, i + batchSize).map((q, idx) => {
+            const pset = extractPaperSetFromRow(q, i + idx);
+            const qNo = Number(q.question_no_in_set) || (((i + idx) % 100) + 1);
+            return {
+              id: `IMP-S${pset}-Q${qNo}-${String(q.uid || q.id || (i + idx + 1)).slice(-24)}`,
+              q_type: "imp",
+              year: q.year || 2026,
+              subject: q.subject,
+              topic: q.topic,
+              exam_stage: q.exam_stage || "pre",
+              question_mr: q.question_mr,
+              options: q.options,
+              answer: q.answer,
+              explanation_mr: q.explanation_mr
+            };
+          });
           const res = await fetch(`${appState.supabaseUrl}/rest/v1/mpsc_questions?on_conflict=id`, {
             method: "POST",
             headers: {
@@ -2605,7 +2633,20 @@
         if (!res.ok) return false;
         const rows = await res.json();
         if (Array.isArray(rows) && rows.length > 0) {
-          appState.impQuestions = deduplicateQuestionsList(rows.map((r, i) => normalizeQuestion(r, i, "imp")));
+          const mapped = rows.map((r, i) => {
+            const norm = normalizeQuestion(r, i, "imp");
+            const pset = extractPaperSetFromRow(r, i);
+            const mQ = String(r.id || "").match(/[-_]Q(\d+)/i);
+            const qNo = mQ ? Number(mQ[1]) : ((i % 100) + 1);
+            return { ...norm, q_type: "imp", paper_set: pset, question_no_in_set: qNo };
+          });
+          const seen = new Set();
+          appState.impQuestions = mapped.filter(item => {
+            const key = `${item.paper_set}__${item.question_no_in_set}__${String(item.question_mr || "").trim()}`;
+            if (seen.has(key)) return false;
+            seen.add(key);
+            return true;
+          });
           saveState();
           renderAll();
           if (!silent) showToast(`Server वरून ${appState.impQuestions.length} IMP प्रश्न लोड झाले.`);
@@ -2742,20 +2783,33 @@
             showToast("JSON मध्ये प्रश्न सापडले नाहीत.");
             return;
           }
-          const normalized = deduplicateQuestionsList(
-            arr.map((raw, idx) => {
-              const q = normalizeQuestion(raw, idx, "imp");
-              const pset = raw.paper_set || (Math.floor(idx / 100) + 1);
-              return { ...q, id: `ADMIN-IMP-${idx + 1}`, q_type: "imp", paper_set: pset };
-            })
-          );
+          const seenKeys = new Set();
+          const normalized = [];
+          arr.forEach((raw, idx) => {
+            const q = normalizeQuestion(raw, idx, "imp");
+            const pset = extractPaperSetFromRow(raw, idx);
+            const qNo = Number(raw.question_no_in_set) || ((idx % 100) + 1);
+            const uidVal = String(raw.uid || `ADMIN-IMP-S${pset}-Q${qNo}-${idx + 1}`);
+            const dupKey = `${pset}__${qNo}__${String(q.question_mr || "").trim()}`;
+            if (!q.question_mr || seenKeys.has(dupKey)) return;
+            seenKeys.add(dupKey);
+            normalized.push({
+              ...q,
+              id: `IMP-S${pset}-Q${qNo}-${idx + 1}`,
+              uid: uidVal,
+              q_type: "imp",
+              paper_set: pset,
+              question_no_in_set: qNo
+            });
+          });
           appState.impQuestions = normalized;
           saveState();
           renderAll();
           const synced = await syncImpQuestionsToServer(normalized);
+          const setsCount = getImpSetsCount(100);
           showToast(synced
-            ? `यशस्वी! ${normalized.length} IMP प्रश्न वेगळे सेव्ह व Server वर Sync झाले.`
-            : `${normalized.length} IMP प्रश्न वेगळे सेव्ह झाले (Server sync साठी Supabase तपासा).`);
+            ? `यशस्वी! ${normalized.length} IMP प्रश्न (${setsCount} पेपर्स) सेव्ह व Server वर Sync झाले.`
+            : `${normalized.length} IMP प्रश्न (${setsCount} पेपर्स) सेव्ह झाले (Server sync साठी Supabase तपासा).`);
         } catch (err) {
           showToast("अवैध JSON फाइल: " + err.message);
         }
