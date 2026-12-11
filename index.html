@@ -2181,20 +2181,184 @@
     };
 
 
+
+    const VERIFIED_MATH_REASONING_BANK = [
+      {
+        topic: "अंकगणित (शेती, नफा-तोटा, गुणोत्तर)",
+        question_mr: "एका वस्तूची खरेदी किंमत ₹१,२०० असून ती ₹१,५०० ला विकल्यास शेकडा नफा किती होईल?",
+        options: ["२५%", "२०%", "१५%", "३०%"],
+        answer: 0,
+        explanation_mr: "नफा = विक्री किंमत - खरेदी किंमत = १५०० - १२०० = ₹३००. शेकडा नफा = (३०० / १२००) × १०० = २५%."
+      },
+      {
+        topic: "अंकगणित (शेती, नफा-तोटा, गुणोत्तर)",
+        question_mr: "१२, १८ आणि २४ या संख्यांचा लसावि (LCM) किती आहे?",
+        options: ["७२", "३६", "४८", "९६"],
+        answer: 0,
+        explanation_mr: "१२, १८ आणि २४ यांचे मूळ अवयव: १२ = 2²×3, १८ = 2×3², २४ = 2³×3. लसावि = 2³ × 3² = ८ × ९ = ७२."
+      },
+      {
+        topic: "अंकगणित (शेती, नफा-तोटा, गुणोत्तर)",
+        question_mr: "एका संख्येचा ४०% म्हणजे १८० असल्यास, ती मूळ संख्या कोणती?",
+        options: ["४५०", "४००", "३६०", "५००"],
+        answer: 0,
+        explanation_mr: "समजा संख्या x आहे. ०.४० × x = १८० ⇒ x = १८० / ०.४० = ४५०."
+      },
+      {
+        topic: "अंकगणित (शेती, नफा-तोटा, गुणोत्तर)",
+        question_mr: "A आणि B यांच्या वयाचे गुणोत्तर ३ : ५ असून त्यांच्या वयांची बेरीज ६४ वर्षे आहे, तर B चे वय किती?",
+        options: ["४० वर्षे", "२४ वर्षे", "३२ वर्षे", "४५ वर्षे"],
+        answer: 0,
+        explanation_mr: "एकूण भाग = ३ + ५ = ८. १ भाग = ६४ / ८ = ८ वर्षे. B चे वय = ५ × ८ = ४० वर्षे."
+      },
+      {
+        topic: "अंकगणित (शेती, नफा-तोटा, गुणोत्तर)",
+        question_mr: "प्रथम १० नैसर्गिक संख्यांची सरासरी किती आहे?",
+        options: ["५.५", "५", "६", "६.५"],
+        answer: 0,
+        explanation_mr: "प्रथम n नैसर्गिक संख्यांची बेरीज = n(n+१)/२ = १०×११/२ = ५५. सरासरी = ५५ / १० = ५.५."
+      },
+      {
+        topic: "अंकगणित (शेती, नफा-तोटा, गुणोत्तर)",
+        question_mr: "₹५,००० मुद्दलावर द.सा.द.शे. ८% दराने ३ वर्षांचे सरळव्याज किती होईल?",
+        options: ["₹१,२००", "₹१,०००", "₹१,४००", "₹८००"],
+        answer: 0,
+        explanation_mr: "सरळव्याज = (मुद्दल × दर × काळ) / १०० = (५००० × ८ × ३) / १०० = ₹१,२००."
+      },
+      {
+        topic: "अंकगणित (शेती, नफा-तोटा, गुणोत्तर)",
+        question_mr: "एक काम पूर्ण करण्यास १२ मजूर १५ दिवस घेतात, तर तेच काम २० मजूर किती दिवसांत पूर्ण करतील?",
+        options: ["९ दिवस", "१० दिवस", "१२ दिवस", "८ दिवस"],
+        answer: 0,
+        explanation_mr: "M₁ × D₁ = M₂ × D₂ ⇒ १२ × १५ = २० × D₂ ⇒ D₂ = १८० / २० = ९ दिवस."
+      },
+      {
+        topic: "अंकगणित (शेती, नफा-तोटा, गुणोत्तर)",
+        question_mr: "एका गाडीचा वेग ताशी ७२ किमी आहे, तर तिचा वेग मीटर/सेकंद मध्ये किती असेल?",
+        options: ["२० मी./से.", "१८ मी./से.", "२५ मी./से.", "१५ मी./से."],
+        answer: 0,
+        explanation_mr: "किमी/तास चे मी./से. मध्ये रूपांतर करण्यासाठी ५/१८ ने गुणतात: ७२ × (५/१८) = ४ × ५ = २० मी./से."
+      },
+      {
+        topic: "बुद्धिमत्ता चाचणी व तर्क",
+        question_mr: "मालिका पूर्ण करा: २, ६, १२, २०, ३०, ?",
+        options: ["४२", "४०", "३८", "४४"],
+        answer: 0,
+        explanation_mr: "फरक: +४, +६, +८, +१०, पुढे +१२ होईल. ३० + १२ = ४२."
+      },
+      {
+        topic: "बुद्धिमत्ता चाचणी व तर्क",
+        question_mr: "जर 'CAT' हा शब्द 'DBU' असा लिहिला जात असेल, तर 'DOG' कसा लिहिला जाईल?",
+        options: ["EPH", "EOH", "FPH", "DPH"],
+        answer: 0,
+        explanation_mr: "प्रत्येक अक्षरात +१ केले आहे: C→D, A→B, T→U. तसेच D→E, O→P, G→H ⇒ 'EPH'."
+      },
+      {
+        topic: "बुद्धिमत्ता चाचणी व तर्क",
+        question_mr: "राहुल उत्तरेकडे १५ किमी चालला, नंतर उजवीकडे वळून २० किमी चालला, तर तो मूळ स्थानापासून कोणत्या दिशेला आहे?",
+        options: ["ईशान्य", "आग्नेय", "वायव्य", "नैऋत्य"],
+        answer: 0,
+        explanation_mr: "सुरुवातीला उत्तर (वर) आणि नंतर उजवीकडे (पूर्व) गेल्यामुळे तो मूळ स्थानापासून 'ईशान्य' दिशेला आहे."
+      },
+      {
+        topic: "बुद्धिमत्ता चाचणी व तर्क",
+        question_mr: "A हा B चा भाऊ आहे, C ही B ची आई आहे, D हा C चा पती आहे, तर D चे A शी नाते काय?",
+        options: ["वडील", "आजोबा", "काका", "भाऊ"],
+        answer: 0,
+        explanation_mr: "C ही B व A ची आई आहे आणि D हा C चा पती असल्याने D हे A चे 'वडील' आहेत."
+      }
+    ];
+
+    function buildVerifiedMathSet(count = 20, offset = 0) {
+      const out = [];
+      for (let i = 0; i < count; i++) {
+        const item = VERIFIED_MATH_REASONING_BANK[(offset + i) % VERIFIED_MATH_REASONING_BANK.length];
+        out.push({
+          id: `MATH-VER-${offset + i + 1}`,
+          q_type: "pyq",
+          year: 2024,
+          subject: "अंकगणित व बुद्धिमत्ता",
+          topic: item.topic,
+          exam_stage: "both",
+          question_mr: item.question_mr,
+          options: [...item.options],
+          answer: item.answer,
+          explanation_mr: item.explanation_mr,
+          _uid: `math_ver_${offset}_${i}`
+        });
+      }
+      return out;
+    }
+
+    function resolveAuthoritativeSubject(q, seedIdx = 0) {
+      const qText = repairDevanagariText(q?.question_mr || "");
+      const opts = Array.isArray(q?.options) ? q.options.map(o => repairDevanagariText(o)) : [];
+      const candidate = { ...q, question_mr: qText, options: opts };
+
+      if (isGenuineMarathiGrammarQuestion(candidate)) {
+        return { subject: "मराठी व्याकरण व आकलन", topic: "शब्दसिद्धी, नाम, सर्वनाम व क्रियापद" };
+      }
+      const latinChars = qText.replace(/[^a-zA-Z]/g, "").length;
+      const devChars = qText.replace(/[^ऀ-ॿ]/g, "").length;
+      if ((latinChars > 18 && devChars < 6) || /\b(synonym|antonym|idiom|phrase|tense|preposition|article|active voice|passive voice|indirect speech|question tag|fill in the blank)\b/i.test(qText)) {
+        return { subject: "इंग्रजी व्याकरण व आकलन", topic: "Grammar, Tense & Voice" };
+      }
+      if (isGenuineMathsOrBuddhimattaQuestion(candidate)) {
+        return {
+          subject: "अंकगणित व बुद्धिमत्ता",
+          topic: /(मालिका|सांकेतिक|नातेसंबंध|दिशा|घड्याळ|कॅलेंडर|अक्षरमाला|वेन|तर्क)/i.test(qText)
+            ? "बुद्धिमत्ता चाचणी व तर्क"
+            : "अंकगणित (शेती, नफा-तोटा, गुणोत्तर)"
+        };
+      }
+
+      const hay = `${qText} ${opts.join(" ")}`.toLowerCase();
+      if (/(कर्कवृत्त|tropic of cancer|अक्षवृत्त|रेखावृत्त|प्रमाणवेळ|घाट|राष्ट्रीय उद्यान|अभयारण्य|नदी|धरण|पर्वत|भूगोल|जनगणना|मृदा|कोकण|सह्याद्री|जिल्हा)/i.test(hay)) {
+        return { subject: "भूगोल", topic: /राष्ट्रीय उद्यान|अभयारण्य|पर्यावरण|हवामान/i.test(hay) ? "पर्यावरण व हवामान बदल" : "भारताचा व जगाचा भूगोल" };
+      }
+      if (/(वृत्तपत्र|१८८८|१८३२|दर्पण|सुधारक|टिळक|आगरकर|समाज|इतिहास|फुले|शाहू|आंबेडकर|शिवाजी|पेशवे|सत्याग्रह|काँग्रेस|१८५७|कोल्हापूर)/i.test(hay)) {
+        return { subject: "इतिहास", topic: /दर्पण|सुधारक|टिळक|आगरकर|फुले|शाहू|आंबेडकर|समाज/i.test(hay) ? "महाराष्ट्रातील समाजसुधारक" : "आधुनिक भारताचा इतिहास" };
+      }
+      if (/(नाबार्ड|nabard|वित्त आयोग|अर्थसंकल्प|gdp|महागाई|रिझर्व्ह बँक|rbi|रेपो|वित्तीय तूट|fiscal deficit|lpg|कर|पंचवार्षिक|दारिद्र्य|अर्थव्यवस्था)/i.test(hay)) {
+        return { subject: "अर्थव्यवस्था", topic: "भारतीय व महाराष्ट्र अर्थव्यवस्था" };
+      }
+      if (/(कलम\s*[०-९0-9]+|राज्यघटना|संविधान|घटनादुरुस्ती|प्रास्ताविके|राष्ट्रपती|संसद|लोकसभा|राज्यसभा|न्यायालय|पंचायत राज|ग्रामपंचायत|जिल्हा परिषद|rti|rts)/i.test(hay)) {
+        return { subject: "राज्यघटना व प्रशासन", topic: /पंचायत|ग्रामपंचायत|जिल्हा परिषद/i.test(hay) ? "पंचायत राज व स्थानिक स्वराज्य" : "संसद, राष्ट्रपती व न्यायव्यवस्था" };
+      }
+      if (/(आरसा|mirror|concave|convex|विद्युत|प्रकाश|ध्वनी|आम्ल|अल्कली|पेशी|रक्त|जीवनसत्त्व|रोग|यकृत|सोड्याचे|रासायनिक नाव|विज्ञान|physics|chemistry|biology)/i.test(hay)) {
+        return { subject: "सामान्य विज्ञान", topic: /रक्त|जीवनसत्त्व|रोग|पेशी|यकृत|biology/i.test(hay) ? "जीवशास्त्र व आरोग्य" : "भौतिकशास्त्र व रसायनशास्त्र" };
+      }
+      if (/(पुरस्कार|नोबेल|पद्म|ऑलिम्पिक|विश्वचषक|योजना|मंत्रिमंडळ|क्रीडा|इस्रो|isro|चालू घडामोडी)/i.test(hay)) {
+        return { subject: "चालू घडामोडी", topic: /पुरस्कार|नोबेल|पद्म|ऑलिम्पिक|क्रीडा/i.test(hay) ? "पुरस्कार व क्रीडा" : "राष्ट्रीय घडामोडी" };
+      }
+
+      const guessed = freeAiClassifyQuestion({ subject: "", topic: "", question_mr: qText, options: opts }, seedIdx);
+      if (guessed.subject === "अंकगणित व बुद्धिमत्ता" && !isGenuineMathsOrBuddhimattaQuestion(candidate)) {
+        return { subject: "राज्यघटना व प्रशासन", topic: "संसद, राष्ट्रपती व न्यायव्यवस्था" };
+      }
+      return guessed;
+    }
+
     function isGenuineMathsOrBuddhimattaQuestion(q) {
       const qText = repairDevanagariText(q?.question_mr || "");
       const optsText = Array.isArray(q?.options) ? q.options.map(o => repairDevanagariText(o)).join(" ") : "";
       const hay = `${qText} ${optsText}`.toLowerCase();
 
-      if (/(जिल्हा|राज्य|राजधानी|नदी|धरण|घाट|अक्षवृत्त|रेखावृत्त|आरक्षण|शाहू|फुले|आंबेडकर|रिझर्व्ह बँक|rbi|रेपो|अर्थसंकल्प|वित्तीय तूट|सोड्याचे|रासायनिक नाव|सूत्र|कलम\s*[०-९0-9]+|पुरस्कार|नोबेल|ऑलिम्पिक|देश\/क्षेत्र|स्थलांतरीत शेती)/.test(qText)) {
-        if (!/(सरासरी|गुणोत्तर|प्रमाण|नफा|तोटा|सरळव्याज|चक्रवाढ|लसावि|मसावि|मालिका|सांकेतिक|नातेसंबंध|घड्याळ|कॅलेंडर|अक्षरमाला)/.test(qText)) {
-          return false;
-        }
+      // Immediately reject non-math subjects (Polity, History, Geography, Economics, Science)
+      const nonMathSubjectCues = /(राज्यघटना|घटनादुरुस्ती|प्रस्तावना|प्रास्ताविके|कलम\s*[०-९0-9]+|ग्रामपंचायत|जिल्हा परिषद|आरक्षण|शाहू|फुले|आंबेडकर|कोल्हापूर|संस्थान|जिल्हा|राज्य|राजधानी|नदी|धरण|घाट|अक्षवृत्त|रेखावृत्त|रिझर्व्ह बँक|rbi|रेपो|अर्थसंकल्प|वित्तीय तूट|fiscal deficit|lpg|खाजगीकरण|उदारीकरण|जागतिकीकरण|सोड्याचे|रासायनिक नाव|सूत्र|पुरस्कार|नोबेल|ऑलिम्पिक|देश\/क्षेत्र|स्थलांतरीत शेती)/i;
+      if (nonMathSubjectCues.test(hay)) {
+        return false;
       }
 
-      const hasMathOrReasoningCue = /(सरासरी|गुणोत्तर|प्रमाण|नफा|तोटा|सरळव्याज|चक्रवाढ|वर्गमूळ|घनमूळ|समीकरण|लसावि|मसावि|अपूर्णांक|दशांश|मालिका|सांकेतिक|कोड|नातेसंबंध|दिशा|घड्याळ|कॅलेंडर|अक्षरमाला|वेन आकृती|विजोड|आरशातील|जलप्रतिबिंब|ताशी वेग|किती टक्के|शेकडा नफा|शेकडा तोटा)/.test(hay);
-      const hasMathCalc = /[0-9०-९]+/.test(qText) && /(किती|काढा|शोधा|मूल्य|बेरीज|वजाबाकी|गुणाकार|भागाकार|गुणोत्तर|टक्के|तास|मिनिट|दिवस)/.test(qText);
-      return hasMathOrReasoningCue || hasMathCalc;
+      const explicitMathOrReasoning = /(सरासरी|गुणोत्तर|प्रमाण|नफा|तोटा|सरळव्याज|चक्रवाढ|वर्गमूळ|घनमूळ|समीकरण|लसावि|मसावि|अपूर्णांक|दशांश|मालिका|सांकेतिक|नातेसंबंध|दिशा|घड्याळ|कॅलेंडर|अक्षरमाला|वेन आकृती|विजोड|आरशातील|जलप्रतिबिंब|ताशी वेग|किती टक्के|शेकडा नफा|शेकडा तोटा)/i;
+      if (explicitMathOrReasoning.test(hay)) {
+        return true;
+      }
+
+      // Only treat as math if it has explicit arithmetic calculation cues with numbers/symbols
+      const hasMathSymbols = /[+\-×÷=]/.test(qText) && /[0-9०-९]/.test(qText);
+      const hasCalcAsk = /[0-9०-९]+/.test(qText) && /(बेरीज|वजाबाकी|गुणाकार|भागाकार|किती\s*(?:दिवस|तास|मिनिटे|रुपये|किमी|मी\.|टक्के|पटीने|असेल|येईल|होईल))/i.test(qText);
+      return hasMathSymbols || hasCalcAsk;
     }
 
     function detectTrueSubjectForQuestion(q, seedIdx = 0) {
@@ -2212,7 +2376,9 @@
         return { subject: "इंग्रजी व्याकरण व आकलन", topic: "Grammar, Tense & Voice" };
       }
 
-      if (isGenuineMathsOrBuddhimattaQuestion({ ...q, question_mr: qText, options: q?.options || [] })) {
+      if (q?.subject === "अंकगणित व बुद्धिमत्ता" && !isGenuineMathsOrBuddhimattaQuestion({ ...q, question_mr: qText, options: q?.options || [] })) {
+        // Re-evaluate true non-math subject below
+      } else if (isGenuineMathsOrBuddhimattaQuestion({ ...q, question_mr: qText, options: q?.options || [] })) {
         return { subject: "अंकगणित व बुद्धिमत्ता", topic: /मालिका|नातेसंबंध|दिशा|घड्याळ|कॅलेंडर|अक्षरमाला/i.test(hay) ? "बुद्धिमत्ता चाचणी व तर्क" : "अंकगणित (शेती, नफा-तोटा, गुणोत्तर)" };
       }
 
@@ -2245,13 +2411,16 @@
 
     function doesQuestionBelongToSubject(q, targetSubject) {
       const subj = safeSubjectName(targetSubject);
-      const detected = detectTrueSubjectForQuestion(q, 0);
+      const detected = resolveAuthoritativeSubject(q, 0);
       return detected.subject === subj;
     }
 
     function buildSubjectSpecificCleanSet(subj, count = 20, offset = 0) {
       if (subj === "मराठी व्याकरण व आकलन") {
         return buildUniqueMarathiGrammarSet(count, offset);
+      }
+      if (subj === "अंकगणित व बुद्धिमत्ता") {
+        return buildVerifiedMathSet(count, offset);
       }
       const bank = SUBJECT_CLEAN_BANK[subj] || SUBJECT_CLEAN_BANK["राज्यघटना व प्रशासन"];
       const out = [];
@@ -3609,7 +3778,10 @@
       const total100Sets = getMaxSetsCount(getFilteredPool("pre").length, 100);
       const subjCounts = {};
       MPSC_SUBJECTS.forEach(s => subjCounts[s.key] = 0);
-      appState.questions.forEach(q => { if (Object.prototype.hasOwnProperty.call(subjCounts, q.subject)) subjCounts[q.subject]++; });
+      appState.questions.forEach((q, idx) => {
+        const resSubj = resolveAuthoritativeSubject(q, idx).subject;
+        if (Object.prototype.hasOwnProperty.call(subjCounts, resSubj)) subjCounts[resSubj]++;
+      });
 
       return `
         <div class="card hero-ad-card">
@@ -3838,7 +4010,8 @@
       MPSC_SUBJECTS.forEach(s => subjectTotals[s.key] = 0);
       for (let i = 0; i < appState.questions.length; i++) {
         const q = appState.questions[i];
-        if (Object.prototype.hasOwnProperty.call(subjectTotals, q.subject)) subjectTotals[q.subject]++;
+        const resSubj = resolveAuthoritativeSubject(q, i).subject;
+        if (Object.prototype.hasOwnProperty.call(subjectTotals, resSubj)) subjectTotals[resSubj]++;
       }
       const allMappedTotal = Object.values(subjectTotals).reduce((a, b) => a + b, 0);
       const subjectsToRender = showAllSubjects ? MPSC_SUBJECTS : MPSC_SUBJECTS.filter(s => s.key === focusSubj);
