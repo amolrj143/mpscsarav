@@ -2982,8 +2982,15 @@
         return;
       }
       const rawPool = config.customQuestions || getFilteredPool(config.stageFilter || "ALL");
-      // Preserve exact non-repeating set questions without truncating to 20%
-      const pool = deduplicateQuestionsList(rawPool).map((item, i) => sanitizeExamQuestionForDisplay(item, i));
+      let pool = deduplicateQuestionsList(rawPool).map((item, i) => sanitizeExamQuestionForDisplay(item, i));
+      if (config.modeKey === "subj_set" || config.modeKey === "demo_subject") {
+        const expectedSubj = safeSubjectName((config.title || "").split(" — ")[0]);
+        pool = pool.filter(item => item.subject === expectedSubj);
+        if (pool.length < 20) {
+          const filler = buildSubjectSpecificCleanSet(expectedSubj, 20 - pool.length, pool.length);
+          pool = [...pool, ...filler].slice(0, 20);
+        }
+      }
       if (!pool.length) { showToast("निवडलेल्या निकषांनुसार प्रश्न उपलब्ध नाहीत."); return; }
       activeExam = {
         title: config.title, modeKey: config.modeKey, setStorageId: config.setStorageId || "", questions: pool,
@@ -3206,7 +3213,18 @@
           return `<div class="stat-box" style="margin-bottom:12px;border-left:4px solid ${isRight ? "var(--emerald)" : "var(--rose)"};"><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;"><span class="badge badge-blue">${q.subject}</span><span class="badge badge-teal">${q.topic}</span><span class="badge ${isRight ? "badge-green" : "badge-rose"}">${isRight ? "बरोबर" : (chosen !== undefined ? "चुकले" : "सोडवलेले नाही")}</span></div><div style="font-weight:700;margin-bottom:6px;">प्र. ${idx + 1}: ${repairDevanagariText(q.question_mr)}</div><div style="font-size:12.5px;margin-bottom:6px;">तुमचे उत्तर: <strong>${chosen !== undefined ? `(${String.fromCharCode(65 + chosen)}) ${repairDevanagariText(q.options[chosen])}` : "सोडवले नाही"}</strong> • योग्य उत्तर: <strong style="color:var(--emerald);">(${String.fromCharCode(65 + q.answer)}) ${repairDevanagariText(q.options[q.answer])}</strong></div><div class="exp-box">${steps.map(st => `<div class="exp-step">${st}</div>`).join("")}</div></div>`;
         }).join("")}</div>`;
       }
-      const q = sanitizeExamQuestionForDisplay(activeExam.questions[activeExam.currentIndex], activeExam.currentIndex), chosen = activeExam.answers[q._uid], isBookmarked = appState.bookmarks.includes(q.id);
+      let q = sanitizeExamQuestionForDisplay(activeExam.questions[activeExam.currentIndex], activeExam.currentIndex);
+      if (activeExam.modeKey === "subj_set" || activeExam.modeKey === "demo_subject") {
+        const expectedSubj = safeSubjectName((activeExam.title || "").split(" — ")[0]);
+        if (q.subject !== expectedSubj) {
+          const replacement = buildSubjectSpecificCleanSet(expectedSubj, 1, activeExam.currentIndex)[0];
+          if (replacement) {
+            q = { ...replacement, _uid: q._uid };
+            activeExam.questions[activeExam.currentIndex] = q;
+          }
+        }
+      }
+      const chosen = activeExam.answers[q._uid], isBookmarked = appState.bookmarks.includes(q.id);
       const mins = String(Math.floor(activeExam.secondsLeft / 60)).padStart(2, "0"), secs = String(activeExam.secondsLeft % 60).padStart(2, "0");
       return `<div class="exam-header"><div><div style="font-weight:800;font-size:15.5px;">${activeExam.title}</div><div style="font-size:12px;color:#cbd5e1;">प्रश्न ${activeExam.currentIndex + 1} / ${activeExam.questions.length} • गुण: +${activeExam.marksPerQ} / -${activeExam.negPerQ}</div></div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><span class="timer-box" id="examTimerDisplay">⏱ ${mins}:${secs}</span><button class="btn btn-rose btn-sm" onclick="submitExam()">सबमिट करा</button><button class="btn btn-sm" onclick="exitExam()">बाहेर</button></div></div><div class="exam-split"><div class="card exam-question-card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;"><div><span class="badge badge-blue">${q.subject}</span> <span class="badge badge-teal">${q.topic}</span> <span class="badge badge-amber">${q.q_type.toUpperCase()} ${q.year}</span></div><button class="btn btn-sm" onclick="toggleBookmark('${q.id}')">${isBookmarked ? "★ बुकमार्क" : "☆ बुकमार्क"}</button></div><div style="font-size:16px;font-weight:700;margin-bottom:14px;">${repairDevanagariText(q.question_mr)}</div>${q.options.map((opt, idx) => `<div class="option-item ${chosen === idx ? "selected" : ""}" onclick="selectExamOption(${idx})"><strong>(${String.fromCharCode(65 + idx)})</strong><span>${repairDevanagariText(opt)}</span></div>`).join("")}<div class="sticky-exam-footer"><button type="button" class="btn" onclick="jumpExamQuestion(${activeExam.currentIndex - 1})" ${activeExam.currentIndex === 0 ? "disabled" : ""}>← मागील</button><span class="badge badge-blue">प्र. ${activeExam.currentIndex + 1} / ${activeExam.questions.length}</span><button type="button" class="btn btn-primary" onclick="jumpExamQuestion(${activeExam.currentIndex + 1})" ${activeExam.currentIndex === activeExam.questions.length - 1 ? "disabled" : ""}>पुढील →</button></div></div><div class="card"><div style="font-weight:800;font-size:14px;margin-bottom:10px;">प्रश्न पॅलेट</div><div class="palette-grid">${activeExam.questions.map((item, idx) => `<button class="pal-btn ${activeExam.answers[item._uid] !== undefined ? "answered" : ""} ${idx === activeExam.currentIndex ? "current" : ""}" onclick="jumpExamQuestion(${idx})">${idx + 1}</button>`).join("")}</div></div></div>`;
     }
