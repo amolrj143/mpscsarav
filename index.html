@@ -1976,6 +1976,25 @@
       };
     }
 
+
+    function isGenuineMarathiGrammarQuestion(q) {
+      const qText = repairDevanagariText(q?.question_mr || "");
+      const optsText = Array.isArray(q?.options) ? q.options.map(o => repairDevanagariText(o)).join(" ") : "";
+      const hay = `${qText} ${optsText}`.toLowerCase();
+
+      // Explicit non-grammar GS / current affairs / science / polity / history / geo / economy signals
+      const nonGrammarSignals = /(कर्कवृत्त|tropic of cancer|नाबार्ड|nabard|वित्त आयोग|कलम\s*[०-९0-9]+|राज्यघटना|प्रार्थना समाज|केसरी|आरसा|mirror|concave|convex|अर्थसंकल्प|gdp|महागाई|पुरस्कार|नोबेल|पद्म|ऑलिम्पिक|नदी|धरण|पर्वत|अभयारण्य|जनगणना)/i;
+      const grammarSignals = /(व्याकरण|संधी|समास|प्रयोग|विभक्ती|वाक्प्रचार|म्हणी|अलंकार|वृत्त|रस|शुद्धलेखन|समानार्थी|विरुद्धार्थी|नाम|सर्वनाम|क्रियापद|विशेषण|अव्यय|काळ|वर्णमाला|जोडशब्द|शब्दसिद्धी|मराठी भाषे|वाक्याचा प्रकार|उद्देश|विधेय)/i;
+
+      if (grammarSignals.test(hay) && !nonGrammarSignals.test(qText)) {
+        return true;
+      }
+      if (nonGrammarSignals.test(hay)) {
+        return false;
+      }
+      return grammarSignals.test(hay);
+    }
+
     function sanitizeExamQuestionForDisplay(rawQ, seedIdx = 0) {
       if (!rawQ) return rawQ;
       let q = { ...rawQ };
@@ -1983,18 +2002,21 @@
       q.options = Array.isArray(q.options) ? q.options.map(o => repairDevanagariText(o)) : [];
       q.explanation_mr = repairDevanagariText(q.explanation_mr || "");
 
-      // Detect Current Affairs / Awards / Nobel / Padma / Science / Polity / History / Geo / Econ vs actual Marathi Grammar
       const qLower = `${q.question_mr} ${(q.options || []).join(" ")}`.toLowerCase();
       const hasCurrentAffairsOrAwards = /(पुरस्कार|नोबेल|पद्मभूषण|पद्मविभूषण|पद्मश्री|भारतरत्न|ऑलिम्पिक|विश्वचषक|योजना|मंत्रिमंडळ|संसद|क्रीडा|इस्रो|isro)/.test(qLower);
-      const isActuallyMarathiGrammar = /(समास|संधी|प्रयोग|विभक्ती|वाक्प्रचार|म्हणी|अलंकार|वृत्त|रस|शुद्धलेखन|समानार्थी|विरुद्धार्थी|नाम|सर्वनाम|क्रियापद)/.test(qLower);
+      const isActuallyMarathiGrammar = isGenuineMarathiGrammarQuestion(q);
       const classified = freeAiClassifyQuestion({ subject: "", topic: "", question_mr: q.question_mr, options: q.options }, seedIdx);
 
       if (hasCurrentAffairsOrAwards && !isActuallyMarathiGrammar) {
         q.subject = "चालू घडामोडी";
         q.topic = /पुरस्कार|नोबेल|पद्म|भारतरत्न|ऑलिम्पिक|क्रीडा/i.test(qLower) ? "पुरस्कार व क्रीडा" : "राष्ट्रीय घडामोडी";
-      } else if (q.subject === "मराठी व्याकरण व आकलन" && !isActuallyMarathiGrammar && classified.subject !== "मराठी व्याकरण व आकलन") {
-        q.subject = classified.subject;
-        q.topic = classified.topic;
+      } else if (q.subject === "मराठी व्याकरण व आकलन" && !isActuallyMarathiGrammar) {
+        if (classified.subject && classified.subject !== "मराठी व्याकरण व आकलन") {
+          q.subject = classified.subject;
+          q.topic = classified.topic;
+        } else {
+          q = buildSmartCompletedMcqFromContext({ ...q, subject: "मराठी व्याकरण व आकलन" }, seedIdx);
+        }
       }
 
       if (isIncompleteOrGlitchedQuestion(q)) {
@@ -2439,8 +2461,7 @@
         const subjPool = appState.questions.filter(q => {
           if (q.subject !== subj) return false;
           if (subj === "मराठी व्याकरण व आकलन") {
-            const hay = `${q.question_mr || ""} ${(q.options || []).join(" ")}`.toLowerCase();
-            if (/(पुरस्कार|नोबेल|पद्मभूषण|पद्मविभूषण|पद्मश्री|भारतरत्न|ऑलिम्पिक|विश्वचषक|योजना|मंत्रिमंडळ)/.test(hay)) return false;
+            if (!isGenuineMarathiGrammarQuestion(q)) return false;
           }
           return true;
         });
@@ -2521,8 +2542,7 @@
         const subjPool = appState.questions.filter(q => {
           if (q.subject !== subj) return false;
           if (subj === "मराठी व्याकरण व आकलन") {
-            const hay = `${q.question_mr || ""} ${(q.options || []).join(" ")}`.toLowerCase();
-            if (/(पुरस्कार|नोबेल|पद्मभूषण|पद्मविभूषण|पद्मश्री|भारतरत्न|ऑलिम्पिक|विश्वचषक|योजना|मंत्रिमंडळ)/.test(hay)) return false;
+            if (!isGenuineMarathiGrammarQuestion(q)) return false;
           }
           return true;
         });
