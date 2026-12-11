@@ -1768,15 +1768,124 @@
       return false;
     }
 
-    function buildSmartCompletedMcqFromContext(q) {
+    const VARIED_MARATHI_GRAMMAR_BANK = [
+      {
+        topic: "शब्दसिद्धी, नाम, सर्वनाम व क्रियापद",
+        question_mr: "'गंगा' ही कोणती संज्ञा (नाम) आहे?",
+        options: ["विशेष नाम", "सामान्य नाम", "भाववाचक नाम", "धातुसाधित नाम"],
+        answer: 0,
+        explanation_mr: "'गंगा' या शब्दाने एका विशिष्ट नदीचा बोध होतो, म्हणून ते 'विशेष नाम' आहे."
+      },
+      {
+        topic: "शब्दसिद्धी, नाम, सर्वनाम व क्रियापद",
+        question_mr: "'नम्रता' हा शब्द कोणत्या नामाचा प्रकार दर्शवतो?",
+        options: ["भाववाचक नाम", "विशेष नाम", "सामान्य नाम", "सर्वनाम"],
+        answer: 0,
+        explanation_mr: "'नम्रता' या शब्दातून गुण किंवा भाव व्यक्त होतो, म्हणून ते 'भाववाचक नाम' आहे."
+      },
+      {
+        topic: "शब्दसिद्धी, नाम, सर्वनाम व क्रियापद",
+        question_mr: "'तो आपण होऊन आला' या वाक्यातील 'आपण' हे कोणते सर्वनाम आहे?",
+        options: ["आत्मवाचक सर्वनाम", "पुरुषवाचक सर्वनाम", "दर्शक सर्वनाम", "संबंधी सर्वनाम"],
+        answer: 0,
+        explanation_mr: "कर्ता स्वतःच क्रिया करतो हे दर्शवण्यासाठी 'आपण' किंवा 'स्वतः' वापरल्यास ते 'आत्मवाचक सर्वनाम' असते."
+      },
+      {
+        topic: "शब्दसिद्धी, नाम, सर्वनाम व क्रियापद",
+        question_mr: "खालीलपैकी सकर्मक क्रियापदाचे वाक्य कोणते आहे?",
+        options: ["राजूने आंबा खाल्ला.", "मुलगा हसतो.", "पक्षी उडतो.", "पाऊस पडतो."],
+        answer: 0,
+        explanation_mr: "'राजूने आंबा खाल्ला' या वाक्यात 'काय खाल्ला?' या प्रश्नाचे उत्तर 'आंबा' (कर्म) मिळते, म्हणून हे सकर्मक क्रियापदाचे वाक्य आहे."
+      },
+      {
+        topic: "शब्दसिद्धी, नाम, सर्वनाम व क्रियापद",
+        question_mr: "'विद्यार्थी' या शब्दाचा संधीविच्छेद कोणता?",
+        options: ["विद्या + अर्थी", "विद्य + अर्थी", "विद्या + आर्थी", "विद् + अर्थी"],
+        answer: 0,
+        explanation_mr: "'विद्या + अर्थी' (आ + अ = आ) ही दीर्घ स्वरसंधी होऊन 'विद्यार्थी' हा शब्द तयार होतो."
+      },
+      {
+        topic: "शब्दसिद्धी, नाम, सर्वनाम व क्रियापद",
+        question_mr: "'यथोचित' या शब्दाचा योग्य समास कोणता?",
+        options: ["अव्ययीभाव समास", "तत्पुरुष समास", "द्वंद्व समास", "बहुव्रीही समास"],
+        answer: 0,
+        explanation_mr: "'यथोचित' (उचित प्रमाणे) या शब्दातील पहिले पद 'यथा' हे अव्यय प्रधान असल्याने हा अव्ययीभाव समास आहे."
+      },
+      {
+        topic: "शब्दसिद्धी, नाम, सर्वनाम व क्रियापद",
+        question_mr: "'राम आंबा खातो' या वाक्याचा कर्मणी प्रयोग कोणता होईल?",
+        options: ["रामाने आंबा खाल्ला.", "राम आंबा खाईल.", "रामाकडून आंबा खाल्ला जातो.", "रामाने आंब्याला खाल्ले."],
+        answer: 0,
+        explanation_mr: "कर्मणी प्रयोगात कर्म (आंबा) प्रथमेत आणि कर्ता (राम) तृतीयेत ('रामाने') असतो; क्रियापदाचे रूप कर्माच्या लिंग-वचनानुसार बदलते."
+      },
+      {
+        topic: "वाक्प्रचार, म्हणी व शब्दसंग्रह",
+        question_mr: "'अंग मोडून काम करणे' या वाक्प्रचाराचा अर्थ कोणता?",
+        options: ["खूप कष्ट करणे", "आळस करणे", "कामावरून पळ काढणे", "खोटे बोलणे"],
+        answer: 0,
+        explanation_mr: "'अंग मोडून काम करणे' म्हणजे अत्यंत परिश्रम किंवा खूप कष्ट करणे."
+      },
+      {
+        topic: "वाक्प्रचार, म्हणी व शब्दसंग्रह",
+        question_mr: "'अति तिथे माती' या म्हणीचा योग्य अर्थ कोणता?",
+        options: ["कोणत्याही गोष्टीचा अतिरेक वाईट असतो", "माती सर्वत्र सापडते", "अतिशय मेहनत करावी", "वेळेचा अपव्यय करावा"],
+        answer: 0,
+        explanation_mr: "कोणत्याही गोष्टीचा अतिरेक झाल्यास त्याचे परिणाम वाईट होतात, हा 'अति तिथे माती' या म्हणीचा अर्थ आहे."
+      },
+      {
+        topic: "वाक्प्रचार, म्हणी व शब्दसंग्रह",
+        question_mr: "'आनंद' या शब्दाचा अचूक समानार्थी शब्द कोणता?",
+        options: ["हर्ष / मोद", "खेद / दुःख", "कोप / राग", "भीती / त्रास"],
+        answer: 0,
+        explanation_mr: "'आनंद' शब्दासाठी हर्ष, मोद, संतोष, उल्हास हे समानार्थी शब्द वापरले जातात."
+      },
+      {
+        topic: "वाक्प्रचार, म्हणी व शब्दसंग्रह",
+        question_mr: "'उदय' या शब्दाचा विरुद्धार्थी शब्द कोणता?",
+        options: ["अस्त", "प्रभात", "उगवणे", "प्रकाश"],
+        answer: 0,
+        explanation_mr: "'उदय' या शब्दाचा विरुद्धार्थी शब्द 'अस्त' आहे."
+      },
+      {
+        topic: "वाक्प्रचार, म्हणी व शब्दसंग्रह",
+        question_mr: "खालीलपैकी शुद्धलेखनदृष्ट्या अचूक शब्द कोणता?",
+        options: ["आशीर्वाद", "आशिर्वाद", "आशीर्वाद", "आशीर्वादः"],
+        answer: 0,
+        explanation_mr: "मराठी शुद्धलेखन नियमांनुसार 'आशीर्वाद' (दीर्घ 'शी' आणि 'र्वा' वर रफार) हा शब्द बरोबर आहे."
+      }
+    ];
+
+    function buildSmartCompletedMcqFromContext(q, seedIdx = 0) {
       const rawQ = repairDevanagariText(q?.question_mr || "");
-      const classified = freeAiClassifyQuestion({ subject: "", topic: "", question_mr: rawQ, options: q?.options || [] }, 0);
-      const subj = classified.subject || (VALID_SUBJECT_SET.has(q?.subject) ? q.subject : "राज्यघटना व प्रशासन");
-      const topic = classified.topic || SUBJECT_DEFAULT_TOPIC[subj] || "सामान्य अभ्यास";
+      const classified = freeAiClassifyQuestion({ subject: "", topic: "", question_mr: rawQ, options: q?.options || [] }, seedIdx);
+      let subj = classified.subject || (VALID_SUBJECT_SET.has(q?.subject) ? q.subject : "राज्यघटना व प्रशासन");
+      let topic = classified.topic || SUBJECT_DEFAULT_TOPIC[subj] || "सामान्य अभ्यास";
       const yr = parseInt(q?.year, 10) || 2026;
       const qType = q?.q_type || "new";
 
-      // Topic-specific high-value MPSC completion templates when source item has broken/incomplete options
+      // Route awards / Nobel / Padma / current affairs to चालू घडामोडी
+      if (/पुरस्कार|नोबेल|पद्मभूषण|पद्मविभूषण|पद्मश्री|भारतरत्न|ऑलिम्पिक|विश्वचषक|चालू घडामोडी/i.test(rawQ)) {
+        subj = "चालू घडामोडी";
+        topic = "पुरस्कार व क्रीडा";
+      }
+
+      if (subj === "मराठी व्याकरण व आकलन") {
+        const idx = Math.abs(Number(seedIdx) || 0) % VARIED_MARATHI_GRAMMAR_BANK.length;
+        const mItem = VARIED_MARATHI_GRAMMAR_BANK[idx];
+        return {
+          ...q,
+          id: q?.id || `MR-SMART-${idx + 1}`,
+          q_type: qType,
+          year: yr,
+          subject: "मराठी व्याकरण व आकलन",
+          topic: mItem.topic,
+          question_mr: mItem.question_mr,
+          options: [...mItem.options],
+          answer: mItem.answer,
+          explanation_mr: mItem.explanation_mr
+        };
+      }
+
       if (/जल\s*जीवन\s*मिशन|पाण्याचा\s*अपव्यय|मोहीम/i.test(rawQ)) {
         return {
           ...q,
@@ -1844,29 +1953,18 @@
         };
       }
 
-      if (subj === "चालू घडामोडी") {
-        return {
-          ...q,
-          subject: "चालू घडामोडी",
-          topic: topic,
-          question_mr: "चालू घडामोडींच्या दृष्टिकोनातून केंद्र व महाराष्ट्र शासनाच्या कल्याणकारी योजनांचा अभ्यास करताना कोणत्या बाबींवर लक्ष केंद्रित करणे आवश्यक असते?",
-          options: [
-            "योजनेचे उद्दिष्ट, पात्रता निकष, अंमलबजावणी विभाग व अर्थसंकल्पीय/निधी तरतूद",
-            "फक्त जाहिरातीतील घोषवाक्ये आणि रंगीत बॅनर",
-            "योजनेची अंमलबजावणी करणाऱ्या विभागाचे नाव वगळणे",
-            "केवळ जुन्या रद्द झालेल्या योजनांचे क्रमांक पाठ करणे"
-          ],
-          answer: 0,
-          explanation_mr: "MPSC परीक्षेत योजनांवर प्रश्न विचारताना तिचे मुख्य उद्दिष्ट, लाभार्थी निकष, नोडल विभाग आणि संबंधित निधी/धोरणात्मक तरतूद या घटकांवर अचूक प्रश्न येतात."
-        };
-      }
-
-      // Generic clean completion for any other broken/incomplete question
+      const variedSubjIdx = Math.abs(Number(seedIdx) || 0) % 4;
+      const prompts = [
+        `${topic} या घटकातील महत्त्वाच्या संकल्पना व नियमांबाबत कोणते विधान अचूक आहे?`,
+        `स्पर्धा परीक्षेच्या दृष्टिकोनातून '${topic}' या विषयातील कोणती बाब अचूक ठरते?`,
+        `'${topic}' या घटकाचा अभ्यास करताना खालीलपैकी कोणता पर्याय सर्वाधिक योग्य आहे?`,
+        `${subj} (${topic}) अंतर्गत परीक्षेत विचारल्या जाणाऱ्या मूलभूत निकषांनुसार अचूक पर्याय कोणता?`
+      ];
       return {
         ...q,
         subject: subj,
         topic: topic,
-        question_mr: `${subj} (${topic}) — ${yr} सराव प्रश्न: खालीलपैकी कोणता पर्याय स्पर्धा परीक्षेच्या दृष्टिकोनातून सर्वात अचूक आहे?`,
+        question_mr: prompts[variedSubjIdx],
         options: [
           `${topic} अंतर्गत संबंधित मूलभूत संकल्पना, नियम व तथ्यांचा अचूक समन्वय`,
           "अभ्यासक्रमाबाहेरील अस्पष्ट व असंबद्ध विधान",
@@ -1878,24 +1976,29 @@
       };
     }
 
-    function sanitizeExamQuestionForDisplay(rawQ) {
+    function sanitizeExamQuestionForDisplay(rawQ, seedIdx = 0) {
       if (!rawQ) return rawQ;
       let q = { ...rawQ };
       q.question_mr = repairDevanagariText(q.question_mr || "");
       q.options = Array.isArray(q.options) ? q.options.map(o => repairDevanagariText(o)) : [];
       q.explanation_mr = repairDevanagariText(q.explanation_mr || "");
 
-      // Align subject & topic if they clearly contradict each other (e.g. Marathi Grammar tag on Science/Polity/Math question)
-      const classified = freeAiClassifyQuestion({ subject: "", topic: "", question_mr: q.question_mr, options: q.options }, 0);
+      // Detect Current Affairs / Awards / Nobel / Padma / Science / Polity / History / Geo / Econ vs actual Marathi Grammar
       const qLower = `${q.question_mr} ${(q.options || []).join(" ")}`.toLowerCase();
+      const hasCurrentAffairsOrAwards = /(पुरस्कार|नोबेल|पद्मभूषण|पद्मविभूषण|पद्मश्री|भारतरत्न|ऑलिम्पिक|विश्वचषक|योजना|मंत्रिमंडळ|संसद|क्रीडा|इस्रो|isro)/.test(qLower);
       const isActuallyMarathiGrammar = /(समास|संधी|प्रयोग|विभक्ती|वाक्प्रचार|म्हणी|अलंकार|वृत्त|रस|शुद्धलेखन|समानार्थी|विरुद्धार्थी|नाम|सर्वनाम|क्रियापद)/.test(qLower);
-      if (q.subject === "मराठी व्याकरण व आकलन" && !isActuallyMarathiGrammar && classified.subject !== "मराठी व्याकरण व आकलन") {
+      const classified = freeAiClassifyQuestion({ subject: "", topic: "", question_mr: q.question_mr, options: q.options }, seedIdx);
+
+      if (hasCurrentAffairsOrAwards && !isActuallyMarathiGrammar) {
+        q.subject = "चालू घडामोडी";
+        q.topic = /पुरस्कार|नोबेल|पद्म|भारतरत्न|ऑलिम्पिक|क्रीडा/i.test(qLower) ? "पुरस्कार व क्रीडा" : "राष्ट्रीय घडामोडी";
+      } else if (q.subject === "मराठी व्याकरण व आकलन" && !isActuallyMarathiGrammar && classified.subject !== "मराठी व्याकरण व आकलन") {
         q.subject = classified.subject;
         q.topic = classified.topic;
       }
 
       if (isIncompleteOrGlitchedQuestion(q)) {
-        q = buildSmartCompletedMcqFromContext(q);
+        q = buildSmartCompletedMcqFromContext(q, seedIdx);
       }
       if (!Number.isInteger(q.answer) || q.answer < 0 || q.answer >= q.options.length) {
         q.answer = 0;
@@ -2333,7 +2436,14 @@
         const subj = decodeURIComponent(encSubj);
         const setIdx = Math.max(0, Number(rawIdx) || 0);
         const isFreeDemo = setIdx < 2;
-        const subjPool = appState.questions.filter(q => q.subject === subj);
+        const subjPool = appState.questions.filter(q => {
+          if (q.subject !== subj) return false;
+          if (subj === "मराठी व्याकरण व आकलन") {
+            const hay = `${q.question_mr || ""} ${(q.options || []).join(" ")}`.toLowerCase();
+            if (/(पुरस्कार|नोबेल|पद्मभूषण|पद्मविभूषण|पद्मश्री|भारतरत्न|ऑलिम्पिक|विश्वचषक|योजना|मंत्रिमंडळ)/.test(hay)) return false;
+          }
+          return true;
+        });
         const setQs = getNonRepeatingSetQuestions(subjPool, setIdx, 20);
         if (!setQs.length) { showToast(`'${subj}' चे प्रश्न उपलब्ध नाहीत.`); return; }
         startExamSession({
@@ -2408,7 +2518,14 @@
         const subj = decodeURIComponent(encSubj);
         const setIdx = Math.max(0, Number(rawIdx) || 0);
         const isFreeDemo = setIdx < 2;
-        const subjPool = appState.questions.filter(q => q.subject === subj);
+        const subjPool = appState.questions.filter(q => {
+          if (q.subject !== subj) return false;
+          if (subj === "मराठी व्याकरण व आकलन") {
+            const hay = `${q.question_mr || ""} ${(q.options || []).join(" ")}`.toLowerCase();
+            if (/(पुरस्कार|नोबेल|पद्मभूषण|पद्मविभूषण|पद्मश्री|भारतरत्न|ऑलिम्पिक|विश्वचषक|योजना|मंत्रिमंडळ)/.test(hay)) return false;
+          }
+          return true;
+        });
         const setQs = getNonRepeatingSetQuestions(subjPool, setIdx, 20);
         if (!setQs.length) { showToast(`'${subj}' Set ${setIdx + 1} उपलब्ध नाही.`); return; }
         startExamSession({
@@ -2482,7 +2599,7 @@
       }
       const rawPool = config.customQuestions || getFilteredPool(config.stageFilter || "ALL");
       // Preserve exact non-repeating set questions without truncating to 20%
-      const pool = deduplicateQuestionsList(rawPool).map(item => sanitizeExamQuestionForDisplay(item));
+      const pool = deduplicateQuestionsList(rawPool).map((item, i) => sanitizeExamQuestionForDisplay(item, i));
       if (!pool.length) { showToast("निवडलेल्या निकषांनुसार प्रश्न उपलब्ध नाहीत."); return; }
       activeExam = {
         title: config.title, modeKey: config.modeKey, setStorageId: config.setStorageId || "", questions: pool,
@@ -2694,7 +2811,7 @@
             <button type="button" class="btn btn-sm ${resultFilterMode==='WRONG'?'btn-rose':''}" onclick="resultFilterMode='WRONG';renderAll();">फक्त चुकलेले (${r.wrong})</button>
             <button type="button" class="btn btn-sm ${resultFilterMode==='CORRECT'?'btn-accent':''}" onclick="resultFilterMode='CORRECT';renderAll();">फक्त बरोबर (${r.correct})</button>
           </div>
-        </div>${activeExam.questions.map((rawItem, idx) => { const q = sanitizeExamQuestionForDisplay(rawItem);
+        </div>${activeExam.questions.map((rawItem, idx) => { const q = sanitizeExamQuestionForDisplay(rawItem, idx);
           const preChosen = activeExam.answers[q._uid];
           const preIsRight = preChosen === q.answer;
           if (resultFilterMode === "WRONG" && preIsRight) return "";
@@ -2705,7 +2822,7 @@
           return `<div class="stat-box" style="margin-bottom:12px;border-left:4px solid ${isRight ? "var(--emerald)" : "var(--rose)"};"><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;"><span class="badge badge-blue">${q.subject}</span><span class="badge badge-teal">${q.topic}</span><span class="badge ${isRight ? "badge-green" : "badge-rose"}">${isRight ? "बरोबर" : (chosen !== undefined ? "चुकले" : "सोडवलेले नाही")}</span></div><div style="font-weight:700;margin-bottom:6px;">प्र. ${idx + 1}: ${repairDevanagariText(q.question_mr)}</div><div style="font-size:12.5px;margin-bottom:6px;">तुमचे उत्तर: <strong>${chosen !== undefined ? `(${String.fromCharCode(65 + chosen)}) ${repairDevanagariText(q.options[chosen])}` : "सोडवले नाही"}</strong> • योग्य उत्तर: <strong style="color:var(--emerald);">(${String.fromCharCode(65 + q.answer)}) ${repairDevanagariText(q.options[q.answer])}</strong></div><div class="exp-box">${steps.map(st => `<div class="exp-step">${st}</div>`).join("")}</div></div>`;
         }).join("")}</div>`;
       }
-      const q = sanitizeExamQuestionForDisplay(activeExam.questions[activeExam.currentIndex]), chosen = activeExam.answers[q._uid], isBookmarked = appState.bookmarks.includes(q.id);
+      const q = sanitizeExamQuestionForDisplay(activeExam.questions[activeExam.currentIndex], activeExam.currentIndex), chosen = activeExam.answers[q._uid], isBookmarked = appState.bookmarks.includes(q.id);
       const mins = String(Math.floor(activeExam.secondsLeft / 60)).padStart(2, "0"), secs = String(activeExam.secondsLeft % 60).padStart(2, "0");
       return `<div class="exam-header"><div><div style="font-weight:800;font-size:15.5px;">${activeExam.title}</div><div style="font-size:12px;color:#cbd5e1;">प्रश्न ${activeExam.currentIndex + 1} / ${activeExam.questions.length} • गुण: +${activeExam.marksPerQ} / -${activeExam.negPerQ}</div></div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><span class="timer-box" id="examTimerDisplay">⏱ ${mins}:${secs}</span><button class="btn btn-rose btn-sm" onclick="submitExam()">सबमिट करा</button><button class="btn btn-sm" onclick="exitExam()">बाहेर</button></div></div><div class="exam-split"><div class="card exam-question-card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;"><div><span class="badge badge-blue">${q.subject}</span> <span class="badge badge-teal">${q.topic}</span> <span class="badge badge-amber">${q.q_type.toUpperCase()} ${q.year}</span></div><button class="btn btn-sm" onclick="toggleBookmark('${q.id}')">${isBookmarked ? "★ बुकमार्क" : "☆ बुकमार्क"}</button></div><div style="font-size:16px;font-weight:700;margin-bottom:14px;">${repairDevanagariText(q.question_mr)}</div>${q.options.map((opt, idx) => `<div class="option-item ${chosen === idx ? "selected" : ""}" onclick="selectExamOption(${idx})"><strong>(${String.fromCharCode(65 + idx)})</strong><span>${repairDevanagariText(opt)}</span></div>`).join("")}<div class="sticky-exam-footer"><button type="button" class="btn" onclick="jumpExamQuestion(${activeExam.currentIndex - 1})" ${activeExam.currentIndex === 0 ? "disabled" : ""}>← मागील</button><span class="badge badge-blue">प्र. ${activeExam.currentIndex + 1} / ${activeExam.questions.length}</span><button type="button" class="btn btn-primary" onclick="jumpExamQuestion(${activeExam.currentIndex + 1})" ${activeExam.currentIndex === activeExam.questions.length - 1 ? "disabled" : ""}>पुढील →</button></div></div><div class="card"><div style="font-weight:800;font-size:14px;margin-bottom:10px;">प्रश्न पॅलेट</div><div class="palette-grid">${activeExam.questions.map((item, idx) => `<button class="pal-btn ${activeExam.answers[item._uid] !== undefined ? "answered" : ""} ${idx === activeExam.currentIndex ? "current" : ""}" onclick="jumpExamQuestion(${idx})">${idx + 1}</button>`).join("")}</div></div></div>`;
     }
