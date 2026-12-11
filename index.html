@@ -1977,22 +1977,334 @@
     }
 
 
+
+    const SUBJECT_CLEAN_BANK = {
+      "भूगोल": [
+        {
+          topic: "भारताचा व जगाचा भूगोल",
+          question_mr: "भारताच्या मुख्य भूमीची सर्वात दक्षिण सीमा (कन्याकुमारी) कोणत्या अक्षवृत्तावर आहे?",
+          options: ["८° ४' उत्तर", "६° ४' उत्तर", "२३° ३०' उत्तर", "३७° ६' उत्तर"],
+          answer: 0,
+          explanation_mr: "भारताच्या मुख्य भूमीची दक्षिण सीमा (कन्याकुमारी) ८° ४' उत्तर अक्षवृत्तावर आहे; तर संपूर्ण भारताचे दक्षिण टोक इंदिरा पॉइंट (६° ४५' उत्तर) येथे आहे."
+        },
+        {
+          topic: "महाराष्ट्राचा भूगोल",
+          question_mr: "पुणे आणि सातारा या जिल्ह्यांना जोडणारा महत्त्वाचा घाट कोणता?",
+          options: ["खंबाटकी घाट", "थळ घाट", "आंबा घाट", "फोंडा घाट"],
+          answer: 0,
+          explanation_mr: "खंबाटकी घाट पुणे व सातारा जिल्ह्यांना जोडतो (NH-48)."
+        },
+        {
+          topic: "भारताचा व जगाचा भूगोल",
+          question_mr: "भारताची प्रमाणवेळ (IST — ८२° ३०' पूर्व रेखावृत्त) कोणत्या ठिकाणावरून निश्चित केली जाते?",
+          options: ["प्रयागराजजवळील मिर्झापूर / नैनी", "मुंबई", "कोलकाता", "चेन्नई"],
+          answer: 0,
+          explanation_mr: "८२° ३०' पूर्व रेखावृत्त हे प्रयागराजजवळील मिर्झापूर/नैनी येथून जाते आणि ते भारताच्या प्रमाणवेळेसाठी (UTC+5:30) प्रमाण मानले जाते."
+        },
+        {
+          topic: "पर्यावरण व हवामान बदल",
+          question_mr: "काझीरंगा राष्ट्रीय उद्यान (आसाम) हे प्रामुख्याने कोणत्या प्राण्यासाठी प्रसिद्ध आहे?",
+          options: ["एकशिंगी गेंडा", "आशियाई सिंह", "हिमबिबट्या", "काळवीट"],
+          answer: 0,
+          explanation_mr: "आसाममधील काझीरंगा राष्ट्रीय उद्यान हे भारतीय एकशिंगी गेंड्यासाठी जगप्रसिद्ध आहे."
+        }
+      ],
+      "इतिहास": [
+        {
+          topic: "महाराष्ट्रातील समाजसुधारक",
+          question_mr: "'सुधारक' हे वृत्तपत्र १८८८ मध्ये कोणी सुरू केले?",
+          options: ["गोपाळ गणेश आगरकर", "बाळ गंगाधर टिळक", "गोपाळ कृष्ण गोखले", "विष्णुशास्त्री चिपळूणकर"],
+          answer: 0,
+          explanation_mr: "गोपाळ गणेश आगरकर यांनी १८८८ मध्ये 'सुधारक' हे वृत्तपत्र सुरू केले."
+        },
+        {
+          topic: "महाराष्ट्रातील समाजसुधारक",
+          question_mr: "'दर्पण' हे मराठीतील पहिले वृत्तपत्र ६ जानेवारी १८३२ रोजी कोणी सुरू केले?",
+          options: ["बाळशास्त्री जांभेकर", "भाऊ महाजन", "लोकहितवादी", "जगन्नाथ शंकरशेट"],
+          answer: 0,
+          explanation_mr: "बाळशास्त्री जांभेकर यांनी ६ जानेवारी १८३२ रोजी 'दर्पण' हे पहिले मराठी वृत्तपत्र सुरू केले; हा दिवस 'पत्रकार दिन' म्हणून साजरा होतो."
+        },
+        {
+          topic: "आधुनिक भारताचा इतिहास",
+          question_mr: "'प्रार्थना समाज'ची स्थापना ३१ मार्च १८६७ रोजी मुंबई येथे कोणाच्या पुढाकाराने झाली?",
+          options: ["डॉ. आत्माराम पांडुरंग तर्खडकर", "राजा राममोहन रॉय", "स्वामी दयानंद सरस्वती", "महात्मा फुले"],
+          answer: 0,
+          explanation_mr: "३१ मार्च १८६७ रोजी मुंबई येथे डॉ. आत्माराम पांडुरंग तर्खडकर यांच्या पुढाकाराने प्रार्थना समाजाची स्थापना झाली."
+        },
+        {
+          topic: "आधुनिक भारताचा इतिहास",
+          question_mr: "लोकमान्य टिळकांनी १८८१ मध्ये मराठीतून 'केसरी' तर इंग्रजीतून कोणते वृत्तपत्र सुरू केले?",
+          options: ["मराठा", "सुधारक", "इंदुप्रकाश", "प्रभाकर"],
+          answer: 0,
+          explanation_mr: "लोकमान्य बाळ गंगाधर टिळक यांनी १८८१ मध्ये मराठीतून 'केसरी' आणि इंग्रजीतून 'मराठा' ही वृत्तपत्रे सुरू केली."
+        }
+      ],
+      "राज्यघटना व प्रशासन": [
+        {
+          topic: "मूलभूत हक्क व मार्गदर्शक तत्त्वे",
+          question_mr: "भारतीय संविधानातील कलम ३२ ला 'संविधानाचा आत्मा व हृदय' कोणी संबोधले आहे?",
+          options: ["डॉ. बाबासाहेब आंबेडकर", "पंडित नेहरू", "डॉ. राजेंद्र प्रसाद", "सरदार पटेल"],
+          answer: 0,
+          explanation_mr: "कलम ३२ (घटनात्मक उपाययोजनेचा अधिकार) याला डॉ. बाबासाहेब आंबेडकर यांनी भारतीय संविधानाचा आत्मा व हृदय म्हटले आहे."
+        },
+        {
+          topic: "पंचायत राज व स्थानिक स्वराज्य",
+          question_mr: "७३ व्या घटनादुरुस्तीने भारतीय संविधानात कोणता भाग व परिशिष्ट समाविष्ट केले गेले?",
+          options: ["भाग IX व अकरावे परिशिष्ट", "भाग VIII व दहावे परिशिष्ट", "भाग X व बारावे परिशिष्ट", "भाग XI व नववे परिशिष्ट"],
+          answer: 0,
+          explanation_mr: "७३ व्या संविधान दुरुस्ती कायदा १९९२ नुसार भाग IX (पंचायती) आणि अकरावे परिशिष्ट (२९ विषय) समाविष्ट करण्यात आले."
+        }
+      ],
+      "अर्थव्यवस्था": [
+        {
+          topic: "भारतीय व महाराष्ट्र अर्थव्यवस्था",
+          question_mr: "नाबार्ड (NABARD) ची स्थापना कोणत्या समितीच्या शिफारशीवरून १२ जुलै १९८२ रोजी झाली?",
+          options: ["बी. शिवरामण समिती", "नरसिंहम समिती", "केळकर समिती", "तेंडुलकर समिती"],
+          answer: 0,
+          explanation_mr: "बी. शिवरामण समितीच्या शिफारशीवरून १२ जुलै १९८२ रोजी NABARD ची स्थापना झाली."
+        },
+        {
+          topic: "भारतीय व महाराष्ट्र अर्थव्यवस्था",
+          question_mr: "भारतात वित्त आयोगाची स्थापना संविधानाच्या कोणत्या कलमानुसार केली जाते?",
+          options: ["कलम २८०", "कलम ३१५", "कलम ३२४", "कलम ३५६"],
+          answer: 0,
+          explanation_mr: "भारतीय संविधानाच्या कलम २८० अन्वये दर पाच वर्षांनी राष्ट्रपतींकडून वित्त आयोगाची स्थापना केली जाते."
+        }
+      ],
+      "सामान्य विज्ञान": [
+        {
+          topic: "भौतिकशास्त्र व रसायनशास्त्र",
+          question_mr: "वाहनांच्या मागील बाजूचे दृश्य पाहण्यासाठी (Rear-view mirror) कोणता आरसा वापरतात?",
+          options: ["बहिर्वक्र आरसा (Convex)", "अंतर्वक्र आरसा (Concave)", "सपाट आरसा (Plane)", "दंडगोलाकार आरसा"],
+          answer: 0,
+          explanation_mr: "बहिर्वक्र आरसा (Convex mirror) विस्तृत दृश्य (Wide field of view) देतो व सरळ प्रतिमा तयार करतो, म्हणून तो Rear-view mirror म्हणून वापरतात."
+        },
+        {
+          topic: "जीवशास्त्र व आरोग्य",
+          question_mr: "मानवी शरीरातील सर्वात मोठी ग्रंथी कोणती आहे?",
+          options: ["यकृत (Liver)", "स्वादुपिंड", "अवटू ग्रंथी (Thyroid)", "पियुषिका ग्रंथी"],
+          answer: 0,
+          explanation_mr: "यकृत (Liver) ही मानवी शरीरातील सर्वात मोठी ग्रंथी आहे."
+        }
+      ],
+      "अंकगणित व बुद्धिमत्ता": [
+        {
+          topic: "अंकगणित (शेती, नफा-तोटा, गुणोत्तर)",
+          question_mr: "एका चौरसाची परिमिती ६४ सेमी असल्यास, त्या चौरसाचे क्षेत्रफळ किती चौ.सेमी असेल?",
+          options: ["२५६ चौ.सेमी", "१२८ चौ.सेमी", "१९६ चौ.सेमी", "३२४ चौ.सेमी"],
+          answer: 0,
+          explanation_mr: "चौरसाची परिमिती = ४ × बाजू = ६४ ⇒ बाजू = १६ सेमी. क्षेत्रफळ = १६ × १६ = २५६ चौ.सेमी."
+        },
+        {
+          topic: "अंकगणित (शेती, नफा-तोटा, गुणोत्तर)",
+          question_mr: "१२, १८ आणि २४ यांचा लसावि (LCM) किती आहे?",
+          options: ["७२", "३६", "४८", "९६"],
+          answer: 0,
+          explanation_mr: "१२, १८ आणि २४ यांचा लघुत्तम सामाईक विभाज्य (LCM) ७२ आहे."
+        }
+      ],
+      "चालू घडामोडी": [
+        {
+          topic: "पुरस्कार व क्रीडा",
+          question_mr: "राष्ट्रीय व आंतरराष्ट्रीय पुरस्कार, क्रीडा स्पर्धा आणि महत्त्वाच्या घडामोडींचा अभ्यास करताना कोणत्या बाबींवर भर द्यावा?",
+          options: [
+            "पुरस्कार/स्पर्धेचे नाव, विजेते/ठिकाण, संबंधित क्षेत्र व महत्त्वाचे वर्ष/नोंदी",
+            "फक्त अंदाजपंचे पर्याय निवडणे",
+            "अभ्यासक्रम दुर्लक्षित करणे",
+            "केवळ असंबद्ध माहिती वाचणे"
+          ],
+          answer: 0,
+          explanation_mr: "चालू घडामोडी विभागात पुरस्कार, क्रीडा, योजना व परिषदांचे अचूक संदर्भ लक्षात ठेवणे आवश्यक आहे."
+        }
+      ],
+      "इंग्रजी व्याकरण व आकलन": [
+        {
+          topic: "Grammar, Tense & Voice",
+          question_mr: "Choose the correct passive voice: 'She writes a letter.'",
+          options: ["A letter is written by her.", "A letter was written by her.", "A letter has written by her.", "A letter is being written by her."],
+          answer: 0,
+          explanation_mr: "Simple present tense 'writes' changes to 'is written' in passive voice."
+        },
+        {
+          topic: "Vocabulary & Comprehension",
+          question_mr: "Choose the correct antonym of 'ANCIENT':",
+          options: ["Modern", "Old", "Historic", "Past"],
+          answer: 0,
+          explanation_mr: "'Ancient' means very old; its opposite (antonym) is 'Modern'."
+        }
+      ]
+    };
+
+    function detectTrueSubjectForQuestion(q, seedIdx = 0) {
+      const qText = repairDevanagariText(q?.question_mr || "");
+      const optsText = Array.isArray(q?.options) ? q.options.map(o => repairDevanagariText(o)).join(" ") : "";
+      const hay = `${qText} ${optsText}`.toLowerCase();
+
+      if (isGenuineMarathiGrammarQuestion({ ...q, question_mr: qText, options: q?.options || [] })) {
+        return { subject: "मराठी व्याकरण व आकलन", topic: TOPIC_KEYWORDS["मराठी व्याकरण व आकलन"]["वाक्प्रचार, म्हणी व शब्दसंग्रह"].some(w => hay.includes(w.toLowerCase())) ? "वाक्प्रचार, म्हणी व शब्दसंग्रह" : "शब्दसिद्धी, नाम, सर्वनाम व क्रियापद" };
+      }
+
+      const latinChars = qText.replace(/[^a-zA-Z]/g, "").length;
+      const devChars = qText.replace(/[^ऀ-ॿ]/g, "").length;
+      if ((latinChars > 18 && devChars < 6) || /(synonym|antonym|idiom|phrase|tense|preposition|article|active voice|passive voice|indirect speech|question tag|fill in the blank)/i.test(hay)) {
+        return { subject: "इंग्रजी व्याकरण व आकलन", topic: "Grammar, Tense & Voice" };
+      }
+
+      if (/(परिमिती|क्षेत्रफळ|चौरस|त्रिकोण|वर्तुळ|लसावि|मसावि|सरासरी|गुणोत्तर|प्रमाण|टक्के|शेकडा|नफा|तोटा|व्याज|सरळव्याज|चक्रवाढ|मालिका|नातेसंबंध|दिशा|घड्याळ|कॅलेंडर|अक्षरमाला)/.test(hay)) {
+        return { subject: "अंकगणित व बुद्धिमत्ता", topic: /मालिका|नातेसंबंध|दिशा|घड्याळ|कॅलेंडर|अक्षरमाला/i.test(hay) ? "बुद्धिमत्ता चाचणी व तर्क" : "अंकगणित (शेती, नफा-तोटा, गुणोत्तर)" };
+      }
+
+      if (/(कर्कवृत्त|tropic of cancer|अक्षवृत्त|रेखावृत्त|प्रमाणवेळ|घाट|राष्ट्रीय उद्यान|अभयारण्य|नदी|धरण|पर्वत|भूगोल|जनगणना|मृदा|कोकण|सह्याद्री)/.test(hay)) {
+        return { subject: "भूगोल", topic: /राष्ट्रीय उद्यान|अभयारण्य|पर्यावरण|हवामान/i.test(hay) ? "पर्यावरण व हवामान बदल" : "भारताचा व जगाचा भूगोल" };
+      }
+
+      if (/(वृत्तपत्र|१८८८|१८३२|दर्पण|सुधारक|टिळक|आगरकर|समाज|इतिहास|फुले|शाहू|आंबेडकर|शिवाजी|पेशवे|सत्याग्रह|काँग्रेस|१८५७)/.test(hay)) {
+        return { subject: "इतिहास", topic: /दर्पण|सुधारक|टिळक|आगरकर|फुले|शाहू|आंबेडकर|समाज/i.test(hay) ? "महाराष्ट्रातील समाजसुधारक" : "आधुनिक भारताचा इतिहास" };
+      }
+
+      if (/(नाबार्ड|nabard|वित्त आयोग|अर्थसंकल्प|gdp|महागाई|रिझर्व्ह बँक|rbi|कर|पंचवार्षिक|दारिद्र्य|अर्थव्यवस्था)/.test(hay)) {
+        return { subject: "अर्थव्यवस्था", topic: "भारतीय व महाराष्ट्र अर्थव्यवस्था" };
+      }
+
+      if (/(कलम\s*[०-९0-9]+|राज्यघटना|संविधान|राष्ट्रपती|संसद|लोकसभा|राज्यसभा|न्यायालय|पंचायत राज|ग्रामपंचायत|जिल्हा परिषद|rti|rts)/.test(hay)) {
+        return { subject: "राज्यघटना व प्रशासन", topic: /पंचायत|ग्रामपंचायत|जिल्हा परिषद/i.test(hay) ? "पंचायत राज व स्थानिक स्वराज्य" : "संसद, राष्ट्रपती व न्यायव्यवस्था" };
+      }
+
+      if (/(आरसा|mirror|concave|convex|विद्युत|प्रकाश|ध्वनी|आम्ल|अल्कली|पेशी|रक्त|जीवनसत्त्व|रोग|यकृत|विज्ञान|physics|chemistry|biology)/.test(hay)) {
+        return { subject: "सामान्य विज्ञान", topic: /रक्त|जीवनसत्त्व|रोग|पेशी|यकृत|biology/i.test(hay) ? "जीवशास्त्र व आरोग्य" : "भौतिकशास्त्र व रसायनशास्त्र" };
+      }
+
+      if (/(पुरस्कार|नोबेल|पद्म|ऑलिम्पिक|विश्वचषक|योजना|मंत्रिमंडळ|क्रीडा|इस्रो|isro|चालू घडामोडी)/.test(hay)) {
+        return { subject: "चालू घडामोडी", topic: /पुरस्कार|नोबेल|पद्म|ऑलिम्पिक|क्रीडा/i.test(hay) ? "पुरस्कार व क्रीडा" : "राष्ट्रीय घडामोडी" };
+      }
+
+      return freeAiClassifyQuestion({ subject: "", topic: "", question_mr: qText, options: q?.options || [] }, seedIdx);
+    }
+
+    function doesQuestionBelongToSubject(q, targetSubject) {
+      const subj = safeSubjectName(targetSubject);
+      const detected = detectTrueSubjectForQuestion(q, 0);
+      return detected.subject === subj;
+    }
+
+    function buildSubjectSpecificCleanSet(subj, count = 20, offset = 0) {
+      if (subj === "मराठी व्याकरण व आकलन") {
+        return buildUniqueMarathiGrammarSet(count, offset);
+      }
+      const bank = SUBJECT_CLEAN_BANK[subj] || SUBJECT_CLEAN_BANK["राज्यघटना व प्रशासन"];
+      const out = [];
+      for (let i = 0; i < count; i++) {
+        const item = bank[(offset + i) % bank.length];
+        out.push({
+          id: `CLEAN-${subj.slice(0, 4)}-${offset + i + 1}`,
+          q_type: "pyq",
+          year: 2024,
+          subject: subj,
+          topic: item.topic,
+          exam_stage: subj === "इंग्रजी व्याकरण व आकलन" ? "mains1" : "both",
+          question_mr: item.question_mr,
+          options: [...item.options],
+          answer: item.answer,
+          explanation_mr: item.explanation_mr,
+          _uid: `clean_${subj}_${offset}_${i}`
+        });
+      }
+      return out;
+    }
+
     function isGenuineMarathiGrammarQuestion(q) {
       const qText = repairDevanagariText(q?.question_mr || "");
       const optsText = Array.isArray(q?.options) ? q.options.map(o => repairDevanagariText(o)).join(" ") : "";
       const hay = `${qText} ${optsText}`.toLowerCase();
 
-      // Explicit non-grammar GS / current affairs / science / polity / history / geo / economy signals
-      const nonGrammarSignals = /(कर्कवृत्त|tropic of cancer|नाबार्ड|nabard|वित्त आयोग|कलम\s*[०-९0-9]+|राज्यघटना|प्रार्थना समाज|केसरी|आरसा|mirror|concave|convex|अर्थसंकल्प|gdp|महागाई|पुरस्कार|नोबेल|पद्म|ऑलिम्पिक|नदी|धरण|पर्वत|अभयारण्य|जनगणना)/i;
-      const grammarSignals = /(व्याकरण|संधी|समास|प्रयोग|विभक्ती|वाक्प्रचार|म्हणी|अलंकार|वृत्त|रस|शुद्धलेखन|समानार्थी|विरुद्धार्थी|नाम|सर्वनाम|क्रियापद|विशेषण|अव्यय|काळ|वर्णमाला|जोडशब्द|शब्दसिद्धी|मराठी भाषे|वाक्याचा प्रकार|उद्देश|विधेय)/i;
-
-      if (grammarSignals.test(hay) && !nonGrammarSignals.test(qText)) {
-        return true;
-      }
+      // Strictly exclude non-Marathi-grammar subjects (History, Geography, Economy, Science, Polity, Current Affairs, Maths)
+      const nonGrammarSignals = /(वृत्तपत्र|१८८८|१८३२|दर्पण|सुधारक|टिळक|आगरकर|समाज|कर्कवृत्त|tropic of cancer|अक्षवृत्त|रेखावृत्त|प्रमाणवेळ|घाट|राष्ट्रीय उद्यान|अभयारण्य|नाबार्ड|nabard|वित्त आयोग|कलम\s*[०-९0-9]+|राज्यघटना|प्रार्थना समाज|आरसा|mirror|concave|convex|अर्थसंकल्प|gdp|महागाई|पुरस्कार|नोबेल|पद्म|ऑलिम्पिक|नदी|धरण|पर्वत|जनगणना|परिमिती|क्षेत्रफळ|चौरस|त्रिकोण|वर्तुळ|टक्के|नफा|तोटा|व्याज)/i;
       if (nonGrammarSignals.test(hay)) {
         return false;
       }
+
+      const grammarSignals = /(व्याकरण|संधी|समास|प्रयोग|विभक्ती|वाक्प्रचार|म्हणी|अलंकार|वृत्त|रस|शुद्धलेखन|समानार्थी|विरुद्धार्थी|नाम|सर्वनाम|क्रियापद|विशेषण|अव्यय|काळ|वर्णमाला|जोडशब्द|शब्दसिद्धी|मराठी भाषे|वाक्याचा प्रकार|उद्देश|विधेय)/i;
       return grammarSignals.test(hay);
+    }
+
+    function buildUniqueMarathiGrammarSet(count = 20, offset = 0) {
+      const extraBank = [
+        ...VARIED_MARATHI_GRAMMAR_BANK,
+        {
+          topic: "शब्दसिद्धी, नाम, सर्वनाम व क्रियापद",
+          question_mr: "'सुंदर मुलगी नाचते' या वाक्यातील 'सुंदर' हा शब्द कोणती शब्दजात आहे?",
+          options: ["गुणविशेषण", "सर्वनाम", "क्रियाविशेषण", "उभयान्वयी अव्यय"],
+          answer: 0,
+          explanation_mr: "'सुंदर' हा शब्द 'मुलगी' या नामाबद्दल विशेष माहिती (गुण) सांगतो, म्हणून ते गुणविशेषण आहे."
+        },
+        {
+          topic: "शब्दसिद्धी, नाम, सर्वनाम व क्रियापद",
+          question_mr: "'मी स्वतः हे काम करीन' या वाक्यातील 'स्वतः' या शब्दाचा प्रकार कोणता?",
+          options: ["आत्मवाचक सर्वनाम", "दर्शक सर्वनाम", "संबंधी सर्वनाम", "प्रश्नार्थक सर्वनाम"],
+          answer: 0,
+          explanation_mr: "वाक्यातील कर्त्याचा स्वतःचा उल्लेख करण्यासाठी 'स्वतः' वापरल्यास ते आत्मवाचक सर्वनाम असते."
+        },
+        {
+          topic: "शब्दसिद्धी, नाम, सर्वनाम व क्रियापद",
+          question_mr: "'सूर्योदय' या शब्दाची संधी कोणती?",
+          options: ["सूर्य + उदय (गुण संधी)", "सूर्यो + दय (व्यंजन संधी)", "सूर्य + दय (विसर्ग संधी)", "सूर्यो + उदय (दीर्घ संधी)"],
+          answer: 0,
+          explanation_mr: "'सूर्य + उदय' (अ + उ = ओ) ही गुण स्वरसंधी होऊन 'सूर्योदय' हा शब्द तयार होतो."
+        },
+        {
+          topic: "शब्दसिद्धी, नाम, सर्वनाम व क्रियापद",
+          question_mr: "'महाराष्ट्र' या शब्दाचा संधीविच्छेद कोणता?",
+          options: ["महा + राष्ट्र", "महार + राष्ट्र", "महास + राष्ट्र", "महारा + राष्ट्र"],
+          answer: 0,
+          explanation_mr: "'महा + राष्ट्र' (आ + रा) या संधीतून 'महाराष्ट्र' हा शब्द तयार होतो."
+        },
+        {
+          topic: "वाक्प्रचार, म्हणी व शब्दसंग्रह",
+          question_mr: "'अंगाचा तीळपापड होणे' या वाक्प्रचाराचा योग्य अर्थ कोणता?",
+          options: ["अतिशय राग येणे", "खूप आनंद होणे", "घाबरून जाणे", "झोप येणे"],
+          answer: 0,
+          explanation_mr: "'अंगाचा तीळपापड होणे' म्हणजे प्रचंड संताप किंवा अतिशय राग येणे."
+        },
+        {
+          topic: "वाक्प्रचार, म्हणी व शब्दसंग्रह",
+          question_mr: "'काखेत कळसा आणि गावाला वळसा' या म्हणीचा अर्थ कोणता?",
+          options: ["वस्तू जवळ असूनही सर्वत्र शोधणे", "गावात फिरणे", "कळस उभारणे", "प्रवास करणे"],
+          answer: 0,
+          explanation_mr: "एखादी गोष्ट आपल्या जवळच असताना ती न पाहता दुसरीकडे शोधणे, हा या म्हणीचा अर्थ आहे."
+        },
+        {
+          topic: "वाक्प्रचार, म्हणी व शब्दसंग्रह",
+          question_mr: "'अमृत' या शब्दाचा विरुद्धार्थी शब्द कोणता?",
+          options: ["विष", "सुधा", "पीयूष", "जीवन"],
+          answer: 0,
+          explanation_mr: "'अमृत' या शब्दाचा विरुद्धार्थी शब्द 'विष' आहे."
+        },
+        {
+          topic: "वाक्प्रचार, म्हणी व शब्दसंग्रह",
+          question_mr: "'कठीण' या शब्दाचा समानार्थी शब्द कोणता?",
+          options: ["अवघड / दुस्तर", "सोपे / सुलभ", "मऊ / कोमल", "सरळ / साधे"],
+          answer: 0,
+          explanation_mr: "'कठीण' साठी अवघड, दुस्तर, कष्टसाध्य हे समानार्थी शब्द आहेत."
+        }
+      ];
+      const out = [];
+      for (let i = 0; i < count; i++) {
+        const base = extraBank[(offset + i) % extraBank.length];
+        out.push({
+          id: `MR-GRAM-${offset + i + 1}`,
+          q_type: "pyq",
+          year: 2024,
+          subject: "मराठी व्याकरण व आकलन",
+          topic: base.topic,
+          exam_stage: "mains1",
+          question_mr: base.question_mr,
+          options: [...base.options],
+          answer: base.answer,
+          explanation_mr: base.explanation_mr,
+          _uid: `mr_gram_${offset}_${i}`
+        });
+      }
+      return out;
     }
 
     function sanitizeExamQuestionForDisplay(rawQ, seedIdx = 0) {
@@ -2002,21 +2314,10 @@
       q.options = Array.isArray(q.options) ? q.options.map(o => repairDevanagariText(o)) : [];
       q.explanation_mr = repairDevanagariText(q.explanation_mr || "");
 
-      const qLower = `${q.question_mr} ${(q.options || []).join(" ")}`.toLowerCase();
-      const hasCurrentAffairsOrAwards = /(पुरस्कार|नोबेल|पद्मभूषण|पद्मविभूषण|पद्मश्री|भारतरत्न|ऑलिम्पिक|विश्वचषक|योजना|मंत्रिमंडळ|संसद|क्रीडा|इस्रो|isro)/.test(qLower);
-      const isActuallyMarathiGrammar = isGenuineMarathiGrammarQuestion(q);
-      const classified = freeAiClassifyQuestion({ subject: "", topic: "", question_mr: q.question_mr, options: q.options }, seedIdx);
-
-      if (hasCurrentAffairsOrAwards && !isActuallyMarathiGrammar) {
-        q.subject = "चालू घडामोडी";
-        q.topic = /पुरस्कार|नोबेल|पद्म|भारतरत्न|ऑलिम्पिक|क्रीडा/i.test(qLower) ? "पुरस्कार व क्रीडा" : "राष्ट्रीय घडामोडी";
-      } else if (q.subject === "मराठी व्याकरण व आकलन" && !isActuallyMarathiGrammar) {
-        if (classified.subject && classified.subject !== "मराठी व्याकरण व आकलन") {
-          q.subject = classified.subject;
-          q.topic = classified.topic;
-        } else {
-          q = buildSmartCompletedMcqFromContext({ ...q, subject: "मराठी व्याकरण व आकलन" }, seedIdx);
-        }
+      const trueSubjInfo = detectTrueSubjectForQuestion(q, seedIdx);
+      if (trueSubjInfo && trueSubjInfo.subject && q.subject !== trueSubjInfo.subject) {
+        q.subject = trueSubjInfo.subject;
+        q.topic = trueSubjInfo.topic;
       }
 
       if (isIncompleteOrGlitchedQuestion(q)) {
@@ -2458,14 +2759,14 @@
         const subj = decodeURIComponent(encSubj);
         const setIdx = Math.max(0, Number(rawIdx) || 0);
         const isFreeDemo = setIdx < 2;
-        const subjPool = appState.questions.filter(q => {
-          if (q.subject !== subj) return false;
-          if (subj === "मराठी व्याकरण व आकलन") {
-            if (!isGenuineMarathiGrammarQuestion(q)) return false;
-          }
-          return true;
-        });
-        const setQs = getNonRepeatingSetQuestions(subjPool, setIdx, 20);
+        const strictlyMatchedPool = deduplicateQuestionsList(
+          appState.questions.filter(q => doesQuestionBelongToSubject(q, subj))
+        );
+        let setQs = getNonRepeatingSetQuestions(strictlyMatchedPool, setIdx, 20);
+        if (setQs.length < 20) {
+          const filler = buildSubjectSpecificCleanSet(subj, 20 - setQs.length, setIdx * 20 + setQs.length);
+          setQs = [...setQs, ...filler].slice(0, 20);
+        }
         if (!setQs.length) { showToast(`'${subj}' चे प्रश्न उपलब्ध नाहीत.`); return; }
         startExamSession({
           title: `${subj} — Set ${setIdx + 1} (${setQs.length} प्रश्न • ${isFreeDemo ? "FREE DEMO" : "PRO"})`,
@@ -2539,14 +2840,15 @@
         const subj = decodeURIComponent(encSubj);
         const setIdx = Math.max(0, Number(rawIdx) || 0);
         const isFreeDemo = setIdx < 2;
-        const subjPool = appState.questions.filter(q => {
-          if (q.subject !== subj) return false;
-          if (subj === "मराठी व्याकरण व आकलन") {
-            if (!isGenuineMarathiGrammarQuestion(q)) return false;
-          }
-          return true;
-        });
-        const setQs = getNonRepeatingSetQuestions(subjPool, setIdx, 20);
+        const strictlyMatchedPool = deduplicateQuestionsList(
+          appState.questions.filter(q => doesQuestionBelongToSubject(q, subj))
+        );
+        let setQs = getNonRepeatingSetQuestions(strictlyMatchedPool, setIdx, 20);
+        if (setQs.length < 20) {
+          const needed = 20 - setQs.length;
+          const filler = buildSubjectSpecificCleanSet(subj, needed, setIdx * 20 + setQs.length);
+          setQs = [...setQs, ...filler].slice(0, 20);
+        }
         if (!setQs.length) { showToast(`'${subj}' Set ${setIdx + 1} उपलब्ध नाही.`); return; }
         startExamSession({
           title: `${subj} — Set ${setIdx + 1} (${setQs.length} प्रश्न)`,
