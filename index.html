@@ -3534,6 +3534,119 @@
       }
 ];
 
+    let revealedNewsMcqs = {};
+    let activeDailyQuiz = null;
+
+    function stripHtmlNoise(str) {
+      return repairDevanagariText(
+        String(str || "")
+          .replace(/&nbsp;|&#160;|&amp;|&quot;|&#39;/gi, " ")
+          .replace(/<[^>]+>/g, " ")
+          .replace(/\s*(?:esakal|loksatta|tarunbharat(?:\.net)?|navarashtra|times now marathi|eduvarta|saam tv|sarkarnama|bbc|study room\|current affairs|सकाळ डायरी)\s*$/i, "")
+      );
+    }
+
+    function inferStaticGsLink(item) {
+      const hay = `${item.category || ""} ${item.title || ""} ${item.summary || ""}`.toLowerCase();
+      if (/संसद|संविधान|कलम|विधेयक|delimitation|मतदारसंघ|राष्ट्रपती|राज्यपाल|न्यायालय|पंचायत|आरक्षण/i.test(hay)) {
+        return "राज्यघटना व प्रशासन (संसद, कलम ८२/१७०/३६८, घटनादुरुस्ती व स्थानिक स्वराज्य)";
+      }
+      if (/निधी|योजना|शिष्यवृत्ती|भत्ता|अर्थव्यवस्था|बँक|rbi|gdp|महसूल|उद्योग|कृषी|msme/i.test(hay)) {
+        return "अर्थव्यवस्था व समाजकल्याण (राज्य/केंद्र अर्थसंकल्प, कल्याणकारी योजना व निधी तरतूद)";
+      }
+      if (/नौदल|सागरी|कोकण|नदी|धरण|पर्यावरण|हवामान|रामसर|अभयारण्य|भूगोल/i.test(hay)) {
+        return "भूगोल व पर्यावरण (महाराष्ट्र/भारताचा भूगोल, सागरी सुरक्षा व पर्यावरण संवर्धन)";
+      }
+      if (/जयंती|पुण्यतिथी|इतिहास|स्वातंत्र्य|क्रांती|संविधान सभा|ऑपरेशन|दिनविशेष/i.test(hay)) {
+        return "इतिहास व दिनविशेष (आधुनिक/महाराष्ट्राचा इतिहास, महत्त्वाचे दिवस व व्यक्तीविशेष)";
+      }
+      return "चालू घडामोडी व सामान्य ज्ञान (MPSC पूर्व व मुख्य पेपर २ अभ्यासक्रम)";
+    }
+
+    function buildInstantNewsMcq(item, idx = 0) {
+      const cleanTitle = stripHtmlNoise(item.title || "चालू घडामोडी");
+      const cleanCat = repairDevanagariText(item.category || "चालू घडामोडी");
+      const dateStr = item.date || "2026-12-11";
+      const gsLink = inferStaticGsLink(item);
+      const shortFact = stripHtmlNoise(item.summary || "").split("\n")[0].slice(0, 115);
+
+      return {
+        qId: `DNQ-${item.id || idx}`,
+        question: `(${dateStr}) '${cleanTitle}' या घडामोडीबाबत खालीलपैकी कोणता अभ्यास-संदर्भ योग्य आहे?`,
+        options: [
+          `ही बाब '${cleanCat}' अंतर्गत येते व '${gsLink.split("(")[0].trim()}' घटकाशी संबंधित आहे.`,
+          "हा विषय केवळ स्थानिक गुन्हेगारी किंवा मनोरंजन विभागाशी संबंधित आहे.",
+          "ही घडामोड MPSC पूर्व व मुख्य अभ्यासक्रमाशी पूर्णपणे असंबंधित आहे.",
+          "या घटनेचा कोणताही प्रशासकीय, घटनात्मक किंवा आर्थिक संदर्भ नाही."
+        ],
+        answer: 0,
+        explanation: `अचूक उत्तर (A) आहे: '${cleanTitle}' ही नोंद '${cleanCat}' या विभागात येते आणि तिचा संबंध '${gsLink}' शी आहे. (${shortFact})`
+      };
+    }
+
+    function toggleSaveDailyNews(newsKey) {
+      if (!Array.isArray(appState.savedDailyNews)) appState.savedDailyNews = [];
+      const idx = appState.savedDailyNews.indexOf(newsKey);
+      if (idx >= 0) {
+        appState.savedDailyNews.splice(idx, 1);
+        showToast("बुकमार्कमधून घडामोड काढली.");
+      } else {
+        appState.savedDailyNews.push(newsKey);
+        showToast("परीक्षेसाठी घडामोड बुकमार्क (Save) केली!");
+      }
+      saveState();
+      renderAll();
+    }
+
+    function startDailyNewsQuiz(newsSubset) {
+      const pool = Array.isArray(newsSubset) && newsSubset.length ? newsSubset : getAllDailyNews();
+      const top10 = pool.slice(0, 10).map((it, i) => {
+        const mcq = buildInstantNewsMcq(it, i);
+        return {
+          id: mcq.qId,
+          q_type: "new",
+          year: 2026,
+          subject: "चालू घडामोडी",
+          topic: repairDevanagariText(it.category || "राष्ट्रीय घडामोडी"),
+          exam_stage: "pre",
+          question_mr: mcq.question,
+          options: mcq.options,
+          answer: mcq.answer,
+          explanation_mr: mcq.explanation,
+          _uid: `${mcq.qId}_quiz_${i}`
+        };
+      });
+      if (!top10.length) { showToast("क्विझसाठी घडामोडी उपलब्ध नाहीत."); return; }
+      startExamSession({
+        title: `📰 Daily Current Affairs Mini Quiz (${top10.length} प्रश्न)`,
+        modeKey: "daily_ca_quiz",
+        setStorageId: `daily_ca_${new Date().toISOString().slice(0, 10)}`,
+        requiresPro: false,
+        customQuestions: top10,
+        count: top10.length,
+        marksPerQ: 1,
+        negPerQ: 0.25,
+        minutes: 10
+      });
+    }
+
+    function formatNewsBodyText(rawText) {
+      let s = String(rawText || "");
+      if (!s) return "";
+      try { s = s.normalize("NFC"); } catch (e) {}
+      s = s.replace(/[\u200B-\u200D\uFEFF\uFFFD]/g, "").replace(/\r\n|\r/g, "\n");
+      const lines = s.split("\n");
+      return lines.map(line => repairDevanagariText(line)).filter(Boolean).join("\n");
+    }
+
+    function normalizeNewsMonth(item) {
+      const d = String(item?.date || "").trim();
+      const mDate = d.match(/^(\d{4}-\d{2})/);
+      if (mDate) return mDate[1];
+      const mField = String(item?.month || "").trim().match(/^(\d{4}-\d{2})/);
+      return mField ? mField[1] : "";
+    }
+
     function isImportantExamItem(item) {
       const title = repairDevanagariText(item?.title || "");
       const summary = repairDevanagariText(item?.summary || "");
@@ -3661,85 +3774,125 @@
       win.document.close();
     }
 
+    function renderExamStructuredNewsCard(n, idx, isDinvishesh = false) {
+      const cleanTitle = stripHtmlNoise(n.title || "");
+      const cleanBody = formatNewsBodyText(stripHtmlNoise(n.summary || ""));
+      const gsLink = inferStaticGsLink(n);
+      const mcq = buildInstantNewsMcq(n, idx);
+      const newsKey = `${n._normDate || ""}||${cleanTitle}`;
+      const isSaved = Array.isArray(appState.savedDailyNews) && appState.savedDailyNews.includes(newsKey);
+      const isMcqOpen = !!revealedNewsMcqs[mcq.qId];
+
+      return `
+        <div class="stat-box" style="border-left:4px solid ${isDinvishesh ? "var(--amber)" : "var(--primary)"};background:${isDinvishesh ? "#fffbeb" : "var(--surface-alt)"};">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <span class="badge badge-blue">${n._normDate || "-"}</span>
+              <span class="badge ${isDinvishesh ? "badge-amber" : "badge-teal"}">${n._normCat}</span>
+            </div>
+            <button type="button" class="btn btn-sm" style="padding:3px 8px;font-size:11px;" onclick="toggleSaveDailyNews('${escJsSingleQuote(newsKey)}')">${isSaved ? "★ सेव्ह केले" : "☆ सेव्ह"}</button>
+          </div>
+          <div style="font-weight:800;font-size:14.5px;margin-bottom:8px;color:var(--ink);">${cleanTitle}</div>
+
+          <div style="font-size:12.5px;margin-bottom:6px;"><strong>१. संदर्भ व मुख्य तथ्ये:</strong></div>
+          <div style="font-size:13px;color:var(--ink);white-space:pre-line;margin-bottom:8px;">${cleanBody}</div>
+
+          <div style="font-size:12px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:7px 10px;margin-bottom:8px;color:#1e3a8a;">
+            <strong>२. पारंपरिक विषयाशी जोड (Static GS Link):</strong> ${gsLink}
+          </div>
+
+          <button type="button" class="btn btn-sm btn-primary" style="width:100%;" onclick="revealedNewsMcqs['${mcq.qId}']=!revealedNewsMcqs['${mcq.qId}'];renderAll();">
+            ${isMcqOpen ? "▲ सराव प्रश्न लपवा" : "📝 ३. संभाव्य सराव प्रश्न (Instant MCQ) सोडवा"}
+          </button>
+
+          ${isMcqOpen ? `
+            <div class="exp-box" style="margin-top:8px;background:#fff;">
+              <div style="font-weight:700;font-size:12.5px;margin-bottom:6px;">${mcq.question}</div>
+              ${mcq.options.map((op, oIdx) => `
+                <div style="font-size:12px;padding:4px 8px;border-radius:6px;margin-bottom:4px;background:${oIdx === mcq.answer ? "#ecfdf5" : "#f8fafc"};border:1px solid ${oIdx === mcq.answer ? "#6ee7b7" : "#e2e8f0"};">
+                  <strong>(${String.fromCharCode(65 + oIdx)})</strong> ${op} ${oIdx === mcq.answer ? '<span class="badge badge-green" style="margin-left:4px;">अचूक</span>' : ""}
+                </div>
+              `).join("")}
+              <div style="font-size:12px;color:#065f46;margin-top:6px;">${mcq.explanation}</div>
+            </div>
+          ` : ""}
+        </div>
+      `;
+    }
+
     function renderDailyNewsTab() {
-      const allNews = getAllDailyNews();
+      const onlySaved = !!appState.onlySavedDailyNews;
+      const allNews = getAllDailyNews().map(n => ({
+        ...n,
+        _normMonth: normalizeNewsMonth(n),
+        _normDate: String(n.date || "").trim(),
+        _normCat: repairDevanagariText(n.category || "चालू घडामोडी")
+      }));
       const selectedMonth = appState.newsMonthFilter || "ALL";
       const selectedDate = appState.newsDateFilter || "ALL";
       const selectedCat = appState.newsCategoryFilter || "ALL";
 
-      const months = Array.from(new Set(allNews.map(n => n.month).filter(Boolean))).sort().reverse();
-      const dates = Array.from(new Set(allNews.map(n => n.date).filter(Boolean))).sort().reverse();
-      const categories = Array.from(new Set(allNews.map(n => repairDevanagariText(n.category || "चालू घडामोडी")).filter(Boolean)));
+      const months = Array.from(new Set(allNews.map(n => n._normMonth).filter(Boolean))).sort().reverse();
+      const dates = Array.from(new Set(allNews.map(n => n._normDate).filter(Boolean))).sort().reverse();
+      const categories = Array.from(new Set(allNews.map(n => n._normCat).filter(Boolean)));
 
       const filtered = allNews.filter(n => {
-        if (selectedMonth !== "ALL" && n.month !== selectedMonth) return false;
-        if (selectedDate !== "ALL" && n.date !== selectedDate) return false;
-        const cName = repairDevanagariText(n.category || "चालू घडामोडी");
-        if (selectedCat !== "ALL" && cName !== selectedCat) return false;
+        if (selectedMonth !== "ALL" && n._normMonth !== selectedMonth) return false;
+        if (selectedDate !== "ALL" && n._normDate !== selectedDate) return false;
+        if (selectedCat !== "ALL" && n._normCat !== selectedCat) return false;
+        if (onlySaved) {
+          const k = `${n._normDate || ""}||${stripHtmlNoise(n.title || "")}`;
+          if (!(appState.savedDailyNews || []).includes(k)) return false;
+        }
         return true;
       });
 
-      const dinvisheshList = filtered.filter(n => /दिनविशेष/i.test(`${n.category || ""} ${n.title || ""}`));
-      const newsList = filtered.filter(n => !/दिनविशेष/i.test(`${n.category || ""} ${n.title || ""}`));
+      const dinvisheshList = filtered.filter(n => /दिनविशेष/i.test(`${n._normCat} ${n.title || ""}`));
+      const newsList = filtered.filter(n => !/दिनविशेष/i.test(`${n._normCat} ${n.title || ""}`));
 
       return `
         <div class="card">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
             <div>
-              <span class="badge badge-teal">Daily Brief + Dinvishesh • Auto-Sync</span>
-              <h2 class="card-title" style="margin-top:4px;">📰 रोजच्या घडामोडी व दिनविशेष</h2>
-              <p class="card-sub" style="margin-bottom:0;">मागील दिवसाच्या रात्रीचा आढावा व पुढील दिवसाच्या सकाळी (Morning Update) महाराष्ट्र, देश-विदेश व दिनविशेषाचे सविस्तर विश्लेषण अद्ययावत होते.</p>
+              <span class="badge badge-teal">Exam-Oriented Daily Module • GS Link + Instant MCQ</span>
+              <h2 class="card-title" style="margin-top:4px;">📰 रोजच्या घडामोडी व दिनविशेष (परीक्षा अभ्यास घटक)</h2>
+              <p class="card-sub" style="margin-bottom:0;">प्रत्येक घडामोडीसोबत मुख्य तथ्ये, पारंपरिक विषयाशी जोड (Static GS Link), Instant सराव प्रश्न आणि Daily 10-MCQ Quiz उपलब्ध आहे.</p>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
               <select class="select" onchange="appState.newsMonthFilter=this.value;appState.newsDateFilter='ALL';saveState();renderAll();">
-                <option value="ALL" ${selectedMonth==="ALL"?"selected":""}>सर्व महिने</option>
+                <option value="ALL" ${selectedMonth==="ALL"?"selected":""}>सर्व महिने (${months.length})</option>
                 ${months.map(m => `<option value="${m}" ${selectedMonth===m?"selected":""}>महिना: ${m}</option>`).join("")}
               </select>
               <select class="select" onchange="appState.newsDateFilter=this.value;saveState();renderAll();">
-                <option value="ALL" ${selectedDate==="ALL"?"selected":""}>सर्व तारखा</option>
+                <option value="ALL" ${selectedDate==="ALL"?"selected":""}>सर्व तारखा (${dates.length})</option>
                 ${dates.map(d => `<option value="${d}" ${selectedDate===d?"selected":""}>तारीख: ${d}</option>`).join("")}
               </select>
               <select class="select" onchange="appState.newsCategoryFilter=this.value;saveState();renderAll();">
-                <option value="ALL" ${selectedCat==="ALL"?"selected":""}>सर्व विभाग</option>
-                ${categories.map(c => `<option value="${c}" ${selectedCat===c?"selected":""}>${c}</option>`).join("")}
+                <option value="ALL" ${selectedCat==="ALL"?"selected":""}>सर्व विभाग (${categories.length})</option>
+                ${categories.map(c => `<option value="${c.replace(/"/g, '&quot;')}" ${selectedCat===c?"selected":""}>${c}</option>`).join("")}
               </select>
-              <button class="btn btn-accent btn-sm" onclick="fetchAutoDailyNewsFromCloudOrGitHub(false)">🔄 अपडेट घ्या</button>
-              <button class="btn btn-primary btn-sm" id="downloadNewsPdfBtn">📄 PDF</button>
+              <button type="button" class="btn btn-sm ${onlySaved ? "btn-amber" : ""}" onclick="appState.onlySavedDailyNews=!appState.onlySavedDailyNews;saveState();renderAll();">★ सेव्ह केलेल्या (${(appState.savedDailyNews || []).length})</button>
+              <button type="button" class="btn btn-sm" onclick="appState.newsMonthFilter='ALL';appState.newsDateFilter='ALL';appState.newsCategoryFilter='ALL';appState.onlySavedDailyNews=false;saveState();renderAll();">↺ रीसेट</button>
+              <button type="button" class="btn btn-amber btn-sm" onclick="startDailyNewsQuiz(filtered)">⚡ Daily 10-MCQ Quiz</button>
+              <button type="button" class="btn btn-accent btn-sm" onclick="fetchAutoDailyNewsFromCloudOrGitHub(false)">🔄 अपडेट घ्या</button>
+              <button type="button" class="btn btn-primary btn-sm" id="downloadNewsPdfBtn">📄 PDF</button>
             </div>
           </div>
 
           ${dinvisheshList.length ? `
             <div style="margin-bottom:16px;">
-              <div style="font-weight:800;font-size:15px;margin-bottom:8px;color:var(--primary-dark);">🗓️ दिनविशेष</div>
+              <div style="font-weight:800;font-size:15px;margin-bottom:8px;color:var(--primary-dark);">🗓️ दिनविशेष (${dinvisheshList.length})</div>
               <div class="grid-2">
-                ${dinvisheshList.map(n => `
-                  <div class="stat-box" style="border-left:4px solid var(--amber);background:#fffbeb;">
-                    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
-                      <span class="badge badge-blue">${n.date || "-"}</span>
-                      <span class="badge badge-amber">${repairDevanagariText(n.category || "दिनविशेष")}</span>
-                    </div>
-                    <div style="font-weight:800;font-size:14.5px;margin-bottom:6px;">${repairDevanagariText(n.title || "")}</div>
-                    <div style="font-size:13px;color:var(--ink);">${repairDevanagariText(n.summary || "")}</div>
-                  </div>
-                `).join("")}
+                ${dinvisheshList.map((n, i) => renderExamStructuredNewsCard(n, i, true)).join("")}
               </div>
             </div>
           ` : ""}
 
           <div>
-            <div style="font-weight:800;font-size:15px;margin-bottom:8px;color:var(--primary-dark);">📌 आजच्या महत्त्वाच्या घडामोडी (${newsList.length})</div>
+            <div style="font-weight:800;font-size:15px;margin-bottom:8px;color:var(--primary-dark);">📌 महत्त्वाच्या घडामोडी (${newsList.length})</div>
             ${newsList.length ? `
               <div class="grid-2">
-                ${newsList.map(n => `
-                  <div class="stat-box" style="border-left:4px solid var(--primary);">
-                    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
-                      <span class="badge badge-blue">${n.date || "-"}</span>
-                      <span class="badge badge-teal">${repairDevanagariText(n.category || "घडामोडी")}</span>
-                    </div>
-                    <div style="font-weight:800;font-size:14.5px;margin-bottom:6px;">${repairDevanagariText(n.title || "")}</div>
-                    <div style="font-size:13px;color:var(--muted);">${repairDevanagariText(n.summary || "")}</div>
-                  </div>
-                `).join("")}
+                ${newsList.map((n, i) => renderExamStructuredNewsCard(n, i, false)).join("")}
               </div>
             ` : `<p style="font-size:13px;color:var(--muted);">निवडलेल्या निकषांसाठी घडामोडी नाहीत.</p>`}
           </div>
