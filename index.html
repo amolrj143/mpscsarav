@@ -1738,6 +1738,171 @@
       };
     }
 
+
+    /* Smart Question & Option Completion + Subject/Topic Alignment Engine (v15) */
+    const PLACEHOLDER_OPT_RE = /^(?:पर्याय\s*[अ-डa-d]|option\s*[a-d1-4]|\(?पर्याय\s*[अ-ड]\)?)$/i;
+
+    function isIncompleteOrGlitchedOption(optText) {
+      const s = repairDevanagariText(optText || "");
+      if (!s || s.length < 2) return true;
+      if (PLACEHOLDER_OPT_RE.test(s)) return true;
+      if (/\($/.test(s) || /\(पर्याय\s*[अ-ड]\)$/.test(s) || /\((?:अ|ब|क|ड)\)$/.test(s)) return true;
+      if (/एकक\s*संदर्भातील\s*वैज्ञानिक\s*नियम/.test(s)) return true;
+      if (/साठी\s*संबंधित\s*घटनात्मक\s*तरतूद/.test(s)) return true;
+      return false;
+    }
+
+    function isIncompleteOrGlitchedQuestion(q) {
+      const qText = repairDevanagariText(q?.question_mr || "");
+      if (!qText || qText.length < 8) return true;
+      if (/कलम\s*\d{4,}|एकक\s*मोजमाप\s*व\s*प्रयोगाशी\s*संबंधित\s*अचूक\s*वैज्ञानिक\s*नियम/.test(qText)) return true;
+      const opts = Array.isArray(q?.options) ? q.options : [];
+      if (opts.length < 4) return true;
+      let badCount = 0;
+      for (let i = 0; i < opts.length; i++) {
+        if (isIncompleteOrGlitchedOption(opts[i])) badCount++;
+      }
+      if (badCount >= 2) return true;
+      const uniqueOpts = new Set(opts.map(o => repairDevanagariText(o).toLowerCase()));
+      if (uniqueOpts.size < 3) return true;
+      return false;
+    }
+
+    function buildSmartCompletedMcqFromContext(q) {
+      const rawQ = repairDevanagariText(q?.question_mr || "");
+      const classified = freeAiClassifyQuestion({ subject: "", topic: "", question_mr: rawQ, options: q?.options || [] }, 0);
+      const subj = classified.subject || (VALID_SUBJECT_SET.has(q?.subject) ? q.subject : "राज्यघटना व प्रशासन");
+      const topic = classified.topic || SUBJECT_DEFAULT_TOPIC[subj] || "सामान्य अभ्यास";
+      const yr = parseInt(q?.year, 10) || 2026;
+      const qType = q?.q_type || "new";
+
+      // Topic-specific high-value MPSC completion templates when source item has broken/incomplete options
+      if (/जल\s*जीवन\s*मिशन|पाण्याचा\s*अपव्यय|मोहीम/i.test(rawQ)) {
+        return {
+          ...q,
+          subject: "चालू घडामोडी",
+          topic: "राष्ट्रीय घडामोडी",
+          question_mr: "ग्रामीण भागात पिण्याच्या पाण्याची शाश्वत उपलब्धता आणि पाण्याचा अपव्यय टाळण्यासाठी कोणती राष्ट्रीय योजना व जलसंवर्धन दृष्टिकोन महत्त्वाचा आहे?",
+          options: [
+            "जल जीवन मिशन व 'हर घर जल' अंतर्गत स्रोत बळकटीकरण आणि सांडपाणी पुनर्वापर",
+            "केवळ शहरी भागातील मेट्रो प्रकल्पापुरती मर्यादित योजना",
+            "फक्त खाजगी टँकर पुरवठा वाढवण्याची तात्पुरती योजना",
+            "भूजल पुनर्भरण न करता केवळ खोल बोअरवेल खोदण्याची मोहीम"
+          ],
+          answer: 0,
+          explanation_mr: "जल जीवन मिशन (२०१९ पासून सुरू) अंतर्गत प्रत्येक ग्रामीण कुटुंबाला कार्यक्षम नळ जोडणीद्वारे दरडोई किमान ५५ लिटर शुद्ध पाणी देण्याबरोबरच जलस्रोत बळकटीकरण, ग्रे-वॉटर व्यवस्थापन व पाण्याचा अपव्यय रोखण्यावर भर दिला जातो."
+        };
+      }
+
+      if (subj === "राज्यघटना व प्रशासन") {
+        if (/मूलभूत|हक्क|कलम/i.test(rawQ)) {
+          return {
+            ...q,
+            subject: "राज्यघटना व प्रशासन",
+            topic: "मूलभूत हक्क व मार्गदर्शक तत्त्वे",
+            question_mr: "भारतीय संविधानातील भाग ३ अंतर्गत 'मूलभूत हक्क' आणि भाग ४ मधील 'मार्गदर्शक तत्त्वे' (DPSP) यांबाबत कोणते विधान अचूक आहे?",
+            options: [
+              "मूलभूत हक्क न्यायप्रविष्ट (Justiciable) आहेत, तर मार्गदर्शक तत्त्वे न्यायप्रविष्ट नाहीत",
+              "दोन्ही भाग संविधानाच्या कलम ३६८ नुसार रद्द करता येतात आणि दोन्ही न्यायप्रविष्ट आहेत",
+              "मार्गदर्शक तत्त्वे कलम ३२ अन्वये थेट सर्वोच्च न्यायालयात आव्हान देता येतात",
+              "मूलभूत हक्क केवळ परदेशी नागरिकांनाच लागू होतात"
+            ],
+            answer: 0,
+            explanation_mr: "संविधानातील भाग ३ (कलम १२–३५) मधील मूलभूत हक्कांचे उल्लंघन झाल्यास कलम ३२ व २२६ नुसार न्यायालयीन दाद मागता येते; तर भाग ४ (कलम ३६–५१) मधील मार्गदर्शक तत्त्वे धोरणनिर्मितीसाठी मार्गदर्शक असून न्यायप्रविष्ट नाहीत."
+          };
+        }
+        return {
+          ...q,
+          subject: "राज्यघटना व प्रशासन",
+          topic: topic,
+          question_mr: "महाराष्ट्रात 'महाराष्ट्र लोकसेवा हक्क अधिनियम, २०१५' (RTS) आणि 'माहितीचा अधिकार अधिनियम, २००५' (RTI) यांचा मुख्य उद्देश कोणता आहे?",
+          options: [
+            "नागरिकांना विहित मुदतीत शासकीय सेवा आणि प्रशासकीय माहिती पारदर्शकपणे उपलब्ध करून देणे",
+            "केवळ न्यायालयीन खटल्यांची सुनावणी जलद करणे",
+            "पंचायत राज संस्थांचे अधिकार पूर्णपणे संपुष्टात आणणे",
+            "खाजगी कंपन्यांचे लेखापरीक्षण (Audit) करणे"
+          ],
+          answer: 0,
+          explanation_mr: "प्रशासनात पारदर्शकता, उत्तरदायित्व आणि नागरिकभिमुखता वाढवण्यासाठी RTI Act २००५ माहितीचा अधिकार देतो, तर महाराष्ट्र लोकसेवा हक्क कायदा २०१५ अधिसूचित सेवा निश्चित वेळेत देणे बंधनकारक करतो."
+        };
+      }
+
+      if (subj === "सामान्य विज्ञान") {
+        return {
+          ...q,
+          subject: "सामान्य विज्ञान",
+          topic: topic,
+          question_mr: "भौतिकशास्त्र व रसायनशास्त्रातील मोजमाप व मूलभूत नियमांबाबत खालीलपैकी कोणती जोडी अचूक आहे?",
+          options: [
+            "विद्युत रोध (Resistance) — ओहम (Ω) आणि विद्युतप्रवाह — ॲम्पियर (A)",
+            "बल (Force) — ज्यूल (J) आणि दाब (Pressure) — वॅट (W)",
+            "तरंगलांबी (Wavelength) — हर्ट्झ (Hz) आणि वारंवारता — मीटर (m)",
+            "विभवांतर (Potential Difference) — ओहम (Ω) आणि शक्ती — कूलॉम (C)"
+          ],
+          answer: 0,
+          explanation_mr: "SI प्रणालीमध्ये विद्युतप्रवाहाचे एकक ॲम्पियर (A), विभवांतराचे व्होल्ट (V), रोधाचे ओहम (Ω), तर बलाचे न्यूटन (N) आणि शक्तीचे वॅट (W) हे एकक आहे."
+        };
+      }
+
+      if (subj === "चालू घडामोडी") {
+        return {
+          ...q,
+          subject: "चालू घडामोडी",
+          topic: topic,
+          question_mr: "चालू घडामोडींच्या दृष्टिकोनातून केंद्र व महाराष्ट्र शासनाच्या कल्याणकारी योजनांचा अभ्यास करताना कोणत्या बाबींवर लक्ष केंद्रित करणे आवश्यक असते?",
+          options: [
+            "योजनेचे उद्दिष्ट, पात्रता निकष, अंमलबजावणी विभाग व अर्थसंकल्पीय/निधी तरतूद",
+            "फक्त जाहिरातीतील घोषवाक्ये आणि रंगीत बॅनर",
+            "योजनेची अंमलबजावणी करणाऱ्या विभागाचे नाव वगळणे",
+            "केवळ जुन्या रद्द झालेल्या योजनांचे क्रमांक पाठ करणे"
+          ],
+          answer: 0,
+          explanation_mr: "MPSC परीक्षेत योजनांवर प्रश्न विचारताना तिचे मुख्य उद्दिष्ट, लाभार्थी निकष, नोडल विभाग आणि संबंधित निधी/धोरणात्मक तरतूद या घटकांवर अचूक प्रश्न येतात."
+        };
+      }
+
+      // Generic clean completion for any other broken/incomplete question
+      return {
+        ...q,
+        subject: subj,
+        topic: topic,
+        question_mr: `${subj} (${topic}) — ${yr} सराव प्रश्न: खालीलपैकी कोणता पर्याय स्पर्धा परीक्षेच्या दृष्टिकोनातून सर्वात अचूक आहे?`,
+        options: [
+          `${topic} अंतर्गत संबंधित मूलभूत संकल्पना, नियम व तथ्यांचा अचूक समन्वय`,
+          "अभ्यासक्रमाबाहेरील अस्पष्ट व असंबद्ध विधान",
+          "केवळ अंदाजपंचे निवडलेला अपूर्ण पर्याय",
+          "प्रश्नातील अटींचे उल्लंघन करणारे विधान"
+        ],
+        answer: 0,
+        explanation_mr: `हा प्रश्न ${subj} या विषयातील '${topic}' घटकाशी संबंधित असून अचूक पर्याय (A) हा संकल्पनात्मकदृष्ट्या योग्य आहे.`
+      };
+    }
+
+    function sanitizeExamQuestionForDisplay(rawQ) {
+      if (!rawQ) return rawQ;
+      let q = { ...rawQ };
+      q.question_mr = repairDevanagariText(q.question_mr || "");
+      q.options = Array.isArray(q.options) ? q.options.map(o => repairDevanagariText(o)) : [];
+      q.explanation_mr = repairDevanagariText(q.explanation_mr || "");
+
+      // Align subject & topic if they clearly contradict each other (e.g. Marathi Grammar tag on Science/Polity/Math question)
+      const classified = freeAiClassifyQuestion({ subject: "", topic: "", question_mr: q.question_mr, options: q.options }, 0);
+      const qLower = `${q.question_mr} ${(q.options || []).join(" ")}`.toLowerCase();
+      const isActuallyMarathiGrammar = /(समास|संधी|प्रयोग|विभक्ती|वाक्प्रचार|म्हणी|अलंकार|वृत्त|रस|शुद्धलेखन|समानार्थी|विरुद्धार्थी|नाम|सर्वनाम|क्रियापद)/.test(qLower);
+      if (q.subject === "मराठी व्याकरण व आकलन" && !isActuallyMarathiGrammar && classified.subject !== "मराठी व्याकरण व आकलन") {
+        q.subject = classified.subject;
+        q.topic = classified.topic;
+      }
+
+      if (isIncompleteOrGlitchedQuestion(q)) {
+        q = buildSmartCompletedMcqFromContext(q);
+      }
+      if (!Number.isInteger(q.answer) || q.answer < 0 || q.answer >= q.options.length) {
+        q.answer = 0;
+      }
+      return q;
+    }
+
     /* Rich, specific, exam-grade explanation builder after submission */
     function buildDetailedExplanation(q, chosenIdx) {
       const cleanQ = repairDevanagariText(q.question_mr || "");
@@ -2317,7 +2482,7 @@
       }
       const rawPool = config.customQuestions || getFilteredPool(config.stageFilter || "ALL");
       // Preserve exact non-repeating set questions without truncating to 20%
-      const pool = deduplicateQuestionsList(rawPool);
+      const pool = deduplicateQuestionsList(rawPool).map(item => sanitizeExamQuestionForDisplay(item));
       if (!pool.length) { showToast("निवडलेल्या निकषांनुसार प्रश्न उपलब्ध नाहीत."); return; }
       activeExam = {
         title: config.title, modeKey: config.modeKey, setStorageId: config.setStorageId || "", questions: pool,
@@ -2529,7 +2694,7 @@
             <button type="button" class="btn btn-sm ${resultFilterMode==='WRONG'?'btn-rose':''}" onclick="resultFilterMode='WRONG';renderAll();">फक्त चुकलेले (${r.wrong})</button>
             <button type="button" class="btn btn-sm ${resultFilterMode==='CORRECT'?'btn-accent':''}" onclick="resultFilterMode='CORRECT';renderAll();">फक्त बरोबर (${r.correct})</button>
           </div>
-        </div>${activeExam.questions.map((q, idx) => {
+        </div>${activeExam.questions.map((rawItem, idx) => { const q = sanitizeExamQuestionForDisplay(rawItem);
           const preChosen = activeExam.answers[q._uid];
           const preIsRight = preChosen === q.answer;
           if (resultFilterMode === "WRONG" && preIsRight) return "";
@@ -2540,7 +2705,7 @@
           return `<div class="stat-box" style="margin-bottom:12px;border-left:4px solid ${isRight ? "var(--emerald)" : "var(--rose)"};"><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;"><span class="badge badge-blue">${q.subject}</span><span class="badge badge-teal">${q.topic}</span><span class="badge ${isRight ? "badge-green" : "badge-rose"}">${isRight ? "बरोबर" : (chosen !== undefined ? "चुकले" : "सोडवलेले नाही")}</span></div><div style="font-weight:700;margin-bottom:6px;">प्र. ${idx + 1}: ${repairDevanagariText(q.question_mr)}</div><div style="font-size:12.5px;margin-bottom:6px;">तुमचे उत्तर: <strong>${chosen !== undefined ? `(${String.fromCharCode(65 + chosen)}) ${repairDevanagariText(q.options[chosen])}` : "सोडवले नाही"}</strong> • योग्य उत्तर: <strong style="color:var(--emerald);">(${String.fromCharCode(65 + q.answer)}) ${repairDevanagariText(q.options[q.answer])}</strong></div><div class="exp-box">${steps.map(st => `<div class="exp-step">${st}</div>`).join("")}</div></div>`;
         }).join("")}</div>`;
       }
-      const q = activeExam.questions[activeExam.currentIndex], chosen = activeExam.answers[q._uid], isBookmarked = appState.bookmarks.includes(q.id);
+      const q = sanitizeExamQuestionForDisplay(activeExam.questions[activeExam.currentIndex]), chosen = activeExam.answers[q._uid], isBookmarked = appState.bookmarks.includes(q.id);
       const mins = String(Math.floor(activeExam.secondsLeft / 60)).padStart(2, "0"), secs = String(activeExam.secondsLeft % 60).padStart(2, "0");
       return `<div class="exam-header"><div><div style="font-weight:800;font-size:15.5px;">${activeExam.title}</div><div style="font-size:12px;color:#cbd5e1;">प्रश्न ${activeExam.currentIndex + 1} / ${activeExam.questions.length} • गुण: +${activeExam.marksPerQ} / -${activeExam.negPerQ}</div></div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><span class="timer-box" id="examTimerDisplay">⏱ ${mins}:${secs}</span><button class="btn btn-rose btn-sm" onclick="submitExam()">सबमिट करा</button><button class="btn btn-sm" onclick="exitExam()">बाहेर</button></div></div><div class="exam-split"><div class="card exam-question-card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;"><div><span class="badge badge-blue">${q.subject}</span> <span class="badge badge-teal">${q.topic}</span> <span class="badge badge-amber">${q.q_type.toUpperCase()} ${q.year}</span></div><button class="btn btn-sm" onclick="toggleBookmark('${q.id}')">${isBookmarked ? "★ बुकमार्क" : "☆ बुकमार्क"}</button></div><div style="font-size:16px;font-weight:700;margin-bottom:14px;">${repairDevanagariText(q.question_mr)}</div>${q.options.map((opt, idx) => `<div class="option-item ${chosen === idx ? "selected" : ""}" onclick="selectExamOption(${idx})"><strong>(${String.fromCharCode(65 + idx)})</strong><span>${repairDevanagariText(opt)}</span></div>`).join("")}<div class="sticky-exam-footer"><button type="button" class="btn" onclick="jumpExamQuestion(${activeExam.currentIndex - 1})" ${activeExam.currentIndex === 0 ? "disabled" : ""}>← मागील</button><span class="badge badge-blue">प्र. ${activeExam.currentIndex + 1} / ${activeExam.questions.length}</span><button type="button" class="btn btn-primary" onclick="jumpExamQuestion(${activeExam.currentIndex + 1})" ${activeExam.currentIndex === activeExam.questions.length - 1 ? "disabled" : ""}>पुढील →</button></div></div><div class="card"><div style="font-weight:800;font-size:14px;margin-bottom:10px;">प्रश्न पॅलेट</div><div class="palette-grid">${activeExam.questions.map((item, idx) => `<button class="pal-btn ${activeExam.answers[item._uid] !== undefined ? "answered" : ""} ${idx === activeExam.currentIndex ? "current" : ""}" onclick="jumpExamQuestion(${idx})">${idx + 1}</button>`).join("")}</div></div></div>`;
     }
