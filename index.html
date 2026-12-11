@@ -170,6 +170,9 @@
       .imp-set-item { padding:12px !important; }
     }
 
+
+    .exam-question-card { padding-bottom: 72px !important; }
+
     .sticky-exam-footer {
       position:sticky;bottom:10px;z-index:25;background:rgba(255,255,255,.96);
       backdrop-filter:blur(8px);border:1px solid #cbd5e1;border-radius:12px;
@@ -238,13 +241,13 @@
 
   <div class="nav-wrap">
     <div class="container nav-tabs" id="mainTabs">
-      <button class="tab-btn active" data-tab="dashboard" onclick="switchTab('dashboard')">🏠 डॅशबोर्ड व डेमो पेपर्स</button>
-      <button class="tab-btn" data-tab="pre" onclick="switchTab('pre')">📝 पूर्व व Year-wise PYQ</button>
-      <button class="tab-btn" data-tab="mains" onclick="switchTab('mains')">📚 मुख्य परीक्षा (Paper 1 & 2)</button>
-      <button class="tab-btn" data-tab="topics" onclick="switchTab('topics')">🎯 विषय व घटक सेट्स</button>
+      <button class="tab-btn active" data-tab="dashboard" onclick="switchTab('dashboard')">🏠 डॅशबोर्ड व डेमो</button>
+      <button class="tab-btn" data-tab="pre" onclick="switchTab('pre')">📝 पूर्व व PYQ</button>
+      <button class="tab-btn" data-tab="mains" onclick="switchTab('mains')">📚 मुख्य (Paper 1 & 2)</button>
+      <button class="tab-btn" data-tab="topics" onclick="switchTab('topics')">🎯 विषय व घटक</button>
       <button class="tab-btn" data-tab="mistakes" onclick="switchTab('mistakes')">📌 चूक व बुकमार्क</button>
-      <button class="tab-btn" data-tab="dailynews" onclick="switchTab('dailynews')">📰 रोजच्या घडामोडी व दिनविशेष</button>
-      <button class="tab-btn" data-tab="pdfs" onclick="switchTab('pdfs')">📄 PYQ पेपर PDFs</button>
+      <button class="tab-btn" data-tab="dailynews" onclick="switchTab('dailynews')">📰 घडामोडी व दिनविशेष</button>
+      <button class="tab-btn" data-tab="pdfs" onclick="switchTab('pdfs')">📄 PYQ PDFs</button>
       <button class="tab-btn" data-tab="leaderboard" onclick="switchTab('leaderboard')">🏆 गुणवत्ता यादी</button>
     </div>
   </div>
@@ -1430,7 +1433,11 @@
     function buildPdfItemFromName(rawName, idx = 0, extra = {}) {
       const cleanName = String(rawName || "").trim();
       const baseTitle = cleanName.split("/").pop().replace(/\.pdf$/i, "");
-      const cleanTitle = String(extra.title || baseTitle).replace(/\s+/g, " ").trim();
+      const cleanTitle = String(extra.title || baseTitle)
+        .replace(/OfTicer/gi, "Officer")
+        .replace(/paper\s*\.\s*(\d+)/gi, "Paper $1")
+        .replace(/\s+/g, " ")
+        .trim();
       const lowerName = `${cleanName} ${cleanTitle}`.toLowerCase();
       const cat = String(extra.category || "").toLowerCase();
       const isAnswerKey = extra.kind === "answer" || cat === "answer" || /(answer|ans|key|उत्तर|उत्तरतालिका)/i.test(lowerName);
@@ -2535,7 +2542,7 @@
       }
       const q = activeExam.questions[activeExam.currentIndex], chosen = activeExam.answers[q._uid], isBookmarked = appState.bookmarks.includes(q.id);
       const mins = String(Math.floor(activeExam.secondsLeft / 60)).padStart(2, "0"), secs = String(activeExam.secondsLeft % 60).padStart(2, "0");
-      return `<div class="exam-header"><div><div style="font-weight:800;font-size:15.5px;">${activeExam.title}</div><div style="font-size:12px;color:#cbd5e1;">प्रश्न ${activeExam.currentIndex + 1} / ${activeExam.questions.length} • गुण: +${activeExam.marksPerQ} / -${activeExam.negPerQ}</div></div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><span class="timer-box" id="examTimerDisplay">⏱ ${mins}:${secs}</span><button class="btn btn-rose btn-sm" onclick="submitExam()">सबमिट करा</button><button class="btn btn-sm" onclick="exitExam()">बाहेर</button></div></div><div class="exam-split"><div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;"><div><span class="badge badge-blue">${q.subject}</span> <span class="badge badge-teal">${q.topic}</span> <span class="badge badge-amber">${q.q_type.toUpperCase()} ${q.year}</span></div><button class="btn btn-sm" onclick="toggleBookmark('${q.id}')">${isBookmarked ? "★ बुकमार्क" : "☆ बुकमार्क"}</button></div><div style="font-size:16px;font-weight:700;margin-bottom:14px;">${repairDevanagariText(q.question_mr)}</div>${q.options.map((opt, idx) => `<div class="option-item ${chosen === idx ? "selected" : ""}" onclick="selectExamOption(${idx})"><strong>(${String.fromCharCode(65 + idx)})</strong><span>${repairDevanagariText(opt)}</span></div>`).join("")}<div class="sticky-exam-footer"><button type="button" class="btn" onclick="jumpExamQuestion(${activeExam.currentIndex - 1})" ${activeExam.currentIndex === 0 ? "disabled" : ""}>← मागील</button><span class="badge badge-blue">प्र. ${activeExam.currentIndex + 1} / ${activeExam.questions.length}</span><button type="button" class="btn btn-primary" onclick="jumpExamQuestion(${activeExam.currentIndex + 1})" ${activeExam.currentIndex === activeExam.questions.length - 1 ? "disabled" : ""}>पुढील →</button></div></div><div class="card"><div style="font-weight:800;font-size:14px;margin-bottom:10px;">प्रश्न पॅलेट</div><div class="palette-grid">${activeExam.questions.map((item, idx) => `<button class="pal-btn ${activeExam.answers[item._uid] !== undefined ? "answered" : ""} ${idx === activeExam.currentIndex ? "current" : ""}" onclick="jumpExamQuestion(${idx})">${idx + 1}</button>`).join("")}</div></div></div>`;
+      return `<div class="exam-header"><div><div style="font-weight:800;font-size:15.5px;">${activeExam.title}</div><div style="font-size:12px;color:#cbd5e1;">प्रश्न ${activeExam.currentIndex + 1} / ${activeExam.questions.length} • गुण: +${activeExam.marksPerQ} / -${activeExam.negPerQ}</div></div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><span class="timer-box" id="examTimerDisplay">⏱ ${mins}:${secs}</span><button class="btn btn-rose btn-sm" onclick="submitExam()">सबमिट करा</button><button class="btn btn-sm" onclick="exitExam()">बाहेर</button></div></div><div class="exam-split"><div class="card exam-question-card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;"><div><span class="badge badge-blue">${q.subject}</span> <span class="badge badge-teal">${q.topic}</span> <span class="badge badge-amber">${q.q_type.toUpperCase()} ${q.year}</span></div><button class="btn btn-sm" onclick="toggleBookmark('${q.id}')">${isBookmarked ? "★ बुकमार्क" : "☆ बुकमार्क"}</button></div><div style="font-size:16px;font-weight:700;margin-bottom:14px;">${repairDevanagariText(q.question_mr)}</div>${q.options.map((opt, idx) => `<div class="option-item ${chosen === idx ? "selected" : ""}" onclick="selectExamOption(${idx})"><strong>(${String.fromCharCode(65 + idx)})</strong><span>${repairDevanagariText(opt)}</span></div>`).join("")}<div class="sticky-exam-footer"><button type="button" class="btn" onclick="jumpExamQuestion(${activeExam.currentIndex - 1})" ${activeExam.currentIndex === 0 ? "disabled" : ""}>← मागील</button><span class="badge badge-blue">प्र. ${activeExam.currentIndex + 1} / ${activeExam.questions.length}</span><button type="button" class="btn btn-primary" onclick="jumpExamQuestion(${activeExam.currentIndex + 1})" ${activeExam.currentIndex === activeExam.questions.length - 1 ? "disabled" : ""}>पुढील →</button></div></div><div class="card"><div style="font-weight:800;font-size:14px;margin-bottom:10px;">प्रश्न पॅलेट</div><div class="palette-grid">${activeExam.questions.map((item, idx) => `<button class="pal-btn ${activeExam.answers[item._uid] !== undefined ? "answered" : ""} ${idx === activeExam.currentIndex ? "current" : ""}" onclick="jumpExamQuestion(${idx})">${idx + 1}</button>`).join("")}</div></div></div>`;
     }
 
         function isSetSolved(setId) {
@@ -2903,7 +2910,7 @@
         <div class="card imp-sets-card" style="margin-top:14px;border-left:4px solid var(--amber);">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
             <div>
-              <span class="badge badge-amber">IMP QUESTION SETS • ${pool.length} प्रश्न (${totalSets} पेपर्स)</span>
+              <span class="badge badge-amber">IMP QUESTION SETS • ${Math.min(pool.length, totalSets * 100)} प्रश्न (${totalSets} पेपर्स)</span>
               <h2 class="card-title" style="margin-top:4px;">⭐ IMP प्रश्न संच (स्वतंत्र पेपर्स)</h2>
               <p class="card-sub" style="margin-bottom:0;">Admin मधून अपलोड केलेले IMP प्रश्न येथे वेगळे पेपर्स म्हणून दिले आहेत.</p>
             </div>
@@ -3167,7 +3174,7 @@
           </div>
 
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
-            ${MPSC_SUBJECTS.map((s, sIdx) => `<button type="button" class="btn btn-sm ${s.key === focusSubj ? "btn-accent" : ""}" onclick="selectTopicSubject(MPSC_SUBJECTS[${sIdx}].key)">${s.key} (${subjectTotals[s.key] || 0})</button>`).join("")}
+            ${MPSC_SUBJECTS.filter(s => s && s.key).map((s, sIdx) => `<button type="button" class="btn btn-sm ${s.key === focusSubj ? "btn-accent" : ""}" onclick="selectTopicSubject('${encodeURIComponent(s.key)}')">${s.key} (${subjectTotals[s.key] || 0})</button>`).join("")}
           </div>
 
           <div class="grid-2">
@@ -3598,7 +3605,27 @@
       }
     ];
 
-        let revealedNewsMcqs = {};
+    
+    let selectedNewsMcqChoice = {};
+
+    function normalizeSmartNewsCategory(rawCat, titleText = "") {
+      const c = repairDevanagariText(rawCat || "");
+      const hay = `${c} ${titleText}`.toLowerCase();
+      if (/दिनविशेष/i.test(hay)) return "दिनविशेष";
+      if (/महाराष्ट्र|योजना|शिष्यवृत्ती|भत्ता|लाडकी बहीण|दिव्यांग|सिंचन|उद्योग/i.test(hay)) return "महाराष्ट्र शासन व योजना";
+      if (/संसद|संविधान|कलम|विधेयक|delimitation|मतदारसंघ|न्यायालय|पंचायत|आरक्षण/i.test(hay)) return "संसद व राज्यघटना";
+      if (/अर्थव्यवस्था|बँक|rbi|निधी|कर|msme|व्यापार/i.test(hay)) return "अर्थव्यवस्था व बँकिंग";
+      if (/विज्ञान|तंत्रज्ञान|इस्रो|isro|पर्यावरण|रामसर|ऊर्जा|आरोग्य|मृदा/i.test(hay)) return "विज्ञान व पर्यावरण";
+      if (/नौदल|संरक्षण|आंतरराष्ट्रीय|जागतिक|क्रीडा|पुरस्कार/i.test(hay)) return "राष्ट्रीय, आंतरराष्ट्रीय व संरक्षण";
+      return c.split("•")[0].trim() || "चालू घडामोडी";
+    }
+
+    function pickInstantNewsOption(qId, optIdx) {
+      selectedNewsMcqChoice[qId] = optIdx;
+      renderAll();
+    }
+
+    let revealedNewsMcqs = {};
     let activeDailyQuiz = null;
 
     function stripHtmlNoise(str) {
@@ -3699,7 +3726,8 @@
       if (!s) return "";
       try { s = s.normalize("NFC"); } catch (e) {}
       s = s.replace(/[\u200B-\u200D\uFEFF\uFFFD]/g, "").replace(/\r\n|\r/g, "\n");
-      const lines = s.split("\n");
+      const expanded = s.replace(/\s*•\s*/g, "\n• ");
+      const lines = expanded.split("\n");
       return lines.map(line => repairDevanagariText(line)).filter(Boolean).join("\n");
     }
 
@@ -3846,6 +3874,9 @@
       const newsKey = `${n._normDate || ""}||${cleanTitle}`;
       const isSaved = Array.isArray(appState.savedDailyNews) && appState.savedDailyNews.includes(newsKey);
       const isMcqOpen = !!revealedNewsMcqs[mcq.qId];
+      const chosenOpt = selectedNewsMcqChoice[mcq.qId];
+      const hasAnswered = chosenOpt !== undefined && chosenOpt !== null;
+      const isCorrectChoice = hasAnswered && chosenOpt === mcq.answer;
 
       return `
         <div class="stat-box" style="border-left:4px solid ${isDinvishesh ? "var(--amber)" : "var(--primary)"};background:${isDinvishesh ? "#fffbeb" : "var(--surface-alt)"};">
@@ -3872,12 +3903,23 @@
           ${isMcqOpen ? `
             <div class="exp-box" style="margin-top:8px;background:#fff;">
               <div style="font-weight:700;font-size:12.5px;margin-bottom:6px;">${mcq.question}</div>
-              ${mcq.options.map((op, oIdx) => `
-                <div style="font-size:12px;padding:4px 8px;border-radius:6px;margin-bottom:4px;background:${oIdx === mcq.answer ? "#ecfdf5" : "#f8fafc"};border:1px solid ${oIdx === mcq.answer ? "#6ee7b7" : "#e2e8f0"};">
-                  <strong>(${String.fromCharCode(65 + oIdx)})</strong> ${op} ${oIdx === mcq.answer ? '<span class="badge badge-green" style="margin-left:4px;">अचूक</span>' : ""}
+              ${mcq.options.map((op, oIdx) => {
+                let bg = "#f8fafc", brd = "#e2e8f0", tag = "";
+                if (hasAnswered) {
+                  if (oIdx === mcq.answer) { bg = "#ecfdf5"; brd = "#6ee7b7"; tag = '<span class="badge badge-green" style="margin-left:4px;">अचूक</span>'; }
+                  else if (oIdx === chosenOpt) { bg = "#fef2f2"; brd = "#fca5a5"; tag = '<span class="badge badge-rose" style="margin-left:4px;">तुमचा पर्याय</span>'; }
+                }
+                return `
+                  <div style="font-size:12px;padding:6px 8px;border-radius:6px;margin-bottom:4px;background:${bg};border:1px solid ${brd};cursor:pointer;" onclick="pickInstantNewsOption('${mcq.qId}', ${oIdx})">
+                    <strong>(${String.fromCharCode(65 + oIdx)})</strong> ${op} ${tag}
+                  </div>
+                `;
+              }).join("")}
+              ${hasAnswered ? `
+                <div style="font-size:12px;color:${isCorrectChoice ? "#065f46" : "#991b1b"};margin-top:6px;">
+                  <strong>${isCorrectChoice ? "✅ बरोबर!" : "❌ चुकले — "}</strong> ${mcq.explanation}
                 </div>
-              `).join("")}
-              <div style="font-size:12px;color:#065f46;margin-top:6px;">${mcq.explanation}</div>
+              ` : `<div style="font-size:11.5px;color:var(--muted);margin-top:4px;">* उत्तर तपासण्यासाठी वरीलपैकी कोणत्याही पर्यायावर क्लिक करा.</div>`}
             </div>
           ` : ""}
         </div>
@@ -3890,7 +3932,7 @@
         ...n,
         _normMonth: normalizeNewsMonth(n),
         _normDate: String(n.date || "").trim(),
-        _normCat: repairDevanagariText(n.category || "चालू घडामोडी")
+        _normCat: normalizeSmartNewsCategory(n.category || "चालू घडामोडी", n.title || "")
       }));
       const selectedMonth = appState.newsMonthFilter || "ALL";
       const selectedDate = appState.newsDateFilter || "ALL";
