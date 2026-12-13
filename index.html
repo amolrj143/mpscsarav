@@ -3357,26 +3357,41 @@
     }
 
     function handleSubjectWiseJsonUpload(event, explicitSubj = null) {
-      const file = event.target.files?.[0];
-      if (!file) return;
+      const filesList = Array.from(event.target.files || []);
+      if (!filesList.length) return;
       const selectedSubj = explicitSubj || document.getElementById("adminUploadSubjectSelect")?.value || "";
       const selectedType = document.getElementById("adminUploadQTypeSelect")?.value || "pyq";
       const replaceExisting = document.getElementById("adminUploadReplaceSubjectCheck")?.checked || false;
 
       if (!selectedSubj || !VALID_SUBJECT_SET.has(selectedSubj)) {
         showToast("कृपया वैध विषय निवडा.");
+        event.target.value = "";
         return;
       }
 
-      showToast(`'${selectedSubj}' विषयाची JSON फाइल वाचत आहे...`);
-      const reader = new FileReader();
-      reader.onload = async () => {
+      showToast(`'${selectedSubj}' साठी ${filesList.length} JSON फाइल(s) जोडत आहे...`);
+
+      const readSingleFile = (fileObj) => new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(reader.result);
+            const arr = Array.isArray(parsed) ? parsed : (parsed.questions || []);
+            resolve({ fileName: fileObj.name || "part.json", arr: Array.isArray(arr) ? arr : [] });
+          } catch (err) {
+            reject(new Error(`${fileObj.name}: ${err.message}`));
+          }
+        };
+        reader.onerror = () => reject(new Error(`${fileObj.name} वाचता आली नाही.`));
+        reader.readAsText(fileObj, "utf-8");
+      });
+
+      (async () => {
         try {
-          const parsed = JSON.parse(reader.result);
-          const arr = Array.isArray(parsed) ? parsed : (parsed.questions || []);
-          if (!Array.isArray(arr) || !arr.length) {
-            showToast("JSON फाइलमध्ये प्रश्न आढळले नाहीत.");
-            return;
+          const allFilePayloads = [];
+          for (const fObj of filesList) {
+            const payload = await readSingleFile(fObj);
+            allFilePayloads.push(payload);
           }
 
           let baseList = Array.isArray(appState.questions) ? [...appState.questions] : [];
@@ -3385,22 +3400,43 @@
           }
 
           const byId = new Map(baseList.map(q => [String(q.id).trim(), q]));
+          const seenExactIds = new Set(Array.from(byId.keys()).map(k => k.toLowerCase()));
           const subPrefix = selectedSubj.replace(/[^\u0900-\u097Fa-zA-Z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 14);
-          let added = 0, updated = 0;
 
-          for (let i = 0; i < arr.length; i++) {
-            const raw = arr[i];
-            const norm = normalizeQuestion(raw, i, selectedType, selectedSubj);
-            const rawId = String(raw.id || `${selectedType.toUpperCase()}-${i + 1}`).trim();
-            const safeId = rawId.startsWith(subPrefix + "_") ? rawId : `${subPrefix}_${rawId}`;
-            const itemToSave = { ...norm, id: safeId, subject: selectedSubj };
+          let totalAdded = 0;
+          let totalUpdated = 0;
+          let totalSkippedDup = 0;
 
-            if (byId.has(safeId)) {
-              byId.set(safeId, itemToSave);
-              updated++;
-            } else {
-              byId.set(safeId, itemToSave);
-              added++;
+          for (let fIdx = 0; fIdx < allFilePayloads.length; fIdx++) {
+            const { fileName, arr } = allFilePayloads[fIdx];
+            const fileTag = fileName.replace(/\.json$/i, "").replace(/[^\u0900-\u097Fa-zA-Z0-9]+/g, "_").slice(0, 10) || `p${fIdx + 1}`;
+
+            for (let i = 0; i < arr.length; i++) {
+              const raw = arr[i];
+              const norm = normalizeQuestion(raw, i, selectedType, selectedSubj);
+              const rawId = String(raw.id || `${selectedType.toUpperCase()}-${i + 1}`).trim();
+              let candidateId = rawId.startsWith(subPrefix + "_") ? rawId : `${subPrefix}_${rawId}`;
+
+              if (byId.has(candidateId)) {
+                const existingQ = byId.get(candidateId);
+                const sameQText = normalizeQuestionOnlyKey(existingQ.question_mr || "") === normalizeQuestionOnlyKey(norm.question_mr || "");
+                if (sameQText) {
+                  totalSkippedDup++;
+                  continue;
+                }
+                candidateId = `${subPrefix}_${fileTag}_${i + 1}_${rawId}`;
+              }
+
+              let counter = 1;
+              let finalId = candidateId;
+              while (seenExactIds.has(finalId.toLowerCase())) {
+                finalId = `${candidateId}_${counter++}`;
+              }
+
+              const itemToSave = { ...norm, id: finalId, subject: selectedSubj };
+              byId.set(finalId, itemToSave);
+              seenExactIds.add(finalId.toLowerCase());
+              totalAdded++;
             }
           }
 
@@ -3408,14 +3444,15 @@
           await saveQuestionsChunked(appState.questions);
           saveState();
           renderAll();
-          showToast(`✅ '${selectedSubj}': ${added} नवीन व ${updated} अपडेट प्रश्न लोड झाले! (मिक्स न होता फक्त याच विषयात सेव्ह)`);
-        } catch (e) {
-          showToast("अवैध JSON फाइल: " + e.message);
+          showToast(
+            `✅ '${selectedSubj}' (${filesList.length} फाइल): +${totalAdded} नवीन प्रश्न जोडले, ${totalUpdated} अपडेट, ${totalSkippedDup} डुप्लिकेट वगळले! एकूण विषय प्रश्न: ${appState.questions.filter(q => q.subject === selectedSubj).length}`
+          );
+        } catch (err) {
+          showToast("JSON अपलोड त्रुटी: " + err.message);
         } finally {
           event.target.value = "";
         }
-      };
-      reader.readAsText(file, "utf-8");
+      })();
     }
 
     function addPdfEntry() {
@@ -5126,10 +5163,10 @@ function renderLeaderboardTab() {
                   <option value="pyq">PYQ + सराव प्रश्न (PYQ)</option>
                   <option value="new">नवीन सराव प्रश्न (NEW)</option>
                 </select>
-                <input type="file" accept=".json" class="input" onchange="handleSubjectWiseJsonUpload(event)" />
+                <input type="file" accept=".json" multiple class="input" onchange="handleSubjectWiseJsonUpload(event)" />
               </div>
               <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;margin-bottom:10px;cursor:pointer;">
-                <input type="checkbox" id="adminUploadReplaceSubjectCheck" checked />
+                <input type="checkbox" id="adminUploadReplaceSubjectCheck" />
                 या विषयाचे जुने प्रश्न बदलून नवीन फाइलचेच प्रश्न ठेवा (Replace this subject)
               </label>
               <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -5152,7 +5189,7 @@ function renderLeaderboardTab() {
                     <td style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
                       <label class="btn btn-primary btn-sm" style="cursor:pointer;">
                         📥 JSON अपलोड
-                        <input type="file" accept=".json" style="display:none;" onchange="handleSubjectWiseJsonUpload(event, decodeURIComponent('${enc}'))" />
+                        <input type="file" accept=".json" multiple style="display:none;" onchange="handleSubjectWiseJsonUpload(event, decodeURIComponent('${enc}'))" />
                       </label>
                       <button type="button" class="btn btn-sm" ${c===0?"disabled":""} onclick="clearSingleSubjectQuestions(decodeURIComponent('${enc}'))">🗑️ साफ करा</button>
                     </td>
