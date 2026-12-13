@@ -3337,11 +3337,29 @@
       reader.readAsText(file);
     }
 
+    async function deleteCloudQuestionsByFilter(queryParams) {
+      if (!appState.supabaseUrl || !appState.supabaseKey) return false;
+      try {
+        const res = await fetch(`${appState.supabaseUrl}/rest/v1/mpsc_questions?${queryParams}`, {
+          method: "DELETE",
+          headers: {
+            apikey: appState.supabaseKey,
+            Authorization: `Bearer ${appState.supabaseKey}`,
+            Prefer: "return=minimal"
+          }
+        });
+        return res.ok;
+      } catch (e) {
+        return false;
+      }
+    }
+
     async function clearNonImpQuestionsOnly() {
       const beforeCount = (appState.questions || []).length;
       appState.questions = (appState.questions || []).filter(q => q.q_type === "imp");
       await saveQuestionsChunked(appState.questions);
       saveState();
+      await deleteCloudQuestionsByFilter("q_type=neq.imp");
       renderAll();
       showToast(`जुने Combine PYQ/नवीन प्रश्न (${beforeCount - appState.questions.length}) काढून टाकले! IMP संच (${getImpPool().length}) सुरक्षित आहेत.`);
     }
@@ -3352,6 +3370,7 @@
       appState.questions = (appState.questions || []).filter(q => q.subject !== target || q.q_type === "imp");
       await saveQuestionsChunked(appState.questions);
       saveState();
+      await deleteCloudQuestionsByFilter(`subject=eq.${encodeURIComponent(target)}&q_type=neq.imp`);
       renderAll();
       showToast(`'${target}' विषयाचे ${beforeCount - appState.questions.length} जुने प्रश्न काढून टाकले.`);
     }
