@@ -1755,7 +1755,7 @@
       showToast(`पूर्ण! ${appState.questions.length} अचूक व स्वच्छ प्रश्न तयार झाले.`);
     }
 
-    function normalizeQuestion(raw, idx = 0, forcedType = null) {
+    function normalizeQuestion(raw, idx = 0, forcedType = null, forcedSubject = null) {
       const qText = repairDevanagariText(raw.question_mr || raw.question || raw.text || "");
       let rawOpts = raw.options || raw.choices || [raw.option1, raw.option2, raw.option3, raw.option4].filter(Boolean);
       let opts = Array.isArray(rawOpts) && rawOpts.length >= 2 ? rawOpts.map(repairDevanagariText) : ["पर्याय अ", "पर्याय ब", "पर्याय क", "पर्याय ड"];
@@ -1764,14 +1764,20 @@
       const qType = forcedType || (String(raw.q_type || raw.type || "pyq").toLowerCase().includes("new") ? "new" : "pyq");
       const year = parseInt(raw.year, 10) || (qType === "new" ? 2026 : 2023);
 
-      const rawSubj = mapLegacySubjectName(raw.subject) || (VALID_SUBJECT_SET.has(raw.subject) ? raw.subject : "");
-      const rawTopic = (raw.topic || "").trim();
-      const hasValidTopic = rawSubj && rawTopic && TOPIC_KEYWORDS[rawSubj] && Object.prototype.hasOwnProperty.call(TOPIC_KEYWORDS[rawSubj], rawTopic);
+      const lockedSubj = (forcedSubject && VALID_SUBJECT_SET.has(forcedSubject))
+        ? forcedSubject
+        : (mapLegacySubjectName(raw.subject) || (VALID_SUBJECT_SET.has(raw.subject) ? raw.subject : ""));
 
-      const autoGuess = freeAiClassifyQuestion({ subject: "", topic: "", question_mr: qText, options: opts }, idx);
-      const classified = (autoGuess.subject === "अंकगणित व बुद्धिमत्ता" && rawSubj !== "अंकगणित व बुद्धिमत्ता")
-        ? autoGuess
-        : (hasValidTopic ? { subject: rawSubj, topic: rawTopic } : autoGuess);
+      let classified;
+      if (lockedSubj) {
+        const rawTopic = (raw.topic || "").trim();
+        const validTopic = (rawTopic && TOPIC_KEYWORDS[lockedSubj] && Object.prototype.hasOwnProperty.call(TOPIC_KEYWORDS[lockedSubj], rawTopic))
+          ? rawTopic
+          : SUBJECT_DEFAULT_TOPIC[lockedSubj];
+        classified = { subject: lockedSubj, topic: validTopic };
+      } else {
+        classified = freeAiClassifyQuestion({ subject: "", topic: "", question_mr: qText, options: opts }, idx);
+      }
 
       let stage = raw.exam_stage || "both";
       if (classified.subject === "मराठी व्याकरण व आकलन" || classified.subject === "इंग्रजी व्याकरण व आकलन") stage = "mains1";
@@ -1782,7 +1788,6 @@
         explanation_mr: repairDevanagariText(raw.explanation_mr || raw.explanation || "")
       };
     }
-
 
     /* Smart Question & Option Completion + Subject/Topic Alignment Engine (v15) */
     const PLACEHOLDER_OPT_RE = /^(?:पर्याय\s*[अ-डa-d]|option\s*[a-d1-4]|\(?पर्याय\s*[अ-ड]\)?)$/i;
@@ -2291,6 +2296,10 @@
     }
 
     function resolveAuthoritativeSubject(q, seedIdx = 0) {
+      if (q && VALID_SUBJECT_SET.has(q.subject)) {
+        const t = (q.topic && TOPIC_KEYWORDS[q.subject]?.[q.topic]) ? q.topic : SUBJECT_DEFAULT_TOPIC[q.subject];
+        return { subject: q.subject, topic: t };
+      }
       const qText = repairDevanagariText(q?.question_mr || "");
       const opts = Array.isArray(q?.options) ? q.options.map(o => repairDevanagariText(o)) : [];
       const candidate = { ...q, question_mr: qText, options: opts };
@@ -2545,10 +2554,12 @@
       q.options = Array.isArray(q.options) ? q.options.map(o => repairDevanagariText(o)) : [];
       q.explanation_mr = repairDevanagariText(q.explanation_mr || "");
 
-      const trueSubjInfo = detectTrueSubjectForQuestion(q, seedIdx);
-      if (trueSubjInfo && trueSubjInfo.subject && q.subject !== trueSubjInfo.subject) {
-        q.subject = trueSubjInfo.subject;
-        q.topic = trueSubjInfo.topic;
+      if (!VALID_SUBJECT_SET.has(q.subject)) {
+        const trueSubjInfo = detectTrueSubjectForQuestion(q, seedIdx);
+        if (trueSubjInfo && trueSubjInfo.subject) {
+          q.subject = trueSubjInfo.subject;
+          q.topic = trueSubjInfo.topic;
+        }
       }
 
       if (isIncompleteOrGlitchedQuestion(q)) {
@@ -3324,6 +3335,87 @@
         } catch (e) { showToast("अवैध JSON फाइल: " + e.message); }
       };
       reader.readAsText(file);
+    }
+
+    async function clearNonImpQuestionsOnly() {
+      const beforeCount = (appState.questions || []).length;
+      appState.questions = (appState.questions || []).filter(q => q.q_type === "imp");
+      await saveQuestionsChunked(appState.questions);
+      saveState();
+      renderAll();
+      showToast(`जुने Combine PYQ/नवीन प्रश्न (${beforeCount - appState.questions.length}) काढून टाकले! IMP संच (${getImpPool().length}) सुरक्षित आहेत.`);
+    }
+
+    async function clearSingleSubjectQuestions(subjKey) {
+      const target = safeSubjectName(subjKey);
+      const beforeCount = (appState.questions || []).length;
+      appState.questions = (appState.questions || []).filter(q => q.subject !== target || q.q_type === "imp");
+      await saveQuestionsChunked(appState.questions);
+      saveState();
+      renderAll();
+      showToast(`'${target}' विषयाचे ${beforeCount - appState.questions.length} जुने प्रश्न काढून टाकले.`);
+    }
+
+    function handleSubjectWiseJsonUpload(event, explicitSubj = null) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const selectedSubj = explicitSubj || document.getElementById("adminUploadSubjectSelect")?.value || "";
+      const selectedType = document.getElementById("adminUploadQTypeSelect")?.value || "pyq";
+      const replaceExisting = document.getElementById("adminUploadReplaceSubjectCheck")?.checked || false;
+
+      if (!selectedSubj || !VALID_SUBJECT_SET.has(selectedSubj)) {
+        showToast("कृपया वैध विषय निवडा.");
+        return;
+      }
+
+      showToast(`'${selectedSubj}' विषयाची JSON फाइल वाचत आहे...`);
+      const reader = new FileReader();
+      reader.onload = async () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          const arr = Array.isArray(parsed) ? parsed : (parsed.questions || []);
+          if (!Array.isArray(arr) || !arr.length) {
+            showToast("JSON फाइलमध्ये प्रश्न आढळले नाहीत.");
+            return;
+          }
+
+          let baseList = Array.isArray(appState.questions) ? [...appState.questions] : [];
+          if (replaceExisting) {
+            baseList = baseList.filter(q => q.subject !== selectedSubj || q.q_type === "imp");
+          }
+
+          const byId = new Map(baseList.map(q => [String(q.id).trim(), q]));
+          const subPrefix = selectedSubj.replace(/[^\u0900-\u097Fa-zA-Z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 14);
+          let added = 0, updated = 0;
+
+          for (let i = 0; i < arr.length; i++) {
+            const raw = arr[i];
+            const norm = normalizeQuestion(raw, i, selectedType, selectedSubj);
+            const rawId = String(raw.id || `${selectedType.toUpperCase()}-${i + 1}`).trim();
+            const safeId = rawId.startsWith(subPrefix + "_") ? rawId : `${subPrefix}_${rawId}`;
+            const itemToSave = { ...norm, id: safeId, subject: selectedSubj };
+
+            if (byId.has(safeId)) {
+              byId.set(safeId, itemToSave);
+              updated++;
+            } else {
+              byId.set(safeId, itemToSave);
+              added++;
+            }
+          }
+
+          appState.questions = deduplicateQuestionsList(Array.from(byId.values()));
+          await saveQuestionsChunked(appState.questions);
+          saveState();
+          renderAll();
+          showToast(`✅ '${selectedSubj}': ${added} नवीन व ${updated} अपडेट प्रश्न लोड झाले! (मिक्स न होता फक्त याच विषयात सेव्ह)`);
+        } catch (e) {
+          showToast("अवैध JSON फाइल: " + e.message);
+        } finally {
+          event.target.value = "";
+        }
+      };
+      reader.readAsText(file, "utf-8");
     }
 
     function addPdfEntry() {
@@ -5017,33 +5109,68 @@ function renderLeaderboardTab() {
           ` : ""}
 
           ${aTab === "json" ? `
-                        <div class="stat-box" style="margin-bottom:14px;background:#fffbeb;border-color:#fde68a;">
-              <h3 style="margin:0 0 6px;font-size:15px;font-weight:800;">⭐ IMP JSON फाइल अपलोड (स्वतंत्र IMP संच • Server Sync)</h3>
-              <p style="font-size:12px;color:var(--muted);margin:0 0 8px;">येथून अपलोड केलेली JSON फाइल मुख्य प्रश्न बँकेत न मिसळता स्वतंत्र <strong>IMP प्रश्न संच</strong> म्हणून दाखवली जाईल व Server वर Sync होईल.</p>
+            <div class="stat-box" style="margin-bottom:14px;background:#fffbeb;border-color:#fde68a;">
+              <h3 style="margin:0 0 6px;font-size:15px;font-weight:800;">⭐ पायरी १: IMP Paper Sets JSON अपलोड (Combine • स्वतंत्र IMP संच)</h3>
+              <p style="font-size:12px;color:var(--muted);margin:0 0 8px;">तुमची एकत्रित (Combine) IMP संच JSON फाइल येथे अपलोड करा — ती स्वतंत्र <strong>IMP प्रश्न संच</strong> विभागात सुरक्षित राहील व Server वर Sync होईल.</p>
               <input type="file" accept=".json" onchange="handleImpJsonAdminUpload(event)" />
             </div>
-            <div class="grid-2" style="margin-bottom:14px;">
-              <div class="stat-box"><h3 style="margin:0 0 6px;font-size:15px;">PYQ JSON फाइल अपलोड</h3><input type="file" accept=".json" onchange="handleJsonFileUpload(event, 'pyq')" /></div>
-              <div class="stat-box"><h3 style="margin:0 0 6px;font-size:15px;">नवीन प्रश्न JSON फाइल अपलोड</h3><input type="file" accept=".json" onchange="handleJsonFileUpload(event, 'new')" /></div>
+
+            <div class="stat-box" style="margin-bottom:14px;background:#eff6ff;border-color:#93c5fd;">
+              <h3 style="margin:0 0 6px;font-size:15px;font-weight:800;">📚 पायरी २: विषयवार (Subject-wise) JSON अपलोड (मिक्स न होता)</h3>
+              <p style="font-size:12px;color:var(--muted);margin:0 0 10px;">खालील ड्रॉपडाउनमधून विषय निवडा व त्याची स्वतंत्र JSON फाइल निवडा — सर्व प्रश्न इतर विषयांत न मिसळता <strong>फक्त निवडलेल्या विषयातच</strong> सेव्ह होतील.</p>
+              <div class="grid-3" style="margin-bottom:10px;">
+                <select id="adminUploadSubjectSelect" class="select">
+                  ${MPSC_SUBJECTS.map(s => `<option value="${s.key}">${s.key}</option>`).join("")}
+                </select>
+                <select id="adminUploadQTypeSelect" class="select">
+                  <option value="pyq">PYQ + सराव प्रश्न (PYQ)</option>
+                  <option value="new">नवीन सराव प्रश्न (NEW)</option>
+                </select>
+                <input type="file" accept=".json" class="input" onchange="handleSubjectWiseJsonUpload(event)" />
+              </div>
+              <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;margin-bottom:10px;cursor:pointer;">
+                <input type="checkbox" id="adminUploadReplaceSubjectCheck" checked />
+                या विषयाचे जुने प्रश्न बदलून नवीन फाइलचेच प्रश्न ठेवा (Replace this subject)
+              </label>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button type="button" class="btn btn-rose btn-sm" onclick="clearNonImpQuestionsOnly()">🗑️ जुने Combine PYQ/नवीन प्रश्न काढा (IMP कायम ठेवा)</button>
+                <button type="button" class="btn btn-primary btn-sm" onclick="syncQuestionsToCloud()">⬆ सर्व विषयवार प्रश्न Cloud वर सिंक करा</button>
+              </div>
             </div>
+
+            <div class="stat-box" style="margin-bottom:14px;">
+              <h3 style="margin:0 0 8px;font-size:15px;font-weight:800;">📊 सर्व ९ विषयांची सद्यस्थिती व थेट विषयवार अपलोड</h3>
+              <table>
+                <thead><tr><th>विषय</th><th>प्रश्न संख्या</th><th>20-प्रश्नी सेट्स</th><th>थेट अपलोड / साफ करा</th></tr></thead>
+                <tbody>${MPSC_SUBJECTS.map(s => {
+                  const c = stats.subjCounts[s.key] || 0;
+                  const enc = encodeURIComponent(s.key);
+                  return `<tr>
+                    <td><strong>${s.key}</strong></td>
+                    <td><strong>${c}</strong></td>
+                    <td>${getMaxSetsCount(c, 20)} सेट्स</td>
+                    <td style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+                      <label class="btn btn-primary btn-sm" style="cursor:pointer;">
+                        📥 JSON अपलोड
+                        <input type="file" accept=".json" style="display:none;" onchange="handleSubjectWiseJsonUpload(event, decodeURIComponent('${enc}'))" />
+                      </label>
+                      <button type="button" class="btn btn-sm" ${c===0?"disabled":""} onclick="clearSingleSubjectQuestions(decodeURIComponent('${enc}'))">🗑️ साफ करा</button>
+                    </td>
+                  </tr>`;
+                }).join("")}</tbody>
+              </table>
+            </div>
+
             <div class="stat-box" style="margin-bottom:14px;">
               <h3 style="margin:0 0 6px;font-size:15px;">GitHub वरून थेट JSON URL लोड करा</h3>
               <div class="grid-2"><input id="githubJsonUrlInput" name="githubJsonUrlInput" class="input" placeholder="https://raw.githubusercontent.com/.../questions.json" /><button class="btn btn-accent" onclick="loadJsonFromGithubUrl(document.getElementById('githubJsonUrlInput').value, null)">GitHub वरून लोड करा</button></div>
             </div>
-            <div class="stat-box" style="margin-bottom:14px;">
+            <div class="stat-box">
               <h3 style="margin:0 0 8px;font-size:15px;font-weight:800;">Smart Data Health & Cleanup</h3>
               <div style="display:flex;gap:8px;flex-wrap:wrap;">
                 <button class="btn btn-sm btn-rose" onclick="cleanDuplicateQuestionsNow()">🧹 डुप्लिकेट प्रश्न काढून टाका (${stats.dupCount})</button>
-                <button class="btn btn-sm btn-primary" onclick="reclassifyExistingQuestions()">🔄 सर्व प्रश्न पुन्हा अक्षर स्वच्छ व वर्गवारी करा</button>
                 <button class="btn btn-sm" onclick="resetSavedQuestions()">↺ ब्राउझरमधील सेव्ह प्रश्न साफ करून 10 सॅम्पल ठेवा</button>
               </div>
-            </div>
-            <div class="stat-box">
-              <h3 style="margin:0 0 8px;font-size:15px;font-weight:800;">विषयनिहाय प्रश्न संख्या व न-रिपीट सेट्स</h3>
-              <table>
-                <thead><tr><th>विषय</th><th>प्रश्न संख्या</th><th>20-प्रश्नी सेट्स</th></tr></thead>
-                <tbody>${MPSC_SUBJECTS.map(s => { const c = stats.subjCounts[s.key] || 0; return `<tr><td><strong>${s.key}</strong></td><td>${c}</td><td>${getMaxSetsCount(c, 20)} सेट्स</td></tr>`; }).join("")}</tbody>
-              </table>
             </div>
           ` : ""}
 
