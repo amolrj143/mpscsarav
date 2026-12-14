@@ -155,6 +155,34 @@
     .ca-bullet-sq {
       color:#1d4ed8;font-weight:900;flex-shrink:0;line-height:1.5;
     }
+    .masik-grid {
+      display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:18px;
+    }
+    @media (max-width:900px) { .masik-grid { grid-template-columns:1fr; } }
+    .masik-issue-card {
+      background:linear-gradient(180deg,#ffffff 0%,#f8fafc 100%);
+      border:1.5px solid #cbd5e1;border-radius:16px;overflow:hidden;
+      box-shadow:var(--shadow);display:flex;flex-direction:column;justify-content:space-between;
+    }
+    .masik-issue-cover {
+      background:linear-gradient(135deg,#0f172a 0%,#1e3a8a 60%,#0d9488 100%);
+      color:#fff;padding:14px 16px;position:relative;
+    }
+    .masik-issue-cover.completed {
+      background:linear-gradient(135deg,#064e3b 0%,#047857 55%,#1d4ed8 100%);
+    }
+    .masik-badge-status {
+      display:inline-block;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:800;
+      background:#fbbf24;color:#0f172a;margin-bottom:6px;
+    }
+    .masik-section-block {
+      background:#fff;border:1px solid #cbd5e1;border-radius:14px;padding:14px 16px;margin-bottom:14px;
+      border-left:5px solid #1d4ed8;
+    }
+    .masik-section-title {
+      font-size:15.5px;font-weight:800;color:#1e3a8a;margin:0 0 10px;
+      display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;
+    }
     .ca-infographic-footer {
       padding:9px 13px 12px;background:#f8fafc;border-top:1px dashed #cbd5e1;
     }
@@ -4016,7 +4044,8 @@
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
               <button class="btn btn-accent btn-sm" onclick="fetchAutoDailyNewsFromCloudOrGitHub(false)">🔄 आता अपडेट घ्या</button>
-              <button class="btn btn-primary btn-sm" onclick="switchTab('dailynews')">📰 सर्व घडामोडी व PDF पहा →</button>
+              <button class="btn btn-amber btn-sm" onclick="appState.newsViewMode='MASIK_HUB';switchTab('dailynews')">📘 मासिक अंक (Masik) →</button>
+              <button class="btn btn-primary btn-sm" onclick="appState.newsViewMode='DAILY_FEED';switchTab('dailynews')">📰 दैनिक घडामोडी →</button>
             </div>
           </div>
           <div id="dashboardDinvisheshPreview" class="grid-2">
@@ -5087,6 +5116,179 @@
       }, 30 * 60 * 1000);
     }
 
+    const MARATHI_MONTH_NAMES = {
+      "01": "जानेवारी",
+      "02": "फेब्रुवारी",
+      "03": "मार्च",
+      "04": "एप्रिल",
+      "05": "मे",
+      "06": "जून",
+      "07": "जुलै",
+      "08": "ऑगस्ट",
+      "09": "सप्टेंबर",
+      "10": "ऑक्टोबर",
+      "11": "नोव्हेंबर",
+      "12": "डिसेंबर"
+    };
+
+    function formatMarathiMonthLabel(ym) {
+      const m = String(ym || "").match(/^(\d{4})-(\d{2})$/);
+      if (!m) return ym || "मासिक अंक";
+      const yr = m[1];
+      const monName = MARATHI_MONTH_NAMES[m[2]] || m[2];
+      return `${monName} ${yr}`;
+    }
+
+    function isMonthCompleted(ym) {
+      const m = String(ym || "").match(/^(\d{4})-(\d{2})$/);
+      if (!m) return false;
+      const now = new Date();
+      const curYm = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+      return ym < curYm;
+    }
+
+    function buildMonthlyMagazineIssues(allNewsItems) {
+      const byMonth = {};
+      (allNewsItems || []).forEach(item => {
+        const ym = normalizeNewsMonth(item);
+        if (!ym) return;
+        if (!byMonth[ym]) byMonth[ym] = [];
+        byMonth[ym].push(item);
+      });
+
+      const sortedMonths = Object.keys(byMonth).sort().reverse();
+      return sortedMonths.map((ym, idx) => {
+        const items = byMonth[ym].sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
+        const completed = isMonthCompleted(ym);
+        const label = formatMarathiMonthLabel(ym);
+        const byCat = {};
+        items.forEach(it => {
+          const cat = normalizeSmartNewsCategory(it.category || "चालू घडामोडी", it.title || "");
+          if (!byCat[cat]) byCat[cat] = [];
+          byCat[cat].push(it);
+        });
+        const impCount = items.filter(it => /अत्यंत महत्त्वाचे|imp|पुरस्कार|संसद|मंत्रिमंडळ|isro|अर्थसंकल्प/i.test(`${it.category || ""} ${it.title || ""} ${it.summary || ""}`)).length;
+        return {
+          ym,
+          issueNo: sortedMonths.length - idx,
+          label,
+          completed,
+          statusBadge: completed ? "✅ पूर्ण झालेला मासिक अंक (Completed Issue)" : "🟢 चालू महिना (Live Updating अंक)",
+          items,
+          byCategory: byCat,
+          totalCount: items.length,
+          impCount
+        };
+      });
+    }
+
+    function openMasikIssueReader(ym) {
+      appState.newsViewMode = "MASIK_READER";
+      appState.selectedMasikMonth = ym;
+      appState.newsMonthFilter = ym;
+      appState.newsDateFilter = "ALL";
+      saveState();
+      renderAll();
+    }
+
+    function startMonthlyMasikQuiz(ym) {
+      const allNews = getAllDailyNews();
+      const monthItems = allNews.filter(n => normalizeNewsMonth(n) === ym);
+      if (!monthItems.length) {
+        showToast("या महिन्याचे सराव प्रश्न उपलब्ध नाहीत.");
+        return;
+      }
+      const quizPool = monthItems.slice(0, 25).map((it, i) => {
+        const mcq = buildInstantNewsMcq(it, i);
+        return {
+          id: `MASIK-${ym}-${i + 1}`,
+          q_type: "new",
+          year: Number(ym.slice(0, 4)) || 2026,
+          subject: "चालू घडामोडी",
+          topic: `${formatMarathiMonthLabel(ym)} मासिक विशेष`,
+          exam_stage: "pre",
+          question_mr: mcq.question,
+          options: mcq.options,
+          answer: mcq.answer,
+          explanation_mr: mcq.explanation,
+          _uid: `masik_${ym}_${i}`
+        };
+      });
+      startExamSession({
+        title: `📘 ${formatMarathiMonthLabel(ym)} — मासिक चालू घडामोडी सराव संच (${quizPool.length} प्रश्न)`,
+        modeKey: "masik_ca_quiz",
+        setStorageId: `masik_ca_${ym}`,
+        requiresPro: false,
+        customQuestions: quizPool,
+        count: quizPool.length,
+        marksPerQ: 1,
+        negPerQ: 0.25,
+        minutes: Math.max(15, quizPool.length)
+      });
+    }
+
+    function downloadMonthlyMasikPdf(ym) {
+      const allNews = getAllDailyNews();
+      const monthItems = allNews.filter(n => normalizeNewsMonth(n) === ym);
+      if (!monthItems.length) {
+        showToast("या महिन्याचे मासिक PDF बनवण्यासाठी नोंदी उपलब्ध नाहीत.");
+        return;
+      }
+      const label = formatMarathiMonthLabel(ym);
+      const completed = isMonthCompleted(ym);
+      const byCat = {};
+      monthItems.forEach(it => {
+        const cat = normalizeSmartNewsCategory(it.category || "चालू घडामोडी", it.title || "");
+        if (!byCat[cat]) byCat[cat] = [];
+        byCat[cat].push(it);
+      });
+
+      const win = window.open("", "_blank");
+      if (!win) {
+        showToast("पॉप-अप ब्लॉक असल्यास परवानगी द्या.");
+        return;
+      }
+      win.document.write(`
+        <!DOCTYPE html><html lang="mr"><head><meta charset="UTF-8"><title>MPSC Sarav मासिक अंक — ${label}</title>
+        <style>
+          body{font-family:'Noto Sans Devanagari',sans-serif;padding:26px;color:#0f172a;line-height:1.68;max-width:920px;margin:0 auto;}
+          .cover{background:linear-gradient(135deg,#0f172a,#1e3a8a,#0d9488);color:#fff;padding:24px;border-radius:14px;margin-bottom:20px;}
+          .cover h1{margin:6px 0;font-size:24px;}
+          .toc{background:#f8fafc;border:1px solid #cbd5e1;border-radius:12px;padding:14px 18px;margin-bottom:20px;}
+          .sec-hdr{background:#eff6ff;border-left:5px solid #1d4ed8;padding:8px 12px;font-size:16px;font-weight:800;color:#1e3a8a;margin:20px 0 10px;}
+          .item{border:1px solid #e2e8f0;border-radius:10px;padding:12px 14px;margin-bottom:10px;background:#fff;page-break-inside:avoid;}
+          .meta{font-size:11.5px;color:#475569;font-weight:700;margin-bottom:4px;}
+          @media print {.noprint{display:none;}}
+        </style></head><body>
+        <div class="noprint" style="margin-bottom:14px;">
+          <button onclick="window.print()" style="padding:10px 18px;font-weight:800;background:#1d4ed8;color:#fff;border:none;border-radius:8px;cursor:pointer;">⬇ संपूर्ण ${label} मासिक अंक PDF सेव्ह / प्रिंट करा</button>
+        </div>
+        <div class="cover">
+          <div style="font-size:12px;font-weight:800;color:#fde68a;">MPSC SARAV 2026-27 • स्पर्धा परीक्षा मासिक विशेषांक</div>
+          <h1>📘 चालू घडामोडी व दिनविशेष मासिक — ${label}</h1>
+          <div>स्थिती: ${completed ? "पूर्ण मासिक संकलन (All Days Compiled)" : "चालू महिना अद्ययावत संकलन"} • एकूण महत्त्वाच्या नोंदी: ${monthItems.length}</div>
+        </div>
+        <div class="toc">
+          <strong>📑 या मासिकातील विभाग अनुक्रमणिका (Index):</strong>
+          <ul style="margin:6px 0 0;padding-left:20px;">
+            ${Object.entries(byCat).map(([cName, cArr]) => `<li><strong>${cName}</strong> (${cArr.length} घडामोडी)</li>`).join("")}
+          </ul>
+        </div>
+        ${Object.entries(byCat).map(([cName, cArr]) => `
+          <div class="sec-hdr">📌 ${cName} (${cArr.length})</div>
+          ${cArr.map((n, i) => `
+            <div class="item">
+              <div class="meta">क्र. ${i + 1} • दिनांक: ${n.date || "-"} • MPSC GS जोड: ${inferStaticGsLink(n)}</div>
+              <h3 style="margin:3px 0 6px;font-size:15px;">${repairDevanagariText(n.title || "")}</h3>
+              <div style="font-size:13.2px;color:#334155;white-space:pre-line;">${formatNewsBodyText(stripHtmlNoise(n.summary || ""))}</div>
+            </div>
+          `).join("")}
+        `).join("")}
+        </body></html>
+      `);
+      win.document.close();
+    }
+
     function downloadNewsAsPdf(labelText, itemsList) {
       if (!Array.isArray(itemsList) || !itemsList.length) {
         showToast("PDF बनवण्यासाठी नोंदी उपलब्ध नाहीत.");
@@ -5197,12 +5399,15 @@
 
     function renderDailyNewsTab() {
       const onlySaved = !!appState.onlySavedDailyNews;
+      const viewMode = appState.newsViewMode || "MASIK_HUB";
       const allNews = getAllDailyNews().map(n => ({
         ...n,
         _normMonth: normalizeNewsMonth(n),
         _normDate: String(n.date || "").trim(),
         _normCat: normalizeSmartNewsCategory(n.category || "चालू घडामोडी", n.title || "")
       }));
+
+      const masikIssues = buildMonthlyMagazineIssues(allNews);
       const selectedMonth = appState.newsMonthFilter || "ALL";
       const selectedDate = appState.newsDateFilter || "ALL";
       const selectedCat = appState.newsCategoryFilter || "ALL";
@@ -5231,6 +5436,7 @@
         return String(b._normDate || "").localeCompare(String(a._normDate || ""));
       });
 
+      const activeMasik = masikIssues.find(m => m.ym === (appState.selectedMasikMonth || selectedMonth)) || masikIssues[0] || null;
       const dinvisheshList = filtered.filter(n => /दिनविशेष/i.test(`${n._normCat} ${n.title || ""}`));
       const newsList = filtered.filter(n => !/दिनविशेष/i.test(`${n._normCat} ${n.title || ""}`));
 
@@ -5238,56 +5444,150 @@
         <div class="card">
           <div class="ca-bulletin-banner">
             <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-              <span class="ca-bulletin-badge">🗞️ CURRENT AFFAIRS • चालू घडामोडी</span>
-              <span style="font-size:13px;font-weight:700;color:#e2e8f0;">महाराष्ट्र लोकसेवा आयोग (MPSC) परीक्षोपयोगी ठळक मुद्दे, दिनांक, स्थळ व सराव प्रश्न</span>
+              <span class="ca-bulletin-badge">📘 मासिक व दैनिक चालू घडामोडी</span>
+              <span style="font-size:13px;font-weight:700;color:#e2e8f0;">महिना पूर्ण झाल्यावर सर्व घडामोडींचे आपोआप 'मासिक अंक' तयार होतात</span>
             </div>
-            <span style="font-size:12px;font-weight:800;color:#fde68a;">📅 ${selectedDate !== "ALL" ? selectedDate : "सर्व तारखा"}</span>
-          </div>
-          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
-            <div>
-              <span class="badge badge-teal">Exam-Oriented Daily Module • GS Link + Instant MCQ</span>
-              <h2 class="card-title" style="margin-top:4px;">📰 रोजच्या घडामोडी व दिनविशेष (परीक्षा अभ्यास घटक)</h2>
-              <p class="card-sub" style="margin-bottom:0;">प्रत्येक घडामोडीसोबत मुख्य तथ्ये, पारंपरिक विषयाशी जोड (Static GS Link), Instant सराव प्रश्न आणि Daily 10-MCQ Quiz उपलब्ध आहे.</p>
-            </div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <select class="select" onchange="appState.newsMonthFilter=this.value;appState.newsDateFilter='ALL';saveState();renderAll();">
-                <option value="ALL" ${selectedMonth==="ALL"?"selected":""}>सर्व महिने (${months.length})</option>
-                ${months.map(m => `<option value="${m}" ${selectedMonth===m?"selected":""}>महिना: ${m}</option>`).join("")}
-              </select>
-              <select class="select" onchange="appState.newsDateFilter=this.value;saveState();renderAll();">
-                <option value="ALL" ${selectedDate==="ALL"?"selected":""}>सर्व तारखा (${dates.length})</option>
-                ${dates.map(d => `<option value="${d}" ${selectedDate===d?"selected":""}>तारीख: ${d}</option>`).join("")}
-              </select>
-              <select class="select" onchange="appState.newsCategoryFilter=this.value;saveState();renderAll();">
-                <option value="ALL" ${selectedCat==="ALL"?"selected":""}>सर्व विभाग (${categories.length})</option>
-                ${categories.map(c => `<option value="${c.replace(/"/g, '&quot;')}" ${selectedCat===c?"selected":""}>${c}</option>`).join("")}
-              </select>
-              <button type="button" class="btn btn-sm ${appState.onlyImpDailyNews ? "btn-amber" : ""}" onclick="appState.onlyImpDailyNews=!appState.onlyImpDailyNews;saveState();renderAll();">🔥 फक्त अत्यंत IMP</button>
-              <button type="button" class="btn btn-sm ${onlySaved ? "btn-amber" : ""}" onclick="appState.onlySavedDailyNews=!appState.onlySavedDailyNews;saveState();renderAll();">★ सेव्ह केलेल्या (${(appState.savedDailyNews || []).length})</button>
-              <button type="button" class="btn btn-sm" onclick="appState.newsMonthFilter='ALL';appState.newsDateFilter='ALL';appState.newsCategoryFilter='ALL';appState.onlySavedDailyNews=false;saveState();renderAll();">↺ रीसेट</button>
-              <button type="button" class="btn btn-amber btn-sm" onclick="startDailyNewsQuiz(filtered)">⚡ Daily 10-MCQ Quiz</button>
-              <button type="button" class="btn btn-accent btn-sm" onclick="fetchAutoDailyNewsFromCloudOrGitHub(false)">🔄 अपडेट घ्या</button>
-              <button type="button" class="btn btn-primary btn-sm" id="downloadNewsPdfBtn">📄 PDF</button>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-sm ${viewMode==='MASIK_HUB' || viewMode==='MASIK_READER' ? 'btn-amber' : ''}" onclick="appState.newsViewMode='MASIK_HUB';appState.newsMonthFilter='ALL';appState.newsDateFilter='ALL';saveState();renderAll();">📘 मासिक अंक (Monthly Magazine)</button>
+              <button type="button" class="btn btn-sm ${viewMode==='DAILY_FEED' ? 'btn-primary' : ''}" onclick="appState.newsViewMode='DAILY_FEED';saveState();renderAll();">🗞️ दैनिक बुलेटिन (Daily Cards)</button>
             </div>
           </div>
 
-          ${dinvisheshList.length ? `
-            <div style="margin-bottom:16px;">
-              <div style="font-weight:800;font-size:15px;margin-bottom:8px;color:var(--primary-dark);">🗓️ दिनविशेष (${dinvisheshList.length})</div>
-              <div class="grid-2">
-                ${dinvisheshList.map((n, i) => renderExamStructuredNewsCard(n, i, true)).join("")}
+          ${viewMode === "MASIK_HUB" ? `
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+              <div>
+                <span class="badge badge-teal">Auto-Compiled Monthly Current Affairs Magazine</span>
+                <h2 class="card-title" style="margin-top:4px;">📘 चालू घडामोडी मासिक अंक (महिनानिहाय पूर्ण संकलन)</h2>
+                <p class="card-sub" style="margin-bottom:0;">ज्या महिन्याची तारीख पूर्ण झाली आहे त्या महिन्याचा <strong>पूर्ण मासिक अंक (Completed Issue)</strong> व चालू महिन्याचा लाइव्ह अंक खालीलप्रमाणे आपोआप तयार झाला आहे.</p>
               </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button type="button" class="btn btn-accent btn-sm" onclick="fetchAutoDailyNewsFromCloudOrGitHub(false)">🔄 नवीन घडामोडी सिंक करा</button>
+              </div>
+            </div>
+
+            <div class="masik-grid">
+              ${masikIssues.map(issue => {
+                const topCats = Object.entries(issue.byCategory);
+                return `
+                  <div class="masik-issue-card">
+                    <div>
+                      <div class="masik-issue-cover ${issue.completed ? "completed" : ""}">
+                        <span class="masik-badge-status">${issue.statusBadge}</span>
+                        <div style="font-size:11.5px;color:#cbd5e1;font-weight:700;">अंक क्रमांक #${issue.issueNo} • MPSC SMART EXAM</div>
+                        <h3 style="margin:4px 0 6px;font-size:19px;font-weight:800;color:#fff;">📘 ${issue.label} मासिक</h3>
+                        <div style="font-size:12px;color:#e2e8f0;">एकूण नोंदी: <strong>${issue.totalCount}</strong> • अत्यंत IMP: <strong>${issue.impCount}</strong></div>
+                      </div>
+                      <div style="padding:12px 14px;">
+                        <div style="font-size:12px;font-weight:800;color:var(--primary-dark);margin-bottom:6px;">📑 या मासिकातील प्रमुख विभाग:</div>
+                        ${topCats.map(([cName, cList]) => `
+                          <div style="display:flex;justify-content:space-between;align-items:center;font-size:12.5px;padding:4px 0;border-bottom:1px dashed var(--line);">
+                            <span>▪ ${cName}</span>
+                            <span class="badge badge-blue">${cList.length}</span>
+                          </div>
+                        `).join("")}
+                      </div>
+                    </div>
+                    <div style="padding:10px 14px 14px;background:#f8fafc;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:7px;">
+                      <button type="button" class="btn btn-primary btn-sm" style="width:100%;" onclick="openMasikIssueReader('${issue.ym}')">📖 संपूर्ण ${issue.label} मासिक वाचा</button>
+                      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+                        <button type="button" class="btn btn-amber btn-sm" onclick="startMonthlyMasikQuiz('${issue.ym}')">⚡ मासिक टेस्ट</button>
+                        <button type="button" class="btn btn-accent btn-sm" onclick="downloadMonthlyMasikPdf('${issue.ym}')">📄 मासिक PDF</button>
+                      </div>
+                    </div>
+                  </div>
+                `;
+              }).join("")}
             </div>
           ` : ""}
 
-          <div>
-            <div style="font-weight:800;font-size:15px;margin-bottom:8px;color:var(--primary-dark);">📌 महत्त्वाच्या घडामोडी (${newsList.length})</div>
-            ${newsList.length ? `
-              <div class="grid-2">
-                ${newsList.map((n, i) => renderExamStructuredNewsCard(n, i, false)).join("")}
+          ${viewMode === "MASIK_READER" && activeMasik ? `
+            <div style="background:linear-gradient(135deg,#0f172a,#1e3a8a);color:#fff;border-radius:14px;padding:16px 18px;margin-bottom:16px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+                <div>
+                  <span class="masik-badge-status">${activeMasik.statusBadge}</span>
+                  <h2 style="margin:2px 0 4px;font-size:21px;font-weight:800;color:#fff;">📘 ${activeMasik.label} — संपूर्ण चालू घडामोडी मासिक अंक</h2>
+                  <div style="font-size:12.5px;color:#cbd5e1;">विभागवार अनुक्रमणिका, ठळक मुद्दे, MPSC GS जोड आणि सराव प्रश्न • एकूण ${activeMasik.totalCount} नोंदी</div>
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <button type="button" class="btn btn-sm" onclick="appState.newsViewMode='MASIK_HUB';appState.newsMonthFilter='ALL';saveState();renderAll();">← सर्व मासिक अंक</button>
+                  <button type="button" class="btn btn-amber btn-sm" onclick="startMonthlyMasikQuiz('${activeMasik.ym}')">⚡ ${activeMasik.label} टेस्ट (${Math.min(25, activeMasik.totalCount)} प्र.)</button>
+                  <button type="button" class="btn btn-accent btn-sm" onclick="downloadMonthlyMasikPdf('${activeMasik.ym}')">📄 संपूर्ण मासिक PDF</button>
+                </div>
               </div>
-            ` : `<p style="font-size:13px;color:var(--muted);">निवडलेल्या निकषांसाठी घडामोडी नाहीत.</p>`}
-          </div>
+            </div>
+
+            <div class="stat-box" style="margin-bottom:16px;background:#eff6ff;border-color:#93c5fd;">
+              <div style="font-weight:800;font-size:13.5px;color:#1e3a8a;margin-bottom:8px;">📑 ${activeMasik.label} मासिकातील विभाग अनुक्रमणिका (Table of Contents):</div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                ${Object.entries(activeMasik.byCategory).map(([cName, cArr]) => `
+                  <span class="badge badge-blue" style="font-size:12px;padding:5px 10px;">${cName} (${cArr.length})</span>
+                `).join("")}
+              </div>
+            </div>
+
+            ${Object.entries(activeMasik.byCategory).map(([cName, cArr]) => {
+              const isDinSec = /दिनविशेष/i.test(cName);
+              return `
+                <div class="masik-section-block" style="border-left-color:${isDinSec ? "var(--amber)" : "var(--primary)"};">
+                  <div class="masik-section-title">
+                    <span>${isDinSec ? "🗓️" : "📌"} ${cName}</span>
+                    <span class="badge ${isDinSec ? "badge-amber" : "badge-teal"}">${cArr.length} नोंदी</span>
+                  </div>
+                  <div class="grid-2">
+                    ${cArr.map((n, i) => renderExamStructuredNewsCard(n, i, isDinSec)).join("")}
+                  </div>
+                </div>
+              `;
+            }).join("")}
+          ` : ""}
+
+          ${viewMode === "DAILY_FEED" ? `
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+              <div>
+                <span class="badge badge-teal">Exam-Oriented Daily Module • GS Link + Instant MCQ</span>
+                <h2 class="card-title" style="margin-top:4px;">📰 रोजच्या घडामोडी व दिनविशेष (परीक्षा अभ्यास घटक)</h2>
+                <p class="card-sub" style="margin-bottom:0;">प्रत्येक घडामोडीसोबत मुख्य तथ्ये, पारंपरिक विषयाशी जोड (Static GS Link), Instant सराव प्रश्न आणि Daily 10-MCQ Quiz उपलब्ध आहे.</p>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <select class="select" onchange="appState.newsMonthFilter=this.value;appState.newsDateFilter='ALL';saveState();renderAll();">
+                  <option value="ALL" ${selectedMonth==="ALL"?"selected":""}>सर्व महिने (${months.length})</option>
+                  ${months.map(m => `<option value="${m}" ${selectedMonth===m?"selected":""}>मासिक: ${formatMarathiMonthLabel(m)}</option>`).join("")}
+                </select>
+                <select class="select" onchange="appState.newsDateFilter=this.value;saveState();renderAll();">
+                  <option value="ALL" ${selectedDate==="ALL"?"selected":""}>सर्व तारखा (${dates.length})</option>
+                  ${dates.map(d => `<option value="${d}" ${selectedDate===d?"selected":""}>तारीख: ${d}</option>`).join("")}
+                </select>
+                <select class="select" onchange="appState.newsCategoryFilter=this.value;saveState();renderAll();">
+                  <option value="ALL" ${selectedCat==="ALL"?"selected":""}>सर्व विभाग (${categories.length})</option>
+                  ${categories.map(c => `<option value="${c.replace(/"/g, '&quot;')}" ${selectedCat===c?"selected":""}>${c}</option>`).join("")}
+                </select>
+                <button type="button" class="btn btn-sm ${appState.onlyImpDailyNews ? "btn-amber" : ""}" onclick="appState.onlyImpDailyNews=!appState.onlyImpDailyNews;saveState();renderAll();">🔥 फक्त अत्यंत IMP</button>
+                <button type="button" class="btn btn-sm ${onlySaved ? "btn-amber" : ""}" onclick="appState.onlySavedDailyNews=!appState.onlySavedDailyNews;saveState();renderAll();">★ सेव्ह केलेल्या (${(appState.savedDailyNews || []).length})</button>
+                <button type="button" class="btn btn-sm" onclick="appState.newsMonthFilter='ALL';appState.newsDateFilter='ALL';appState.newsCategoryFilter='ALL';appState.onlySavedDailyNews=false;appState.onlyImpDailyNews=false;saveState();renderAll();">↺ रीसेट</button>
+                <button type="button" class="btn btn-amber btn-sm" onclick="startDailyNewsQuiz(filtered)">⚡ Daily 10-MCQ Quiz</button>
+                <button type="button" class="btn btn-accent btn-sm" onclick="fetchAutoDailyNewsFromCloudOrGitHub(false)">🔄 अपडेट घ्या</button>
+                <button type="button" class="btn btn-primary btn-sm" id="downloadNewsPdfBtn">📄 PDF</button>
+              </div>
+            </div>
+
+            ${dinvisheshList.length ? `
+              <div style="margin-bottom:16px;">
+                <div style="font-weight:800;font-size:15px;margin-bottom:8px;color:var(--primary-dark);">🗓️ दिनविशेष (${dinvisheshList.length})</div>
+                <div class="grid-2">
+                  ${dinvisheshList.map((n, i) => renderExamStructuredNewsCard(n, i, true)).join("")}
+                </div>
+              </div>
+            ` : ""}
+
+            <div>
+              <div style="font-weight:800;font-size:15px;margin-bottom:8px;color:var(--primary-dark);">📌 महत्त्वाच्या घडामोडी (${newsList.length})</div>
+              ${newsList.length ? `
+                <div class="grid-2">
+                  ${newsList.map((n, i) => renderExamStructuredNewsCard(n, i, false)).join("")}
+                </div>
+              ` : `<p style="font-size:13px;color:var(--muted);">निवडलेल्या निकषांसाठी घडामोडी नाहीत.</p>`}
+            </div>
+          ` : ""}
         </div>
       `;
     }
