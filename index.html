@@ -122,6 +122,43 @@
     .pal-btn.answered { background:var(--emerald);color:#fff;border-color:var(--emerald); }
     .pal-btn.current { outline:2.5px solid var(--primary); }
 
+    .ca-bulletin-banner {
+      background:linear-gradient(120deg,#0f172a 0%,#1d4ed8 55%,#0f766e 100%);
+      color:#fff;border-radius:14px;padding:12px 16px;margin-bottom:14px;
+      display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;
+    }
+    .ca-bulletin-badge {
+      background:#fbbf24;color:#0f172a;font-weight:800;font-size:12px;
+      padding:4px 10px;border-radius:999px;display:inline-flex;align-items:center;gap:5px;
+    }
+    .ca-infographic-card {
+      background:#ffffff;border:1.5px solid #cbd5e1;border-radius:14px;
+      overflow:hidden;box-shadow:var(--shadow);display:flex;flex-direction:column;justify-content:space-between;
+    }
+    .ca-infographic-header {
+      background:linear-gradient(90deg,#1e3a8a 0%,#1d4ed8 100%);
+      color:#fff;padding:10px 13px;display:flex;align-items:flex-start;gap:10px;
+    }
+    .ca-num-pill {
+      background:#fbbf24;color:#0f172a;font-weight:900;font-size:13px;
+      min-width:26px;height:26px;border-radius:7px;display:grid;place-items:center;flex-shrink:0;margin-top:2px;
+    }
+    .ca-infographic-title {
+      font-weight:800;font-size:14px;line-height:1.45;color:#fff;margin:0;
+    }
+    .ca-infographic-body {
+      padding:12px 13px;font-size:12.8px;line-height:1.62;color:#1e293b;
+    }
+    .ca-bullet-line {
+      display:flex;align-items:flex-start;gap:7px;margin-bottom:6px;
+    }
+    .ca-bullet-sq {
+      color:#1d4ed8;font-weight:900;flex-shrink:0;line-height:1.5;
+    }
+    .ca-infographic-footer {
+      padding:9px 13px 12px;background:#f8fafc;border-top:1px dashed #cbd5e1;
+    }
+
     .exp-box { background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:12px 14px;margin-top:8px;font-size:13px; }
     .exp-step { margin:5px 0;color:#1e293b; }
 
@@ -4451,6 +4488,166 @@
 
     const DAILY_NEWS_ITEMS = [
       {
+        "id": "DN-2026-11-30-MH1",
+        "date": "2026-11-30",
+        "month": "2026-11",
+        "category": "महाराष्ट्र प्रशासन व MPSC • अत्यंत महत्त्वाचे",
+        "title": "मनीषा पाटणकर-म्हैसकर महाराष्ट्राच्या नवीन मुख्य सचिव; गट-क जाहिरात १६,७१७ पदांपर्यंत वाढ",
+        "summary": "• ३० नोव्हेंबर २०२६ रोजी १९९२ बॅचच्या IAS अधिकारी मनीषा पाटणकर-म्हैसकर यांनी महाराष्ट्राच्या मुख्य सचिवपदाचा कार्यभार स्वीकारला (सुजाता सौनिक यांच्यानंतर दुसऱ्या महिला मुख्य सचिव).\n• MPSC गट-क संयुक्त परीक्षा २०२६ च्या ६ नोव्हेंबरच्या शुद्धीपत्रकानुसार २७ संवर्गांतील एकूण पदे १६,७१७ पर्यंत वाढली (३,९११ परिचारिका पदांसह).\n• नाशिक/महाराष्ट्र स्पर्धा परीक्षांसाठी महत्त्वाचे: मुख्य सचिव हे राज्याच्या प्रशासनातील सर्वोच्च सनदी अधिकारी असून राज्य आपत्ती व्यवस्थापन व समन्वयात महत्त्वाची भूमिका बजावतात."
+      },
+      {
+        "id": "DN-2026-11-27-POL1",
+        "date": "2026-11-27",
+        "month": "2026-11",
+        "category": "भारतीय राज्यघटना व संसद • अत्यंत महत्त्वाचे",
+        "title": "संविधान (१३२ वे घटनादुरुस्ती) विधेयक २०२६: महिला आरक्षण व मतदारसंघ पुनर्रचना (Delimitation)",
+        "summary": "• केंद्रीय मंत्रिमंडळाने २७ नोव्हेंबर २०२६ रोजी लोकसभा व विधानसभांमध्ये महिलांना ३३% आरक्षण आणि मतदारसंघ पुनर्रचना (Delimitation) संबंधित 'संविधान (१३२ वे घटनादुरुस्ती) विधेयक २०२६' ला मंजुरी दिली.\n• जनगणनेशी निगडित मतदारसंघ परिसीमन आणि सभागृहांतील जागांचे समायोजन हे या प्रक्रियेचे मुख्य घटक आहेत.\n• MPSC परीक्षा संदर्भ: कलम ८२ (लोकसभा पुनर्रचना), कलम १७० (विधानसभा रचना), कलम ३३०/३३२ व कलम ३६८ हे अत्यंत महत्त्वाचे आहेत."
+      },
+      {
+        "id": "DN-2026-11-25-MH2",
+        "date": "2026-11-25",
+        "month": "2026-11",
+        "category": "महाराष्ट्र मंत्रिमंडळ व योजना • अत्यंत महत्त्वाचे",
+        "title": "३३ जिल्ह्यांतील ४२.३० लाख शेतकऱ्यांना मोफत धान्य व नंदुरबार नर्मदा-तापी वळण योजनेसाठी ₹५,५४८ कोटी",
+        "summary": "• २५ नोव्हेंबर २०२६ च्या राज्य मंत्रिमंडळ बैठकीत ३३ जिल्ह्यांतील ४२,३०,७८३ शेतकऱ्यांना ३ महिने दरमहा ५ किलो मोफत धान्य (३ किलो तांदूळ + २ किलो गहू) देण्यास मान्यता.\n• नंदुरबार जिल्ह्यातील नर्मदा-तापी वळण योजनेसाठी ₹५,५४८ कोटी तरतूद; सुमारे २६,५२६ हेक्टर सिंचन व ११.५० मेगावॅट वीजनिर्मितीचे नियोजन.\n• तसेच MPID मालमत्ता जप्तीसाठी स्वतंत्र न्यायाधिकरण (९० दिवसांत निकाल) व महाराष्ट्र खाजगी अनुदानित शाळा (विनियमन) विधेयक २०२६ ला मंजुरी."
+      },
+      {
+        "id": "DN-2026-11-17-INT1",
+        "date": "2026-11-17",
+        "month": "2026-11",
+        "category": "आंतरराष्ट्रीय परिषद व करार • अत्यंत महत्त्वाचे",
+        "title": "७ वी क्वाड (Quad) शिखर परिषद मनिला येथे; 'क्वाड बिझनेस लीडर्स फोरम'ची पहिली बैठक मुंबईत",
+        "summary": "• १७ नोव्हेंबर २०२६ रोजी मनिला (फिलिपिन्स) येथे ७ वी क्वाड (Quad) नेत्यांची परिषद पार पडली (सदस्य: भारत, अमेरिका, जपान, ऑस्ट्रेलिया).\n• भारत-प्रस्तावित 'क्वाड बिझनेस लीडर्स फोरम'ची पहिली बैठक २०२७ च्या सुरुवातीला मुंबई येथे होणार.\n• इंडो-पॅसिफिक सागरी सुरक्षा, सागरी टेहळणी सराव आणि पाण्याखालील केबल कनेक्टिव्हिटी बळकटीकरणावर भर."
+      },
+      {
+        "id": "DN-2026-11-09-ENV1",
+        "date": "2026-11-09",
+        "month": "2026-11",
+        "category": "पर्यावरण व हवामान बदल • अत्यंत महत्त्वाचे",
+        "title": "COP31 हवामान परिषद अंतल्या (तुर्किये) येथे सुरू; VISTAR सांख्यिकी योजनेस ₹४,३७१.१० कोटी",
+        "summary": "• ९ नोव्हेंबर २०२६ रोजी अंतल्या (तुर्किये) येथे COP31 हवामान परिषद सुरू झाली.\n• ४ नोव्हेंबर २०२६ रोजी केंद्रीय मंत्रिमंडळाने अधिकृत सांख्यिकी प्रणाली बळकट करण्यासाठी 'VISTAR' योजनेस (२०३०-३१ पर्यंत) ₹४,३७१.१० कोटी मंजूर केले.\n• महाराष्ट्रात देशातील पहिली राज्यस्तरीय उत्सर्जन व्यापार योजना (ETS) आणि स्वच्छता मोहीम (१९ नोव्हेंबर – १० डिसेंबर २०२६) हेही परीक्षेसाठी महत्त्वाचे मुद्दे."
+      },
+      {
+        "id": "DN-2026-11-03-SCI1",
+        "date": "2026-11-03",
+        "month": "2026-11",
+        "category": "विज्ञान व अंतराळ (ISRO) • अत्यंत महत्त्वाचे",
+        "title": "आदित्य-L1 (VELC) कडून सौर ज्वालांच्या प्रसरणाबाबत नवा शोध; गगनयान व NISAR प्रगती",
+        "summary": "• ३ नोव्हेंबर २०२६ रोजी इस्रोच्या (ISRO) आदित्य-L1 मोहिमेतील VELC पेलोडद्वारे कोरोनल मास इजेक्शन (CME) च्या विषम (Asymmetric) प्रसरणाबाबत महत्त्वाची वैज्ञानिक माहिती जाहीर.\n• गगनयान मोहिमेसाठी IADT-02 एअर ड्रॉप चाचणी व क्रू मॉड्यूल-सर्व्हिस मॉड्यूल सेपरेशन चाचण्या पूर्ण.\n• नासा-इस्रो NISAR उपग्रहाच्या L-बँड व S-बँड रडार डेटाद्वारे कृषी, वने, पूर व भू-हालचालींचे निरीक्षण सुरू."
+      },
+      {
+        "id": "DN-2026-11-28-SPO1",
+        "date": "2026-11-28",
+        "month": "2026-11",
+        "category": "पुरस्कार व क्रीडा • अत्यंत महत्त्वाचे",
+        "title": "बुकर पुरस्कार २०२६, आशियाई चॅम्पियन्स ट्रॉफी व १०० वे अखिल भारतीय मराठी साहित्य संमेलन",
+        "summary": "• जॉन हॅरिसन यांना 'द एंड ऑफ एव्हरीथिंग' साठी २०२६ चा बुकर पुरस्कार प्रदान.\n• क्रीडा: भारतीय पुरुष हॉकी संघाने मोहाली येथे जपानचा ४-१ ने पराभव करत विक्रमी सहाव्यांदा आशियाई चॅम्पियन्स ट्रॉफी जिंकली; तर महिला संघाने भोपाळ येथे चीनचा ३-१ ने पराभव करत चौथ्यांदा विजेतेपद मिळवले.\n• १०० व्या अखिल भारतीय मराठी साहित्य संमेलनाच्या अध्यक्षपदी डॉ. शरणकुमार लिंबाळे यांची निवड."
+      },
+      {
+        "id": "DN-2026-11-26-1",
+        "date": "2026-11-26",
+        "month": "2026-11",
+        "category": "चालू घडामोडी • पुरस्कार व सन्मान",
+        "title": "१. सचिन तेंडुलकर यांना ‘ग्लोबल पीस ऑनर्स 2026’",
+        "summary": "• सचिन तेंडुलकर यांना ‘ग्लोबल पीस ऑनर्स 2026’ प्रदान.\n• महाराष्ट्राचे मुख्यमंत्री देवेंद्र फडणवीस यांच्या हस्ते सन्मान.\n• स्थळ: गेटवे ऑफ इंडिया, मुंबई.\n• दिनांक: 21 नोव्हेंबर 2026.\n• कारण: सचिन तेंडुलकर फाउंडेशन मार्फत उपेक्षित मुलांमध्ये क्रीडा व शिक्षणाला प्रोत्साहन."
+      },
+      {
+        "id": "DN-2026-11-26-2",
+        "date": "2026-11-26",
+        "month": "2026-11",
+        "category": "चालू घडामोडी • पुरस्कार व सन्मान",
+        "title": "२. आनंद कुमार यांना जपानचा विशेष कामगिरी पुरस्कार 2026",
+        "summary": "• सुपर 30 चे संस्थापक आनंद कुमार यांना जपानचा 'Special Achievement Award 2026' प्रदान.\n• आर्थिकदृष्ट्या दुर्बल विद्यार्थ्यांना दर्जेदार शिक्षण देण्यातील योगदानाबद्दल गौरव.\n• सुपर 30 ची स्थापना: 2002, पटना (बिहार)."
+      },
+      {
+        "id": "DN-2026-11-26-3",
+        "date": "2026-11-26",
+        "month": "2026-11",
+        "category": "चालू घडामोडी • पुरस्कार व सन्मान",
+        "title": "३. जावेद अख्तर यांना ‘महात्मा फुले समता पुरस्कार 2026’ जाहीर",
+        "summary": "• प्रख्यात गीतकार, लेखक व विचारवंत जावेद अख्तर यांना 'महात्मा फुले समता पुरस्कार 2026' जाहीर.\n• पुरस्कारदाता: अखिल भारतीय महात्मा फुले समता परिषद.\n• पुरस्कार वितरण: 28 नोव्हेंबर 2026.\n• स्थळ: समता भूमी, फुले वाडा, पुणे.\n• पुरस्कार: ₹1 लाख, फुले पगडी, प्रमाणपत्र, शाल व स्मृतिचिन्ह."
+      },
+      {
+        "id": "DN-2026-11-26-4",
+        "date": "2026-11-26",
+        "month": "2026-11",
+        "category": "चालू घडामोडी • आंतरराष्ट्रीय परिषद व करार",
+        "title": "४. पहिला SCO सांस्कृतिक संवाद मंच; ‘इंद्रप्रस्थ कम्युनिक’ स्वीकार",
+        "summary": "• पहिला 'SCO Civilisational Dialogue Forum' नवी दिल्लीतील पुराना किल्ला येथे आयोजित.\n• दिनांक: 20 ते 22 नोव्हेंबर 2026.\n• या मंचावर 'इंद्रप्रस्थ कम्युनिक' (Indraprastha Communiqué) स्वीकारण्यात आले.\n• SCO: Shanghai Cooperation Organisation (शांघाय सहकार्य संघटना)."
+      },
+      {
+        "id": "DN-2026-11-26-5",
+        "date": "2026-11-26",
+        "month": "2026-11",
+        "category": "चालू घडामोडी • पुरस्कार व सन्मान",
+        "title": "५. मिस युनिव्हर्स 2026 चा किताब जेनिफर बेरेतो हिच्या नावावर",
+        "summary": "• पुएर्टो रिकोची जेनिफर बेरेतो हिने मिस युनिव्हर्स 2026 (75 वी आवृत्ती) चा किताब जिंकला.\n• स्थळ: सॅन जुआन, पुएर्टो रिको.\n• दिनांक: 24 नोव्हेंबर 2026.\n• ती मिस युनिव्हर्सचा किताब जिंकणारी पहिली विवाहित आणि माता (mother) आहे.\n• पुएर्टो रिकोकडे आता एकूण 6 वेळा मिस युनिव्हर्स किताब."
+      },
+      {
+        "id": "DN-2026-11-26-6",
+        "date": "2026-11-26",
+        "month": "2026-11",
+        "category": "चालू घडामोडी • राष्ट्रीय घडामोडी",
+        "title": "६. नवी दिल्ली येथे 'सारस शक्ती फूड फेस्टिव्हल 2026'",
+        "summary": "• नवी दिल्लीतील सुंदर नर्सरी येथे 'सारस शक्ती फूड फेस्टिव्हल 2026' चे आयोजन.\n• उद्घाटन: केंद्रीय ग्रामीण विकास मंत्री शिवराज सिंह चौहान यांच्या हस्ते.\n• आयोजक: ग्रामीण विकास मंत्रालय.\n• कालावधी: 18 दिवस (8 डिसेंबर 2026 पर्यंत).\n• सहभाग: स्वयं-सहायता गटांनी (SHGs) संबंधित 500 हून अधिक महिला उद्योजक.\n• थीम: 'Saras Shakti Ka Swad, Lakhpati Didiyon Ke Saath'."
+      },
+      {
+        "id": "DN-2026-11-26-7",
+        "date": "2026-11-26",
+        "month": "2026-11",
+        "category": "चालू घडामोडी • आंतरराष्ट्रीय करार",
+        "title": "७. ऑस्ट्रेलिया बनेल सोलोमन आयलंड्सचा प्रमुख सुरक्षा भागीदार",
+        "summary": "• ऑस्ट्रेलिया आणि सोलोमन आयलंड्स यांनी नोव्हेंबर 2026 मध्ये द्विपक्षीय करारावर स्वाक्षरी केली.\n• या करारांतर्गत ऑस्ट्रेलियाला सोलोमन आयलंड्सचा 'प्राथमिक सुरक्षा भागीदार' (Primary Security Partner) म्हणून मान्यता.\n• स्वाक्षरीकर्ते: ऑस्ट्रेलियाचे पंतप्रधान अँथनी अल्बनीज आणि सोलोमन आयलंड्सचे पंतप्रधान मॅथ्यू वाले."
+      },
+      {
+        "id": "DN-2026-12-14-M1",
+        "date": "2026-12-14",
+        "month": "2026-12",
+        "category": "महाराष्ट्र लोकसेवा आयोग • चालू घडामोडी",
+        "title": "१. पश्चिम घाटावर नवे पुस्तक",
+        "summary": "• 'माउंटन्स ऑफ अवर डेस्टिनी : द वेस्टर्न घाट्स' हे पुस्तक प्रकाशित.\n• लेखक: वृंदा रमणन व जे. रमणन.\n• तामिळनाडूचे वनमंत्री आर. व्ही. रंजीत कुमार यांच्या हस्ते प्रकाशन.\n• 1,500 किमी लांबीचा पश्चिम घाट जैवविविधतेने समृद्ध.\n• 400 हून अधिक छायाचित्रे; हिमालयावरील पुस्तकाचा पुढील भाग.\n• वनसंवर्धन, वणवे नियंत्रण व रेल्वेमार्गावरील हत्तींचे मृत्यू रोखण्यासाठी कृत्रिम बुद्धिमत्तेच्या वापरावर भर."
+      },
+      {
+        "id": "DN-2026-12-14-M2",
+        "date": "2026-12-14",
+        "month": "2026-12",
+        "category": "महाराष्ट्र लोकसेवा आयोग • चालू घडामोडी",
+        "title": "२. रिझर्व्ह बँक : अन्नमहागाई",
+        "summary": "• नोव्हेंबरमध्ये तृणधान्ये, डाळी, खाद्यतेल व काही भाज्यांच्या किमती वाढल्या.\n• ऑक्टोबर 2026 मध्ये अन्नमहागाई 8.9% — जवळपास 2 वर्षातील उच्चांक.\n• किरकोळ ग्राहक किंमत निर्देशांक महागाई 6.1%; कोअर महागाई 4.5%.\n• अर्थतज्ज्ञांच्या मते पुढील काही महिने महागाई सुमारे 6% राहू शकते; 2026-27 साठी सरासरी 5.2% अंदाज."
+      },
+      {
+        "id": "DN-2026-12-14-M3",
+        "date": "2026-12-14",
+        "month": "2026-12",
+        "category": "महाराष्ट्र लोकसेवा आयोग • चालू घडामोडी",
+        "title": "३. अमेरिकेतील रोखे उत्पन्न व भारत",
+        "summary": "• अमेरिकेतील सरकारी रोख्यांचे उत्पन्न वाढणे म्हणजे भारतीय बाजारांसाठी नेहमीच प्रतिकूल असेल असे नाही.\n• अमेरिकेच्या आर्थिक वाढीवरील आशावादामुळे उत्पन्न वाढल्यास भारतीय शेअर्स, बाँड्स व रुपयावर दबाव येऊ शकतो.\n• मात्र आर्थिक वाढीमुळे उत्पन्न वाढल्यास त्याचे प्रतिकूल परिणाम सांख्यिकीदृष्ट्या महत्त्वाचे नसतात.\n• अभ्यासात जानेवारी 2010 ते जानेवारी 2025 मधील 116 फेडरल ओपन मार्केट समिती घोषणा तपासल्या."
+      },
+      {
+        "id": "DN-2026-12-14-M4",
+        "date": "2026-12-14",
+        "month": "2026-12",
+        "category": "महाराष्ट्र लोकसेवा आयोग • चालू घडामोडी",
+        "title": "४. रिझर्व्ह बँकेकडील सोन्याचा साठा",
+        "summary": "• एप्रिल-सप्टेंबर 2026 या सहा महिन्यांत रिझर्व्ह बँकेने देशातर्गत सोन्याचा साठा 60.08 मेट्रिक टनांनी वाढवला.\n• देशातर्गत साठा मार्च 2026 मधील 680.05 टनांवरून सप्टेंबरमध्ये 740.13 टन.\n• देशातील एकूण 880.52 टन सोन्यापैकी रिझर्व्ह बँकेकडे सुमारे 84.06% साठा.\n• 140.39 टन सोने बँक ऑफ इंग्लंड व आंतरराष्ट्रीय निपटारा बँकेकडे सुरक्षित ताब्यात."
+      },
+      {
+        "id": "DN-2026-12-14-M5",
+        "date": "2026-12-14",
+        "month": "2026-12",
+        "category": "महाराष्ट्र लोकसेवा आयोग • चालू घडामोडी",
+        "title": "५. भारतावर अमेरिकेचा 25% आयातशुल्क प्रस्ताव",
+        "summary": "• कलम 301 तपासानंतर भारतीय वस्तूंवर 25% आयातशुल्क लावण्याचा अमेरिकेचा प्रस्ताव.\n• दोन्ही देशांत परस्पर व्यापार करार झाल्यास दर 16% पर्यंत कमी होऊ शकतो.\n• भारताने उत्पादन क्षेत्रात संरचनात्मक 'अतिरिक्त क्षमता' असल्याचा आरोप नाकारला.\n• व्हिएतनामवर 25% प्रस्तावित शुल्क; इतर 13 देशांनाही वाढीव शुल्काचा सामना."
+      },
+      {
+        "id": "DN-2026-12-14-M6",
+        "date": "2026-12-14",
+        "month": "2026-12",
+        "category": "महाराष्ट्र लोकसेवा आयोग • चालू घडामोडी",
+        "title": "६. भारत-जर्मनी : पवनऊर्जा सहकार्य",
+        "summary": "• भारतीय पवन टर्बाइन उत्पादक संघटना व जर्मन पवनऊर्जा संघटना यांच्यात सामंजस्य करार.\n• जुन्या पवनचक्क्यांच्या जागी आधुनिक, अधिक क्षमतेच्या टर्बाइन बसविणे हा उद्देश.\n• तंत्रज्ञान, नियम, वित्तपुरवठा, जमीन, वीज-जाळे जोडणी व प्रकल्पांचे आयुष्य वाढविण्यावर सहकार्य.\n• 31 ऑक्टोबर 2026 रोजी भारताची स्थापित पवनऊर्जा क्षमता 59.53 गिगावॅट."
+      },
+      {
         "id": "DN-2026-12-11-1",
         "date": "2026-12-11",
         "month": "2026-12",
@@ -4780,62 +4977,114 @@
       }).sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
     }
 
+    const AUTO_DAILY_NEWS_ENDPOINTS = [
+      "daily-news/latest.json",
+      "daily-news/imp.json",
+      "daily-news/archive.json",
+      `https://raw.githubusercontent.com/${GITHUB_REPO_OWNER}/${GITHUB_REPO_NAME}/${GITHUB_REPO_BRANCH}/daily-news/latest.json`,
+      `https://raw.githubusercontent.com/${GITHUB_REPO_OWNER}/${GITHUB_REPO_NAME}/${GITHUB_REPO_BRANCH}/daily-news/imp.json`,
+      `https://raw.githubusercontent.com/${GITHUB_REPO_OWNER}/${GITHUB_REPO_NAME}/${GITHUB_REPO_BRANCH}/daily-news/archive.json`,
+      `https://raw.githubusercontent.com/${GITHUB_REPO_OWNER}/mpscsarav/main/daily-news/latest.json`,
+      `https://raw.githubusercontent.com/${GITHUB_REPO_OWNER}/mpscsarav/main/daily-news/archive.json`
+    ];
+
+    function normalizeIncomingAutoNewsItem(raw, idx = 0) {
+      if (!raw || typeof raw !== "object") return null;
+      const title = stripHtmlNoise(raw.title || raw.headline || "");
+      const summary = stripHtmlNoise(raw.summary || raw.details || raw.description || raw.body || "");
+      if (!title || title.length < 6) return null;
+      const dateStr = String(raw.date || raw.published_at || new Date().toISOString().slice(0, 10)).slice(0, 10);
+      const monthStr = String(raw.month || dateStr.slice(0, 7)).slice(0, 7);
+      const isImp = !!(raw.imp || raw.is_imp || /अत्यंत महत्त्वाचे|imp|महत्त्वपूर्ण/i.test(`${raw.category || ""} ${title} ${summary}`));
+      const rawCat = stripHtmlNoise(raw.category || (isImp ? "चालू घडामोडी • अत्यंत महत्त्वाचे" : "चालू घडामोडी"));
+      return {
+        id: String(raw.id || `AUTO-IMP-${dateStr}-${idx + 1}`),
+        date: dateStr,
+        month: monthStr,
+        category: rawCat,
+        title: title,
+        summary: summary || `• संदर्भ: ${title} (${dateStr})\n• MPSC पूर्व व मुख्य परीक्षेसाठी महत्त्वाची चालू घडामोड नोंद.`,
+        _isImp: isImp
+      };
+    }
+
     async function fetchAutoDailyNewsFromCloudOrGitHub(silent = false) {
       let loadedAny = false;
       const collected = [];
-      const candidateUrls = [
-        `daily-news/latest.json?t=${Date.now()}`,
-        `daily-news/archive.json?t=${Date.now()}`,
-        `https://raw.githubusercontent.com/${GITHUB_REPO_OWNER}/${GITHUB_REPO_NAME}/${GITHUB_REPO_BRANCH}/daily-news/latest.json?t=${Date.now()}`,
-        `https://raw.githubusercontent.com/${GITHUB_REPO_OWNER}/${GITHUB_REPO_NAME}/${GITHUB_REPO_BRANCH}/daily-news/archive.json?t=${Date.now()}`
-      ];
-      for (const u of candidateUrls) {
-        try {
-          const r = await fetch(u, { cache: "no-store" });
-          if (r.ok) {
-            const arr = await r.json();
-            if (Array.isArray(arr) && arr.length > 0) {
-              arr.filter(x => x && x.title && isImportantExamItem(x)).forEach(item => collected.push(item));
-              loadedAny = true;
-            }
-          }
-        } catch (e) {}
-      }
-      if (collected.length > 0) {
-        const seenKeys = new Set();
-        appState.autoDailyNews = collected.filter(item => {
-          const k = `${item.date || ""}||${repairDevanagariText(item.title)}`;
-          if (seenKeys.has(k)) return false;
-          seenKeys.add(k);
-          return true;
-        });
-      }
 
-      if (!loadedAny && appState.supabaseUrl && appState.supabaseKey) {
+      const fetches = AUTO_DAILY_NEWS_ENDPOINTS.map(async (baseUrl) => {
+        const sep = baseUrl.includes("?") ? "&" : "?";
+        const fullUrl = `${baseUrl}${sep}t=${Date.now()}`;
         try {
-          const r2 = await fetch(`${appState.supabaseUrl}/rest/v1/mpsc_daily_news?select=*&order=date.desc&limit=100`, {
+          const r = await fetch(fullUrl, { cache: "no-store" });
+          if (!r.ok) return [];
+          const payload = await r.json();
+          const arr = Array.isArray(payload) ? payload : (payload.news || payload.items || payload.data || []);
+          return Array.isArray(arr) ? arr : [];
+        } catch (e) {
+          return [];
+        }
+      });
+
+      const results = await Promise.all(fetches);
+      results.forEach((arr) => {
+        arr.forEach((rawItem, idx) => {
+          const norm = normalizeIncomingAutoNewsItem(rawItem, idx);
+          if (norm && isImportantExamItem(norm)) {
+            collected.push(norm);
+            loadedAny = true;
+          }
+        });
+      });
+
+      if (appState.supabaseUrl && appState.supabaseKey) {
+        try {
+          const r2 = await fetch(`${appState.supabaseUrl}/rest/v1/mpsc_daily_news?select=*&order=date.desc&limit=150`, {
             headers: { apikey: appState.supabaseKey, Authorization: `Bearer ${appState.supabaseKey}` }
           });
           if (r2.ok) {
             const rows = await r2.json();
             if (Array.isArray(rows) && rows.length > 0) {
-              const filteredRows = rows.filter(x => x && x.title && isImportantExamItem(x));
-              if (filteredRows.length > 0) {
-                appState.autoDailyNews = filteredRows;
-                loadedAny = true;
-              }
+              rows.forEach((row, idx) => {
+                const norm = normalizeIncomingAutoNewsItem(row, idx);
+                if (norm && isImportantExamItem(norm)) {
+                  collected.push(norm);
+                  loadedAny = true;
+                }
+              });
             }
           }
         } catch (e) {}
       }
 
+      if (collected.length > 0) {
+        const seenKeys = new Set();
+        appState.autoDailyNews = collected.filter(item => {
+          const k = `${item.date || ""}||${repairDevanagariText(item.title).toLowerCase().replace(/[^\u0900-\u097Fa-z0-9]/g, "")}`;
+          if (seenKeys.has(k)) return false;
+          seenKeys.add(k);
+          return true;
+        });
+        appState.lastDailyNewsSyncAt = new Date().toLocaleTimeString("mr-IN");
+      }
+
       if (loadedAny) {
         saveState();
-        if (appState.activeTab === "dailynews") renderAll();
-        if (!silent) showToast("परीक्षोपयोगी सविस्तर घडामोडी व विश्लेषण अपडेट झाले!");
+        if (appState.activeTab === "dailynews" || appState.activeTab === "dashboard") renderAll();
+        if (!silent) showToast(`ऑटो-सिंक पूर्ण! ${appState.autoDailyNews.length} नवीन महत्त्वाच्या घडामोडी अद्ययावत झाल्या.`);
       } else if (!silent) {
-        showToast("परीक्षोपयोगी सविस्तर घडामोडी व विश्लेषण यादी दाखवत आहे.");
+        showToast("अंतर्गत व क्लाउडमधील सर्व अत्यंत महत्त्वाच्या (IMP) घडामोडी दाखवत आहे.");
       }
+    }
+
+    function startAutomaticDailyNewsScheduler() {
+      if (window._dailyNewsAutoTimer) clearInterval(window._dailyNewsAutoTimer);
+      // Initial fetch shortly after boot
+      setTimeout(() => { fetchAutoDailyNewsFromCloudOrGitHub(true); }, 1500);
+      // Auto refresh every 30 minutes
+      window._dailyNewsAutoTimer = setInterval(() => {
+        fetchAutoDailyNewsFromCloudOrGitHub(true);
+      }, 30 * 60 * 1000);
     }
 
     function downloadNewsAsPdf(labelText, itemsList) {
@@ -4874,6 +5123,7 @@
     function renderExamStructuredNewsCard(n, idx, isDinvishesh = false) {
       const cleanTitle = stripHtmlNoise(n.title || "");
       const cleanBody = formatNewsBodyText(stripHtmlNoise(n.summary || ""));
+      const lines = cleanBody.split("\n").filter(Boolean);
       const gsLink = inferStaticGsLink(n);
       const mcq = buildInstantNewsMcq(n, idx);
       const newsKey = `${n._normDate || ""}||${cleanTitle}`;
@@ -4883,50 +5133,64 @@
       const hasAnswered = chosenOpt !== undefined && chosenOpt !== null;
       const isCorrectChoice = hasAnswered && chosenOpt === mcq.answer;
 
+      const headerGrad = isDinvishesh
+        ? "background:linear-gradient(90deg,#92400e 0%,#d97706 100%);"
+        : "background:linear-gradient(90deg,#1e3a8a 0%,#1d4ed8 100%);";
+
       return `
-        <div class="stat-box" style="border-left:4px solid ${isDinvishesh ? "var(--amber)" : "var(--primary)"};background:${isDinvishesh ? "#fffbeb" : "var(--surface-alt)"};">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
-            <div style="display:flex;gap:6px;flex-wrap:wrap;">
-              <span class="badge badge-blue">${n._normDate || "-"}</span>
-              <span class="badge ${isDinvishesh ? "badge-amber" : "badge-teal"}">${n._normCat}</span>
-            </div>
-            <button type="button" class="btn btn-sm" style="padding:3px 8px;font-size:11px;" onclick="toggleSaveDailyNews('${escJsSingleQuote(newsKey)}')">${isSaved ? "★ सेव्ह केले" : "☆ सेव्ह"}</button>
-          </div>
-          <div style="font-weight:800;font-size:14.5px;margin-bottom:8px;color:var(--ink);">${cleanTitle}</div>
-
-          <div style="font-size:12.5px;margin-bottom:6px;"><strong>१. संदर्भ व मुख्य तथ्ये:</strong></div>
-          <div style="font-size:13px;color:var(--ink);white-space:pre-line;margin-bottom:8px;">${cleanBody}</div>
-
-          <div style="font-size:12px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:7px 10px;margin-bottom:8px;color:#1e3a8a;">
-            <strong>२. पारंपरिक विषयाशी जोड (Static GS Link):</strong> ${gsLink}
-          </div>
-
-          <button type="button" class="btn btn-sm btn-primary" style="width:100%;" onclick="revealedNewsMcqs['${mcq.qId}']=!revealedNewsMcqs['${mcq.qId}'];renderAll();">
-            ${isMcqOpen ? "▲ सराव प्रश्न लपवा" : "📝 ३. संभाव्य सराव प्रश्न (Instant MCQ) सोडवा"}
-          </button>
-
-          ${isMcqOpen ? `
-            <div class="exp-box" style="margin-top:8px;background:#fff;">
-              <div style="font-weight:700;font-size:12.5px;margin-bottom:6px;">${mcq.question}</div>
-              ${mcq.options.map((op, oIdx) => {
-                let bg = "#f8fafc", brd = "#e2e8f0", tag = "";
-                if (hasAnswered) {
-                  if (oIdx === mcq.answer) { bg = "#ecfdf5"; brd = "#6ee7b7"; tag = '<span class="badge badge-green" style="margin-left:4px;">अचूक</span>'; }
-                  else if (oIdx === chosenOpt) { bg = "#fef2f2"; brd = "#fca5a5"; tag = '<span class="badge badge-rose" style="margin-left:4px;">तुमचा पर्याय</span>'; }
-                }
-                return `
-                  <div style="font-size:12px;padding:6px 8px;border-radius:6px;margin-bottom:4px;background:${bg};border:1px solid ${brd};cursor:pointer;" onclick="pickInstantNewsOption('${mcq.qId}', ${oIdx})">
-                    <strong>(${String.fromCharCode(65 + oIdx)})</strong> ${op} ${tag}
-                  </div>
-                `;
-              }).join("")}
-              ${hasAnswered ? `
-                <div style="font-size:12px;color:${isCorrectChoice ? "#065f46" : "#991b1b"};margin-top:6px;">
-                  <strong>${isCorrectChoice ? "✅ बरोबर!" : "❌ चुकले — "}</strong> ${mcq.explanation}
+        <div class="ca-infographic-card" style="border-color:${isDinvishesh ? "#fcd34d" : "#bfdbfe"};">
+          <div>
+            <div class="ca-infographic-header" style="${headerGrad}">
+              <span class="ca-num-pill">${idx + 1}</span>
+              <div style="flex:1;min-width:0;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px;">
+                  <span style="font-size:11px;font-weight:700;background:rgba(255,255,255,.18);padding:2px 8px;border-radius:999px;">📅 ${n._normDate || "-"} • ${n._normCat}</span>
+                  <button type="button" class="btn btn-sm" style="padding:2px 8px;font-size:11px;background:#fff;color:#0f172a;" onclick="toggleSaveDailyNews('${escJsSingleQuote(newsKey)}')">${isSaved ? "★ सेव्ह" : "☆ सेव्ह"}</button>
                 </div>
-              ` : `<div style="font-size:11.5px;color:var(--muted);margin-top:4px;">* उत्तर तपासण्यासाठी वरीलपैकी कोणत्याही पर्यायावर क्लिक करा.</div>`}
+                <h4 class="ca-infographic-title">${cleanTitle}</h4>
+              </div>
             </div>
-          ` : ""}
+
+            <div class="ca-infographic-body">
+              ${lines.map(line => {
+                const textOnly = line.replace(/^[•▪▸\-]\s*/, "");
+                return `<div class="ca-bullet-line"><span class="ca-bullet-sq">▪</span><span>${textOnly}</span></div>`;
+              }).join("")}
+
+              <div style="font-size:11.8px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:6px 9px;margin-top:8px;color:#1e3a8a;">
+                <strong>🎯 MPSC GS जोड:</strong> ${gsLink}
+              </div>
+            </div>
+          </div>
+
+          <div class="ca-infographic-footer">
+            <button type="button" class="btn btn-sm btn-primary" style="width:100%;" onclick="revealedNewsMcqs['${mcq.qId}']=!revealedNewsMcqs['${mcq.qId}'];renderAll();">
+              ${isMcqOpen ? "▲ सराव प्रश्न लपवा" : "📝 संभाव्य सराव प्रश्न (Instant MCQ)"}
+            </button>
+
+            ${isMcqOpen ? `
+              <div class="exp-box" style="margin-top:8px;background:#fff;">
+                <div style="font-weight:700;font-size:12.5px;margin-bottom:6px;">${mcq.question}</div>
+                ${mcq.options.map((op, oIdx) => {
+                  let bg = "#f8fafc", brd = "#e2e8f0", tag = "";
+                  if (hasAnswered) {
+                    if (oIdx === mcq.answer) { bg = "#ecfdf5"; brd = "#6ee7b7"; tag = '<span class="badge badge-green" style="margin-left:4px;">अचूक</span>'; }
+                    else if (oIdx === chosenOpt) { bg = "#fef2f2"; brd = "#fca5a5"; tag = '<span class="badge badge-rose" style="margin-left:4px;">तुमचा पर्याय</span>'; }
+                  }
+                  return `
+                    <div style="font-size:12px;padding:6px 8px;border-radius:6px;margin-bottom:4px;background:${bg};border:1px solid ${brd};cursor:pointer;" onclick="pickInstantNewsOption('${mcq.qId}', ${oIdx})">
+                      <strong>(${String.fromCharCode(65 + oIdx)})</strong> ${op} ${tag}
+                    </div>
+                  `;
+                }).join("")}
+                ${hasAnswered ? `
+                  <div style="font-size:12px;color:${isCorrectChoice ? "#065f46" : "#991b1b"};margin-top:6px;">
+                    <strong>${isCorrectChoice ? "✅ बरोबर!" : "❌ चुकले — "}</strong> ${mcq.explanation}
+                  </div>
+                ` : `<div style="font-size:11.5px;color:var(--muted);margin-top:4px;">* उत्तर तपासण्यासाठी वरीलपैकी कोणत्याही पर्यायावर क्लिक करा.</div>`}
+              </div>
+            ` : ""}
+          </div>
         </div>
       `;
     }
@@ -4947,15 +5211,24 @@
       const dates = Array.from(new Set(allNews.map(n => n._normDate).filter(Boolean))).sort().reverse();
       const categories = Array.from(new Set(allNews.map(n => n._normCat).filter(Boolean)));
 
+      const onlyImp = !!appState.onlyImpDailyNews;
       const filtered = allNews.filter(n => {
         if (selectedMonth !== "ALL" && n._normMonth !== selectedMonth) return false;
         if (selectedDate !== "ALL" && n._normDate !== selectedDate) return false;
         if (selectedCat !== "ALL" && n._normCat !== selectedCat) return false;
+        if (onlyImp && !/अत्यंत महत्त्वाचे|imp|पुरस्कार|संसद|मंत्रिमंडळ|isro|अर्थसंकल्प/i.test(`${n._normCat} ${n.title || ""} ${n.summary || ""}`)) {
+          return false;
+        }
         if (onlySaved) {
           const k = `${n._normDate || ""}||${stripHtmlNoise(n.title || "")}`;
           if (!(appState.savedDailyNews || []).includes(k)) return false;
         }
         return true;
+      }).sort((a, b) => {
+        const aImp = /अत्यंत महत्त्वाचे|imp/i.test(`${a._normCat} ${a.title || ""}`) ? 1 : 0;
+        const bImp = /अत्यंत महत्त्वाचे|imp/i.test(`${b._normCat} ${b.title || ""}`) ? 1 : 0;
+        if (bImp !== aImp) return bImp - aImp;
+        return String(b._normDate || "").localeCompare(String(a._normDate || ""));
       });
 
       const dinvisheshList = filtered.filter(n => /दिनविशेष/i.test(`${n._normCat} ${n.title || ""}`));
@@ -4963,6 +5236,13 @@
 
       return `
         <div class="card">
+          <div class="ca-bulletin-banner">
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              <span class="ca-bulletin-badge">🗞️ CURRENT AFFAIRS • चालू घडामोडी</span>
+              <span style="font-size:13px;font-weight:700;color:#e2e8f0;">महाराष्ट्र लोकसेवा आयोग (MPSC) परीक्षोपयोगी ठळक मुद्दे, दिनांक, स्थळ व सराव प्रश्न</span>
+            </div>
+            <span style="font-size:12px;font-weight:800;color:#fde68a;">📅 ${selectedDate !== "ALL" ? selectedDate : "सर्व तारखा"}</span>
+          </div>
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
             <div>
               <span class="badge badge-teal">Exam-Oriented Daily Module • GS Link + Instant MCQ</span>
@@ -4982,6 +5262,7 @@
                 <option value="ALL" ${selectedCat==="ALL"?"selected":""}>सर्व विभाग (${categories.length})</option>
                 ${categories.map(c => `<option value="${c.replace(/"/g, '&quot;')}" ${selectedCat===c?"selected":""}>${c}</option>`).join("")}
               </select>
+              <button type="button" class="btn btn-sm ${appState.onlyImpDailyNews ? "btn-amber" : ""}" onclick="appState.onlyImpDailyNews=!appState.onlyImpDailyNews;saveState();renderAll();">🔥 फक्त अत्यंत IMP</button>
               <button type="button" class="btn btn-sm ${onlySaved ? "btn-amber" : ""}" onclick="appState.onlySavedDailyNews=!appState.onlySavedDailyNews;saveState();renderAll();">★ सेव्ह केलेल्या (${(appState.savedDailyNews || []).length})</button>
               <button type="button" class="btn btn-sm" onclick="appState.newsMonthFilter='ALL';appState.newsDateFilter='ALL';appState.newsCategoryFilter='ALL';appState.onlySavedDailyNews=false;saveState();renderAll();">↺ रीसेट</button>
               <button type="button" class="btn btn-amber btn-sm" onclick="startDailyNewsQuiz(filtered)">⚡ Daily 10-MCQ Quiz</button>
@@ -5320,6 +5601,7 @@ function renderLeaderboardTab() {
         }
       }
       fetchImpQuestionsFromServer(true);
+      startAutomaticDailyNewsScheduler();
     }
     bootPortal();
   </script>
