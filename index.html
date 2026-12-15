@@ -245,6 +245,73 @@
       display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;
     }
 
+
+    /* Modern App-Hub + Left Sidebar Layout (ChatMPSC / MPSCMantra inspired) */
+    .app-shell {
+      display:grid;
+      grid-template-columns:255px minmax(0,1fr);
+      gap:16px;
+      align-items:start;
+      padding:10px 0 40px;
+    }
+    .side-rail {
+      background:var(--surface);
+      border:1px solid var(--line);
+      border-radius:16px;
+      padding:12px;
+      box-shadow:var(--shadow);
+      position:sticky;
+      top:76px;
+      display:flex;
+      flex-direction:column;
+      gap:5px;
+    }
+    .side-rail-brand {
+      display:flex;align-items:center;gap:8px;
+      padding:6px 8px 10px;border-bottom:1px solid var(--line);margin-bottom:4px;
+    }
+    .side-nav-btn {
+      width:100%;text-align:left;border:1px solid transparent;background:transparent;
+      color:var(--ink);padding:9px 11px;border-radius:11px;font-weight:700;font-size:13px;
+      cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;
+      transition:all .14s ease;
+    }
+    .side-nav-btn:hover { background:var(--surface-alt);border-color:var(--line); }
+    .side-nav-btn.active {
+      background:var(--primary-soft);color:var(--primary-dark);border-color:#bfdbfe;font-weight:800;
+    }
+    .side-pro-card {
+      margin-top:8px;padding:10px 11px;border-radius:12px;
+      background:linear-gradient(135deg,#fffbeb,#fef3c7);border:1px solid #fcd34d;
+      font-size:12px;
+    }
+    .hub-hero-clean {
+      background:#ffffff;border:1px solid var(--line);border-radius:16px;
+      padding:18px 20px;box-shadow:var(--shadow);margin-bottom:14px;
+    }
+    .hub-tiles-grid {
+      display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:16px;
+    }
+    .hub-tile {
+      background:#ffffff;border:1.5px solid #e2e8f0;border-radius:15px;
+      padding:15px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;
+      cursor:pointer;transition:all .15s ease;text-align:left;width:100%;
+    }
+    .hub-tile:hover {
+      border-color:#93c5fd;box-shadow:0 10px 24px -8px rgba(29,78,216,.14);transform:translateY(-1px);
+    }
+    .hub-tile-icon {
+      width:44px;height:44px;border-radius:12px;display:grid;place-items:center;
+      font-size:20px;flex-shrink:0;background:#eff6ff;color:#1d4ed8;border:1px solid #dbeafe;
+    }
+    .hub-tile-title { font-size:15px;font-weight:800;color:var(--ink);margin:0 0 2px; }
+    .hub-tile-sub { font-size:12px;color:var(--muted);margin:0; }
+    .hub-tile-arrow { font-size:13px;font-weight:800;color:var(--primary);white-space:nowrap; }
+    @media (max-width:900px) {
+      .app-shell { grid-template-columns:1fr; }
+      .side-rail { position:static; }
+      .hub-tiles-grid { grid-template-columns:1fr; }
+    }
   </style>
 </head>
 <body>
@@ -304,20 +371,34 @@
     </div>
   </div>
 
-  <div class="nav-wrap">
-    <div class="container nav-tabs" id="mainTabs">
-      <button class="tab-btn active" data-tab="dashboard" onclick="switchTab('dashboard')">🏠 डॅशबोर्ड व डेमो</button>
-      <button class="tab-btn" data-tab="pre" onclick="switchTab('pre')">📝 पूर्व व PYQ</button>
-      <button class="tab-btn" data-tab="mains" onclick="switchTab('mains')">📚 मुख्य (Paper 1 & 2)</button>
-      <button class="tab-btn" data-tab="topics" onclick="switchTab('topics')">🎯 विषय व घटक</button>
-      <button class="tab-btn" data-tab="mistakes" onclick="switchTab('mistakes')">📌 चूक व बुकमार्क</button>
-      <button class="tab-btn" data-tab="dailynews" onclick="switchTab('dailynews')">📰 घडामोडी व दिनविशेष</button>
-      <button class="tab-btn" data-tab="pdfs" onclick="switchTab('pdfs')">📄 PYQ PDFs</button>
-      <button class="tab-btn" data-tab="leaderboard" onclick="switchTab('leaderboard')">🏆 गुणवत्ता यादी</button>
-    </div>
-  </div>
+  <div class="container app-shell">
+    <aside class="side-rail" id="mainTabs" aria-label="मुख्य मेनू">
+      <div class="side-rail-brand">
+        <div class="brand-badge" style="width:32px;height:32px;font-size:15px;border-radius:9px;">M</div>
+        <div>
+          <div style="font-size:13px;font-weight:800;color:var(--ink);">MPSC SMART MENU</div>
+          <div style="font-size:10.5px;color:var(--muted);">गट-क • 2026-27</div>
+        </div>
+      </div>
+      <button class="side-nav-btn tab-btn active" data-tab="dashboard" onclick="switchTab('dashboard')"><span>🏠 होम व विषय</span><span>›</span></button>
+      <button class="side-nav-btn tab-btn" data-tab="pre" onclick="switchTab('pre')"><span>📝 पूर्व परीक्षा (PYQ)</span><span>›</span></button>
+      <button class="side-nav-btn tab-btn" data-tab="mains" onclick="switchTab('mains')"><span>📚 मुख्य (Paper 1 & 2)</span><span>›</span></button>
+      <button class="side-nav-btn tab-btn" data-tab="topics" onclick="switchTab('topics')"><span>🎯 घटकनिहाय सराव</span><span>›</span></button>
+      <button class="side-nav-btn tab-btn" data-tab="mistakes" onclick="switchTab('mistakes')"><span>📌 चूक व बुकमार्क</span><span>›</span></button>
+      <button class="side-nav-btn tab-btn" data-tab="dailynews" onclick="switchTab('dailynews')"><span>📰 चालू घडामोडी</span><span>›</span></button>
+      <button class="side-nav-btn tab-btn" data-tab="pdfs" onclick="switchTab('pdfs')"><span>📄 PYQ PDFs</span><span>›</span></button>
+      <button class="side-nav-btn tab-btn" data-tab="leaderboard" onclick="switchTab('leaderboard')"><span>🏆 गुणवत्ता यादी</span><span>›</span></button>
+      <button class="side-nav-btn tab-btn" data-tab="admin" onclick="openAdminGate()"><span>🔒 Admin पॅनेल</span><span>›</span></button>
 
-  <main class="container main-area"><div id="viewContainer"></div></main>
+      <div class="side-pro-card">
+        <div style="font-weight:800;color:#92400e;margin-bottom:3px;">⭐ Pro ₹199 / वर्ष</div>
+        <div style="color:#78350f;margin-bottom:7px;">सर्व सेट्स, 100-गुण पेपर्स व PDFs अनलॉक.</div>
+        <button type="button" class="btn btn-amber btn-sm" style="width:100%;" onclick="openProModal()">Pro प्लॅन घ्या</button>
+      </div>
+    </aside>
+
+    <main class="main-area" style="padding:0;"><div id="viewContainer"></div></main>
+  </div>
 
   <footer class="footer">
     <div class="container footer-row">
@@ -4065,21 +4146,64 @@
       });
 
       return `
-        <div class="card" style="background:linear-gradient(120deg,#0f172a 0%,#1e3a8a 60%,#1d4ed8 100%);color:#fff;border:none;padding:16px 18px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+        <div class="hub-hero-clean">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;">
             <div>
-              <span class="badge badge-amber">MPSC गट-क (Group C) • 2026-27</span>
-              <h1 class="card-title" style="font-size:20px;margin-top:6px;color:#fff;">मुख्य मेनू व विषय सराव (Exam & Subject Hub)</h1>
-              <p class="card-sub" style="margin-bottom:0;color:#cbd5e1;">सरळ तुमचा विभाग किंवा विषय निवडा — प्रत्येक विभागात २-२ मोफत डेमो व Pro ₹199/वर्ष मध्ये सर्व सेट्स उपलब्ध आहेत.</p>
+              <span class="badge badge-blue">MPSC SMART EXAM • 2026-27</span>
+              <h1 class="card-title" style="font-size:24px;margin-top:6px;">MPSC Sarav मध्ये आपले स्वागत आहे!</h1>
+              <p class="card-sub" style="margin-bottom:0;">तुम्हाला कोणत्या विभागात सराव करायचा आहे? खालीलपैकी विभाग किंवा विषय निवडा.</p>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <button class="btn btn-primary btn-sm" onclick="switchTab('pre')">📝 पूर्व परीक्षा (${total100Sets} सेट्स)</button>
-              <button class="btn btn-accent btn-sm" onclick="switchTab('mains')">📚 मुख्य (Paper 1 & 2)</button>
-              <button class="btn btn-sm" onclick="switchTab('topics')">🎯 घटकनिहाय सराव</button>
-              <button class="btn btn-sm" onclick="switchTab('pdfs')">📄 PYQ PDFs</button>
-              <button class="btn btn-amber btn-sm" onclick="openProModal()">⭐ Pro ₹199/yr</button>
+              <button type="button" class="btn btn-amber btn-sm" onclick="openProModal()">⭐ Pro ₹199 / वर्ष</button>
+              <button type="button" class="btn btn-sm" onclick="openAdminGate()">🔒 Admin</button>
             </div>
           </div>
+        </div>
+
+        <div class="hub-tiles-grid">
+          <button type="button" class="hub-tile" onclick="switchTab('pre')">
+            <div style="display:flex;align-items:center;gap:12px;">
+              <div class="hub-tile-icon">📝</div>
+              <div>
+                <div class="hub-tile-title">पूर्व परीक्षा (Prelims PYQ)</div>
+                <p class="hub-tile-sub">100 गुण • ${total100Sets} सेट्स • २ मोफत डेमो</p>
+              </div>
+            </div>
+            <span class="hub-tile-arrow">उघडा →</span>
+          </button>
+
+          <button type="button" class="hub-tile" onclick="switchTab('mains')">
+            <div style="display:flex;align-items:center;gap:12px;">
+              <div class="hub-tile-icon" style="background:#f0fdfa;color:#0d9488;border-color:#ccfbf1;">📚</div>
+              <div>
+                <div class="hub-tile-title">मुख्य परीक्षा (Paper 1 & 2)</div>
+                <p class="hub-tile-sub">मराठी-इंग्रजी व सामान्य ज्ञान / विषय</p>
+              </div>
+            </div>
+            <span class="hub-tile-arrow">उघडा →</span>
+          </button>
+
+          <button type="button" class="hub-tile" onclick="switchTab('topics')">
+            <div style="display:flex;align-items:center;gap:12px;">
+              <div class="hub-tile-icon" style="background:#fffbeb;color:#d97706;border-color:#fef3c7;">🎯</div>
+              <div>
+                <div class="hub-tile-title">घटकनिहाय सराव (Topic-wise)</div>
+                <p class="hub-tile-sub">प्रत्येक विषयातील घटक व 20-प्रश्नी संच</p>
+              </div>
+            </div>
+            <span class="hub-tile-arrow">उघडा →</span>
+          </button>
+
+          <button type="button" class="hub-tile" onclick="switchTab('pdfs')">
+            <div style="display:flex;align-items:center;gap:12px;">
+              <div class="hub-tile-icon" style="background:#ecfdf5;color:#059669;border-color:#d1fae5;">📄</div>
+              <div>
+                <div class="hub-tile-title">PYQ प्रश्नपत्रिका व Answer Keys</div>
+                <p class="hub-tile-sub">PDF Viewer व Download संच</p>
+              </div>
+            </div>
+            <span class="hub-tile-arrow">उघडा →</span>
+          </button>
         </div>
 
         ${getWeakSubjectsSummary().length ? `
@@ -4094,17 +4218,10 @@
           </div>
         ` : ""}
 
-        <div class="grid-4" style="margin-bottom:14px;">
-          <div class="stat-box"><div class="stat-num">${appState.questions.length}</div><div class="stat-lbl">एकूण प्रश्न बँक</div></div>
-          <div class="stat-box"><div class="stat-num" style="color:var(--accent);">${total100Sets} पेपर्स</div><div class="stat-lbl">100 गुणांचे पूर्ण संच</div></div>
-          <div class="stat-box"><div class="stat-num" style="color:var(--amber);">+1 / -0.25</div><div class="stat-lbl">पूर्व परीक्षा गुणांकन</div></div>
-          <div class="stat-box"><div class="stat-num" style="color:var(--emerald);">₹199 / वर्ष</div><div class="stat-lbl">UPI: ${UPI_NUMBER}</div></div>
-        </div>
-
         <div class="card" style="padding:16px 18px;">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
             <div>
-              <h2 class="card-title" style="margin:0;">📚 विषयनिहाय सराव संच (सर्व ९ विषय)</h2>
+              <h2 class="card-title" style="margin:0;">📚 विषयनिहाय सराव संच (सर्व ९ विषय • ${appState.questions.length} प्रश्न)</h2>
               <div style="font-size:12px;color:var(--muted);">प्रत्येक विषयाचे पहिले २ संच (Set 1 व Set 2 • 20 प्रश्न) मोफत आहेत.</div>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
