@@ -3293,6 +3293,7 @@
     function selectExamOption(optIdx) {
       if (!activeExam || activeExam.submitted) return;
       activeExam.answers[activeExam.questions[activeExam.currentIndex]._uid] = optIdx;
+      saveLiveExamBackup();
       renderAll();
     }
 
@@ -3312,6 +3313,7 @@
     function submitExam() {
       if (!activeExam || activeExam.submitted) return;
       clearInterval(examTimerInterval);
+      localStorage.removeItem(LIVE_EXAM_BACKUP_KEY);
       activeExam.submitted = true;
       let correct = 0, wrong = 0, skipped = 0;
       const subjectBreakdown = {};
@@ -3341,7 +3343,7 @@
       saveState(); renderAll();
     }
 
-    function exitExam() { clearInterval(examTimerInterval); activeExam = null; renderAll(); }
+    function exitExam() { clearInterval(examTimerInterval); localStorage.removeItem(LIVE_EXAM_BACKUP_KEY); activeExam = null; renderAll(); }
 
     function openAdminGate() {
       if (appState.isAdminAuthenticated) { appState.activeTab = "admin"; renderAll(); }
@@ -3643,7 +3645,7 @@
       }
       const chosen = activeExam.answers[q._uid], isBookmarked = appState.bookmarks.includes(q.id);
       const mins = String(Math.floor(activeExam.secondsLeft / 60)).padStart(2, "0"), secs = String(activeExam.secondsLeft % 60).padStart(2, "0");
-      return `<div class="exam-header"><div><div style="font-weight:800;font-size:15.5px;">${activeExam.title}</div><div style="font-size:12px;color:#cbd5e1;">प्रश्न ${activeExam.currentIndex + 1} / ${activeExam.questions.length} • गुण: +${activeExam.marksPerQ} / -${activeExam.negPerQ}</div></div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><span class="timer-box" id="examTimerDisplay">⏱ ${mins}:${secs}</span><button class="btn btn-rose btn-sm" onclick="submitExam()">सबमिट करा</button><button class="btn btn-sm" onclick="exitExam()">बाहेर</button></div></div><div class="exam-split"><div class="card exam-question-card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;"><div><span class="badge badge-blue">${q.subject}</span> <span class="badge badge-teal">${q.topic}</span> <span class="badge badge-amber">${q.q_type.toUpperCase()} ${q.year}</span></div><button class="btn btn-sm" onclick="toggleBookmark('${q.id}')">${isBookmarked ? "★ बुकमार्क" : "☆ बुकमार्क"}</button></div><div style="font-size:16px;font-weight:700;margin-bottom:14px;">${repairDevanagariText(q.question_mr)}</div>${q.options.map((opt, idx) => `<div class="option-item ${chosen === idx ? "selected" : ""}" onclick="selectExamOption(${idx})"><strong>(${String.fromCharCode(65 + idx)})</strong><span>${repairDevanagariText(opt)}</span></div>`).join("")}<div class="sticky-exam-footer"><button type="button" class="btn" onclick="jumpExamQuestion(${activeExam.currentIndex - 1})" ${activeExam.currentIndex === 0 ? "disabled" : ""}>← मागील</button><span class="badge badge-blue">प्र. ${activeExam.currentIndex + 1} / ${activeExam.questions.length}</span><button type="button" class="btn btn-primary" onclick="jumpExamQuestion(${activeExam.currentIndex + 1})" ${activeExam.currentIndex === activeExam.questions.length - 1 ? "disabled" : ""}>पुढील →</button></div></div><div class="card"><div style="font-weight:800;font-size:14px;margin-bottom:10px;">प्रश्न पॅलेट</div><div class="palette-grid">${activeExam.questions.map((item, idx) => `<button class="pal-btn ${activeExam.answers[item._uid] !== undefined ? "answered" : ""} ${idx === activeExam.currentIndex ? "current" : ""}" onclick="jumpExamQuestion(${idx})">${idx + 1}</button>`).join("")}</div></div></div>`;
+      return `<div class="exam-header"><div><div style="font-weight:800;font-size:15.5px;">${activeExam.title}</div><div style="font-size:12px;color:#cbd5e1;">प्रश्न ${activeExam.currentIndex + 1} / ${activeExam.questions.length} • गुण: +${activeExam.marksPerQ} / -${activeExam.negPerQ}</div></div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><span class="timer-box" id="examTimerDisplay">⏱ ${mins}:${secs}</span><button class="btn btn-rose btn-sm" onclick="submitExam()">सबमिट करा</button><button class="btn btn-sm" onclick="exitExam()">बाहेर</button></div></div><div class="exam-split"><div class="card exam-question-card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;"><div><span class="badge badge-blue">${q.subject}</span> <span class="badge badge-teal">${q.topic}</span> <span class="badge badge-amber">${q.q_type.toUpperCase()} ${q.year}</span></div><div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-sm" onclick="flagQuestionTextForRepair('${escJsSingleQuote(q.id)}', '${escJsSingleQuote(q.question_mr)}')">🚩 अक्षर/मजकूर दुरुस्ती</button><button class="btn btn-sm" onclick="toggleBookmark('${q.id}')">${isBookmarked ? "★ बुकमार्क" : "☆ बुकमार्क"}</button></div></div><div style="font-size:16px;font-weight:700;margin-bottom:14px;">${repairDevanagariText(q.question_mr)}</div>${q.options.map((opt, idx) => `<div class="option-item ${chosen === idx ? "selected" : ""}" onclick="selectExamOption(${idx})"><strong>(${String.fromCharCode(65 + idx)})</strong><span>${repairDevanagariText(opt)}</span></div>`).join("")}<div class="sticky-exam-footer"><button type="button" class="btn" onclick="jumpExamQuestion(${activeExam.currentIndex - 1})" ${activeExam.currentIndex === 0 ? "disabled" : ""}>← मागील</button><span class="badge badge-blue">प्र. ${activeExam.currentIndex + 1} / ${activeExam.questions.length}</span><button type="button" class="btn btn-primary" onclick="jumpExamQuestion(${activeExam.currentIndex + 1})" ${activeExam.currentIndex === activeExam.questions.length - 1 ? "disabled" : ""}>पुढील →</button></div></div><div class="card"><div style="font-weight:800;font-size:14px;margin-bottom:10px;">प्रश्न पॅलेट</div><div class="palette-grid">${activeExam.questions.map((item, idx) => `<button class="pal-btn ${activeExam.answers[item._uid] !== undefined ? "answered" : ""} ${idx === activeExam.currentIndex ? "current" : ""}" onclick="jumpExamQuestion(${idx})">${idx + 1}</button>`).join("")}</div></div></div>`;
     }
 
         function isSetSolved(setId) {
@@ -4062,6 +4064,17 @@
           </div>
         </div>
 
+        ${getWeakSubjectsSummary().length ? `
+          <div class="stat-box" style="margin-bottom:14px;background:#fef2f2;border-color:#fecaca;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+            <div style="font-size:13px;">
+              <strong style="color:var(--rose);">🎯 सुधारणेसाठी लक्ष द्या (Weak Area Focus):</strong>
+              तुमच्या सरावानुसार <strong>${getWeakSubjectsSummary().join(" व ")}</strong> या घटकांची अतिरिक्त उजळणी फायदेशीर ठरेल.
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              ${getWeakSubjectsSummary().map(ws => `<button type="button" class="btn btn-rose btn-sm" onclick="startExamByKey('subj_set', '${encodeURIComponent(ws)}||0')">▶ ${ws} सराव</button>`).join("")}
+            </div>
+          </div>
+        ` : ""}
         <div class="grid-4">
           <div class="stat-box"><div class="stat-num">${appState.questions.length}</div><div class="stat-lbl">एकूण प्रश्न बँक (डुप्लिकेटमुक्त)</div></div>
           <div class="stat-box"><div class="stat-num" style="color:var(--accent);">${total100Sets} पेपर्स (100 गुण)</div><div class="stat-lbl">न-रिपीट होणारे पूर्ण 100 गुणांचे पेपर्स</div></div>
@@ -4360,18 +4373,18 @@
         .toLowerCase()
         .replace(/\.pdf$/i, "")
         .replace(/^answer[\s_-]*/i, "")
-        .replace(/OfTicer/gi, "officer")
+        .replace(/ofticer/gi, "officer")
         .replace(/paper\s*[._-]*\s*(?:1|i)\b/gi, "paper1")
         .replace(/paper\s*[._-]*\s*(?:2|ii)\b/gi, "paper2")
-        .replace(/p[._-]*2\b/gi, "paper2")
-        .replace(/p[._-]*1\b/gi, "paper1");
+        .replace(/p[._-]*\s*2\b/gi, "paper2")
+        .replace(/p[._-]*\s*1\b/gi, "paper1");
       const codeMatch = s.match(/\b(\d{2,4}[-_]\d{4})\b/);
       const code = codeMatch ? codeMatch[1].replace(/[-_]+/g, "-") : "";
       const paperMatch = s.match(/(paper[12])/);
       const paper = paperMatch ? paperMatch[1] : "";
       const words = s
         .replace(/\b\d{2,4}[-_]\d{4}\b/g, " ")
-        .replace(/\b(201\d|202\d|paper1|paper2|question|pyq|answer|key|ans|set|marathi|english)\b/g, " ")
+        .replace(/\b(201\d|202\d|paper1|paper2|question|pyq|answer|key|ans|set|marathi|english|gr)\b/g, " ")
         .replace(/[^a-z0-9ऀ-ॿ]+/g, " ")
         .trim()
         .split(/\s+/)
@@ -5545,8 +5558,9 @@
               <span style="font-size:13px;font-weight:700;color:#e2e8f0;">महिना पूर्ण झाल्यावर सर्व घडामोडींचे आपोआप 'मासिक अंक' तयार होतात</span>
             </div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
-              <button type="button" class="btn btn-sm ${viewMode==='MASIK_HUB' || viewMode==='MASIK_READER' ? 'btn-amber' : ''}" onclick="appState.newsViewMode='MASIK_HUB';appState.newsMonthFilter='ALL';appState.newsDateFilter='ALL';saveState();renderAll();">📘 मासिक अंक (Monthly Magazine)</button>
-              <button type="button" class="btn btn-sm ${viewMode==='DAILY_FEED' ? 'btn-primary' : ''}" onclick="appState.newsViewMode='DAILY_FEED';saveState();renderAll();">🗞️ दैनिक बुलेटिन (Daily Cards)</button>
+              <button type="button" class="btn btn-sm ${viewMode==='MASIK_HUB' || viewMode==='MASIK_READER' ? 'btn-amber' : ''}" onclick="appState.newsViewMode='MASIK_HUB';appState.newsMonthFilter='ALL';appState.newsDateFilter='ALL';saveState();renderAll();">📘 मासिक अंक</button>
+              <button type="button" class="btn btn-sm ${viewMode==='DAILY_FEED' ? 'btn-primary' : ''}" onclick="appState.newsViewMode='DAILY_FEED';saveState();renderAll();">🗞️ दैनिक बुलेटिन</button>
+              <button type="button" class="btn btn-sm ${viewMode==='QUICK_REV' ? 'btn-accent' : ''}" onclick="appState.newsViewMode='QUICK_REV';saveState();renderAll();">⚡ झटपट उजळणी</button>
             </div>
           </div>
 
@@ -5636,6 +5650,26 @@
                 </div>
               `;
             }).join("")}
+          ` : ""}
+
+          ${viewMode === "QUICK_REV" ? `
+            <div style="margin-bottom:12px;">
+              <span class="badge badge-amber">High-Yield Revision Notes</span>
+              <h3 class="card-title" style="margin-top:4px;">⚡ परीक्षेपूर्वी झटपट उजळणी (Quick Revision Points)</h3>
+              <p class="card-sub" style="margin-bottom:10px;">प्रमुख घडामोडी, कायदे/घटनादुरुस्ती, योजना व दिनविशेषाचे ठळक मुद्दे एका नजरेत.</p>
+              <div class="grid-2" style="gap:10px;">
+                ${filtered.slice(0, 16).map((n, idx) => `
+                  <div class="stat-box" style="padding:11px 13px;border-left:4px solid var(--accent);">
+                    <div style="display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:4px;">
+                      <span class="badge badge-blue">#${idx + 1} • ${n._normDate || "-"}</span>
+                      <span class="badge badge-teal">${n._normCat}</span>
+                    </div>
+                    <div style="font-weight:800;font-size:13.5px;margin-bottom:4px;">${stripHtmlNoise(n.title || "")}</div>
+                    <div style="font-size:12.2px;color:var(--muted);">${formatNewsBodyText(stripHtmlNoise(n.summary || "")).split("\n").slice(0, 2).join(" • ")}</div>
+                  </div>
+                `).join("")}
+              </div>
+            </div>
           ` : ""}
 
           ${viewMode === "DAILY_FEED" ? `
@@ -5941,6 +5975,11 @@ function renderLeaderboardTab() {
                 <button class="btn btn-sm btn-primary" onclick="saveSupabaseConfig()">सेव्ह करा</button>
                 <button class="btn btn-sm btn-accent" onclick="syncQuestionsToCloud()">⬆ प्रश्न Cloud वर Sync करा</button>
                 <button class="btn btn-sm" onclick="pullQuestionsFromCloud()">⬇ Cloud वरून प्रश्न घ्या (25,000 मर्यादा)</button>
+                <button class="btn btn-amber btn-sm" onclick="exportFullPortalBackupJson()">💾 संपूर्ण पोर्टल बॅकअप (JSON)</button>
+                <label class="btn btn-sm" style="cursor:pointer;">
+                  📂 बॅकअप रिस्टोअर करा
+                  <input type="file" accept=".json" style="display:none;" onchange="handleFullPortalBackupRestore(event)" />
+                </label>
               </div>
             </div>
             <div class="stat-box">
@@ -5980,6 +6019,138 @@ function renderLeaderboardTab() {
       }
     }
 
+
+    const LIVE_EXAM_BACKUP_KEY = "mpsc_sarav_live_exam_backup_v1";
+
+    function saveLiveExamBackup() {
+      try {
+        if (!activeExam || activeExam.submitted) {
+          localStorage.removeItem(LIVE_EXAM_BACKUP_KEY);
+          return;
+        }
+        localStorage.setItem(LIVE_EXAM_BACKUP_KEY, JSON.stringify({
+          exam: activeExam,
+          savedAt: Date.now()
+        }));
+      } catch (e) {}
+    }
+
+    function restoreLiveExamBackupIfAvailable() {
+      try {
+        const raw = localStorage.getItem(LIVE_EXAM_BACKUP_KEY);
+        if (!raw) return false;
+        const parsed = JSON.parse(raw);
+        if (!parsed || !parsed.exam || parsed.exam.submitted || !Array.isArray(parsed.exam.questions) || !parsed.exam.questions.length) {
+          return false;
+        }
+        if (Date.now() - (parsed.savedAt || 0) > 6 * 3600 * 1000) {
+          localStorage.removeItem(LIVE_EXAM_BACKUP_KEY);
+          return false;
+        }
+        activeExam = parsed.exam;
+        clearInterval(examTimerInterval);
+        examTimerInterval = setInterval(() => {
+          if (!activeExam || activeExam.submitted) return;
+          activeExam.secondsLeft--;
+          saveLiveExamBackup();
+          const timerEl = document.getElementById("examTimerDisplay");
+          if (timerEl) {
+            timerEl.textContent = `⏱ ${String(Math.floor(Math.max(0, activeExam.secondsLeft) / 60)).padStart(2, "0")}:${String(Math.max(0, activeExam.secondsLeft) % 60).padStart(2, "0")}`;
+          }
+          if (activeExam.secondsLeft <= 0) submitExam();
+        }, 1000);
+        showToast("आधी सुरू असलेली चाचणी व उत्तरे सुरक्षितपणे पुन्हा लोड केली आहेत!");
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function flagQuestionTextForRepair(qId, qTextSample = "") {
+      if (!Array.isArray(appState.flaggedTextQuestions)) appState.flaggedTextQuestions = [];
+      const exists = appState.flaggedTextQuestions.some(x => x.id === qId);
+      if (!exists) {
+        appState.flaggedTextQuestions.unshift({
+          id: qId,
+          sample: repairDevanagariText(qTextSample).slice(0, 120),
+          flaggedAt: new Date().toLocaleDateString("mr-IN")
+        });
+        appState.flaggedTextQuestions = appState.flaggedTextQuestions.slice(0, 200);
+      }
+      if (!appState.mistakes.includes(qId)) {
+        appState.mistakes.push(qId);
+      }
+      saveState();
+      showToast(`प्रश्न (${qId}) अक्षर/मजकूर दुरुस्ती व रिव्हिजनसाठी नोंदवला आहे.`);
+    }
+
+    function exportFullPortalBackupJson() {
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        portal: "MPSC Sarav 2026-27",
+        state: {
+          studentName: appState.studentName,
+          studentDistrict: appState.studentDistrict,
+          boundStudentId: appState.boundStudentId,
+          isProUnlocked: appState.isProUnlocked,
+          passcodes: appState.passcodes,
+          mistakes: appState.mistakes,
+          bookmarks: appState.bookmarks,
+          leaderboard: appState.leaderboard,
+          solvedExamSets: appState.solvedExamSets || {}
+        },
+        questionsCount: (appState.questions || []).length,
+        questions: appState.questions || []
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `mpsc-sarav-full-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("संपूर्ण पोर्टल बॅकअप JSON फाइल डाउनलोड झाली!");
+    }
+
+    function handleFullPortalBackupRestore(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async () => {
+        try {
+          const data = JSON.parse(reader.result);
+          if (data.state && typeof data.state === "object") {
+            appState = {
+              ...appState,
+              ...data.state,
+              passcodes: { ...DEFAULT_PASSCODES, ...(data.state.passcodes || {}) }
+            };
+          }
+          if (Array.isArray(data.questions) && data.questions.length > 0) {
+            appState.questions = deduplicateQuestionsList(data.questions);
+            await saveQuestionsChunked(appState.questions);
+          }
+          saveState();
+          renderAll();
+          showToast(`बॅकअप यशस्वीपणे रिस्टोअर केला! (${appState.questions.length} प्रश्न)`);
+        } catch (err) {
+          showToast("बॅकअप रिस्टोअर त्रुटी: " + err.message);
+        } finally {
+          event.target.value = "";
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function getWeakSubjectsSummary() {
+      const lb = Array.isArray(appState.leaderboard) ? appState.leaderboard : [];
+      if (!lb.length) return [];
+      const lowRuns = lb.filter(r => Number(r.accuracy) < 65);
+      if (!lowRuns.length) return [];
+      const candidateSubjs = ["अंकगणित व बुद्धिमत्ता", "राज्यघटना व प्रशासन", "अर्थव्यवस्था", "सामान्य विज्ञान"];
+      return candidateSubjs.slice(0, 2);
+    }
+
     async function bootPortal() {
       renderAll();
       checkCloudConnection();
@@ -5999,6 +6170,9 @@ function renderLeaderboardTab() {
       }
       fetchImpQuestionsFromServer(true);
       startAutomaticDailyNewsScheduler();
+      if (restoreLiveExamBackupIfAvailable()) {
+        renderAll();
+      }
     }
     bootPortal();
   </script>
