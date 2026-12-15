@@ -246,44 +246,78 @@
     }
 
 
-    /* Modern App-Hub + Left Sidebar Layout (ChatMPSC / MPSCMantra inspired) */
+    /* Modern Attractive App-Hub + Rich Left Sidebar Menu */
     .app-shell {
       display:grid;
-      grid-template-columns:255px minmax(0,1fr);
-      gap:16px;
+      grid-template-columns:268px minmax(0,1fr);
+      gap:18px;
       align-items:start;
-      padding:10px 0 40px;
+      padding:12px 0 40px;
     }
     .side-rail {
-      background:var(--surface);
-      border:1px solid var(--line);
-      border-radius:16px;
+      background:linear-gradient(180deg,#ffffff 0%,#f8fafc 100%);
+      border:1px solid #dbeafe;
+      border-radius:18px;
       padding:12px;
-      box-shadow:var(--shadow);
+      box-shadow:0 14px 32px -10px rgba(30,58,138,.14), 0 4px 10px -2px rgba(15,23,42,.05);
       position:sticky;
-      top:76px;
+      top:74px;
       display:flex;
       flex-direction:column;
-      gap:5px;
+      gap:6px;
     }
     .side-rail-brand {
-      display:flex;align-items:center;gap:8px;
-      padding:6px 8px 10px;border-bottom:1px solid var(--line);margin-bottom:4px;
+      display:flex;align-items:center;gap:10px;
+      padding:10px 11px;border-radius:13px;margin-bottom:4px;
+      background:linear-gradient(135deg,#0f172a 0%,#1e3a8a 65%,#2563eb 100%);
+      color:#fff;box-shadow:0 6px 16px rgba(30,58,138,.25);
+    }
+    .side-section-lbl {
+      font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;
+      color:#64748b;padding:6px 10px 2px;
     }
     .side-nav-btn {
       width:100%;text-align:left;border:1px solid transparent;background:transparent;
-      color:var(--ink);padding:9px 11px;border-radius:11px;font-weight:700;font-size:13px;
+      color:#1e293b;padding:8px 10px;border-radius:12px;font-weight:700;font-size:13px;
       cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;
-      transition:all .14s ease;
+      transition:all .16s cubic-bezier(.4,0,.2,1);position:relative;
     }
-    .side-nav-btn:hover { background:var(--surface-alt);border-color:var(--line); }
+    .side-nav-left { display:flex;align-items:center;gap:9px;min-width:0; }
+    .side-ico {
+      width:30px;height:30px;border-radius:9px;display:grid;place-items:center;
+      font-size:15px;flex-shrink:0;transition:all .16s ease;
+    }
+    .ico-blue { background:#eff6ff;color:#1d4ed8; }
+    .ico-teal { background:#f0fdfa;color:#0d9488; }
+    .ico-indigo { background:#eef2ff;color:#4338ca; }
+    .ico-amber { background:#fffbeb;color:#d97706; }
+    .ico-rose { background:#fef2f2;color:#dc2626; }
+    .ico-emerald { background:#ecfdf5;color:#059669; }
+    .ico-slate { background:#f1f5f9;color:#334155; }
+
+    .side-nav-btn:hover {
+      background:#f1f5f9;border-color:#cbd5e1;transform:translateX(3px);
+    }
     .side-nav-btn.active {
-      background:var(--primary-soft);color:var(--primary-dark);border-color:#bfdbfe;font-weight:800;
+      background:linear-gradient(135deg,#1d4ed8 0%,#1e40af 100%);
+      color:#ffffff;border-color:#1d4ed8;font-weight:800;
+      box-shadow:0 8px 18px -6px rgba(29,78,216,.45);
+    }
+    .side-nav-btn.active .side-ico {
+      background:rgba(255,255,255,.20);color:#ffffff;
+    }
+    .side-pill-tag {
+      font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:999px;
+      background:#e2e8f0;color:#334155;
+    }
+    .side-nav-btn.active .side-pill-tag {
+      background:rgba(255,255,255,.22);color:#fff;
     }
     .side-pro-card {
-      margin-top:8px;padding:10px 11px;border-radius:12px;
-      background:linear-gradient(135deg,#fffbeb,#fef3c7);border:1px solid #fcd34d;
-      font-size:12px;
+      margin-top:8px;padding:12px;border-radius:14px;
+      background:linear-gradient(135deg,#fffbeb 0%,#fef3c7 100%);
+      border:1.5px solid #fbbf24;font-size:12px;
+      box-shadow:0 6px 16px -6px rgba(217,119,6,.25);
     }
     .hub-hero-clean {
       background:#ffffff;border:1px solid var(--line);border-radius:16px;
@@ -374,26 +408,62 @@
   <div class="container app-shell">
     <aside class="side-rail" id="mainTabs" aria-label="मुख्य मेनू">
       <div class="side-rail-brand">
-        <div class="brand-badge" style="width:32px;height:32px;font-size:15px;border-radius:9px;">M</div>
+        <div class="brand-badge" style="width:36px;height:36px;font-size:16px;border-radius:10px;flex-shrink:0;">M</div>
         <div>
-          <div style="font-size:13px;font-weight:800;color:var(--ink);">MPSC SMART MENU</div>
-          <div style="font-size:10.5px;color:var(--muted);">गट-क • 2026-27</div>
+          <div style="font-size:13.5px;font-weight:800;letter-spacing:.01em;">MPSC SMART MENU</div>
+          <div style="font-size:11px;color:#bfdbfe;">गट-क परीक्षा • 2026-27</div>
         </div>
       </div>
-      <button class="side-nav-btn tab-btn active" data-tab="dashboard" onclick="switchTab('dashboard')"><span>🏠 होम व विषय</span><span>›</span></button>
-      <button class="side-nav-btn tab-btn" data-tab="pre" onclick="switchTab('pre')"><span>📝 पूर्व परीक्षा (PYQ)</span><span>›</span></button>
-      <button class="side-nav-btn tab-btn" data-tab="mains" onclick="switchTab('mains')"><span>📚 मुख्य (Paper 1 & 2)</span><span>›</span></button>
-      <button class="side-nav-btn tab-btn" data-tab="topics" onclick="switchTab('topics')"><span>🎯 घटकनिहाय सराव</span><span>›</span></button>
-      <button class="side-nav-btn tab-btn" data-tab="mistakes" onclick="switchTab('mistakes')"><span>📌 चूक व बुकमार्क</span><span>›</span></button>
-      <button class="side-nav-btn tab-btn" data-tab="dailynews" onclick="switchTab('dailynews')"><span>📰 चालू घडामोडी</span><span>›</span></button>
-      <button class="side-nav-btn tab-btn" data-tab="pdfs" onclick="switchTab('pdfs')"><span>📄 PYQ PDFs</span><span>›</span></button>
-      <button class="side-nav-btn tab-btn" data-tab="leaderboard" onclick="switchTab('leaderboard')"><span>🏆 गुणवत्ता यादी</span><span>›</span></button>
-      <button class="side-nav-btn tab-btn" data-tab="admin" onclick="openAdminGate()"><span>🔒 Admin पॅनेल</span><span>›</span></button>
+
+      <div class="side-section-lbl">सराव व परीक्षा विभाग</div>
+      <button class="side-nav-btn tab-btn active" data-tab="dashboard" onclick="switchTab('dashboard')">
+        <span class="side-nav-left"><span class="side-ico ico-blue">🏠</span><span>होम व विषय</span></span>
+        <span class="side-pill-tag">९ विषय</span>
+      </button>
+      <button class="side-nav-btn tab-btn" data-tab="pre" onclick="switchTab('pre')">
+        <span class="side-nav-left"><span class="side-ico ico-indigo">📝</span><span>पूर्व परीक्षा (PYQ)</span></span>
+        <span class="side-pill-tag">100 गुण</span>
+      </button>
+      <button class="side-nav-btn tab-btn" data-tab="mains" onclick="switchTab('mains')">
+        <span class="side-nav-left"><span class="side-ico ico-teal">📚</span><span>मुख्य (Paper 1 & 2)</span></span>
+        <span>›</span>
+      </button>
+      <button class="side-nav-btn tab-btn" data-tab="topics" onclick="switchTab('topics')">
+        <span class="side-nav-left"><span class="side-ico ico-amber">🎯</span><span>घटकनिहाय सराव</span></span>
+        <span>›</span>
+      </button>
+
+      <div class="side-section-lbl">अभ्यास साधने</div>
+      <button class="side-nav-btn tab-btn" data-tab="mistakes" onclick="switchTab('mistakes')">
+        <span class="side-nav-left"><span class="side-ico ico-rose">📌</span><span>चूक व बुकमार्क</span></span>
+        <span>›</span>
+      </button>
+      <button class="side-nav-btn tab-btn" data-tab="dailynews" onclick="switchTab('dailynews')">
+        <span class="side-nav-left"><span class="side-ico ico-emerald">📰</span><span>चालू घडामोडी</span></span>
+        <span class="side-pill-tag">दैनिक</span>
+      </button>
+      <button class="side-nav-btn tab-btn" data-tab="pdfs" onclick="switchTab('pdfs')">
+        <span class="side-nav-left"><span class="side-ico ico-blue">📄</span><span>PYQ PDFs</span></span>
+        <span>›</span>
+      </button>
+      <button class="side-nav-btn tab-btn" data-tab="leaderboard" onclick="switchTab('leaderboard')">
+        <span class="side-nav-left"><span class="side-ico ico-amber">🏆</span><span>गुणवत्ता यादी</span></span>
+        <span>›</span>
+      </button>
+
+      <div class="side-section-lbl">प्रशासन</div>
+      <button class="side-nav-btn tab-btn" data-tab="admin" onclick="openAdminGate()">
+        <span class="side-nav-left"><span class="side-ico ico-slate">🔒</span><span>Admin पॅनेल</span></span>
+        <span>›</span>
+      </button>
 
       <div class="side-pro-card">
-        <div style="font-weight:800;color:#92400e;margin-bottom:3px;">⭐ Pro ₹199 / वर्ष</div>
-        <div style="color:#78350f;margin-bottom:7px;">सर्व सेट्स, 100-गुण पेपर्स व PDFs अनलॉक.</div>
-        <button type="button" class="btn btn-amber btn-sm" style="width:100%;" onclick="openProModal()">Pro प्लॅन घ्या</button>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+          <strong style="color:#92400e;font-size:13px;">⭐ Pro ₹199 / वर्ष</strong>
+          <span class="badge badge-amber">1-Device</span>
+        </div>
+        <div style="color:#78350f;margin-bottom:8px;line-height:1.45;">सर्व संभाव्य पेपर्स, घटक संच व PYQ PDFs अनलॉक करा.</div>
+        <button type="button" class="btn btn-amber btn-sm" style="width:100%;" onclick="openProModal()">🚀 Pro प्लॅन सक्रिय करा</button>
       </div>
     </aside>
 
