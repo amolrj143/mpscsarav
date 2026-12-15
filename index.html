@@ -4355,8 +4355,60 @@
       return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;"><div><h2 class="card-title">📌 चुकलेले व बुकमार्क केलेले प्रश्न</h2><p class="card-sub" style="margin-bottom:0;">परीक्षेत चुकलेले प्रश्न येथे जमा होतात जेणेकरून तुम्ही पुन्हा सराव करू शकाल.</p></div>${mistakeQs.length ? `<button class="btn btn-rose btn-sm" onclick="startExamByKey('mistakes')">चुकलेले प्रश्न रिव्हिजन (${mistakeQs.length})</button>` : ""}</div><h3 style="font-size:15px;font-weight:800;margin:16px 0 8px;">चुकलेले प्रश्न (${mistakeQs.length})</h3>${mistakeQs.length ? mistakeQs.map(q => `<div class="stat-box" style="margin-bottom:8px;"><span class="badge badge-rose">${q.subject}</span> <span class="badge badge-blue">${q.topic}</span><div style="font-weight:700;margin:4px 0;">${repairDevanagariText(q.question_mr)}</div><div style="font-size:12px;color:var(--emerald);">उत्तर: ${repairDevanagariText(q.options[q.answer])} • ${repairDevanagariText(q.explanation_mr)}</div></div>`).join("") : `<p style="font-size:13px;color:var(--muted);">अद्याप कोणताही प्रश्न चुकलेला नाही.</p>`}<h3 style="font-size:15px;font-weight:800;margin:16px 0 8px;">बुकमार्क प्रश्न (${bookmarkQs.length})</h3>${bookmarkQs.length ? bookmarkQs.map(q => `<div class="stat-box" style="margin-bottom:8px;"><span class="badge badge-amber">${q.subject}</span><div style="font-weight:700;margin:4px 0;">${repairDevanagariText(q.question_mr)}</div><div style="font-size:12px;color:var(--muted);">उत्तर: ${repairDevanagariText(q.options[q.answer])}</div></div>`).join("") : `<p style="font-size:13px;color:var(--muted);">कोणताही प्रश्न बुकमार्क केलेला नाही.</p>`}</div>`;
     }
 
-        function renderPdfsTab() {
+            function normalizePdfMatchToken(raw) {
+      let s = String(raw || "")
+        .toLowerCase()
+        .replace(/\.pdf$/i, "")
+        .replace(/^answer[\s_-]*/i, "")
+        .replace(/OfTicer/gi, "officer")
+        .replace(/paper\s*[._-]*\s*(?:1|i)\b/gi, "paper1")
+        .replace(/paper\s*[._-]*\s*(?:2|ii)\b/gi, "paper2")
+        .replace(/p[._-]*2\b/gi, "paper2")
+        .replace(/p[._-]*1\b/gi, "paper1");
+      const codeMatch = s.match(/\b(\d{2,4}[-_]\d{4})\b/);
+      const code = codeMatch ? codeMatch[1].replace(/[-_]+/g, "-") : "";
+      const paperMatch = s.match(/(paper[12])/);
+      const paper = paperMatch ? paperMatch[1] : "";
+      const words = s
+        .replace(/\b\d{2,4}[-_]\d{4}\b/g, " ")
+        .replace(/\b(201\d|202\d|paper1|paper2|question|pyq|answer|key|ans|set|marathi|english)\b/g, " ")
+        .replace(/[^a-z0-9ऀ-ॿ]+/g, " ")
+        .trim()
+        .split(/\s+/)
+        .filter(w => w.length >= 3);
+      return { code, paper, words };
+    }
 
+    function findMatchingAnswerKeySmart(qItem, allAnswers) {
+      if (!Array.isArray(allAnswers) || !allAnswers.length) return null;
+      const qTok = normalizePdfMatchToken(`${qItem.fileName || ""} ${qItem.title || ""}`);
+      let bestItem = null;
+      let bestScore = 0;
+
+      for (const aItem of allAnswers) {
+        const aTok = normalizePdfMatchToken(`${aItem.fileName || ""} ${aItem.title || ""}`);
+        let score = 0;
+        if (qTok.code && aTok.code) {
+          if (qTok.code === aTok.code) score += 100;
+          else continue;
+        }
+        if (qTok.paper && aTok.paper) {
+          if (qTok.paper === aTok.paper) score += 40;
+          else continue;
+        } else if (qTok.paper || aTok.paper) {
+          score -= 10;
+        }
+        const sharedWords = qTok.words.filter(w => aTok.words.includes(w));
+        score += sharedWords.length * 12;
+        if (score > bestScore && score >= 24) {
+          bestScore = score;
+          bestItem = aItem;
+        }
+      }
+      return bestItem;
+    }
+
+    function renderPdfsTab() {
       const isTodayImpSetPdf = (item) => {
         const hay = `${item?.fileName || ""} ${item?.path || ""} ${item?.title || ""}`.toLowerCase();
         return /mpscgroupcprelimsprobablepaperset|imp|probable|paper[\s_-]*set|set[\s_-]*\d+/i.test(hay);
@@ -4386,7 +4438,7 @@
       const usedAnswerIds = new Set();
 
       const pairedSets = questionsList.map((qPdf, qIdx) => {
-        const matchedAns = findMatchingAnswerKey(qPdf, answersList);
+        const matchedAns = findMatchingAnswerKeySmart(qPdf, answersList);
         if (matchedAns && matchedAns.id) usedAnswerIds.add(matchedAns.id);
         return {
           id: `SET-${qIdx}`,
@@ -4400,142 +4452,152 @@
       const standaloneAnswers = answersList.filter(a => !usedAnswerIds.has(a.id) && !isTodayImpSetPdf(a));
       const demoCount = pairedSets.filter(s => s.isDemo).length;
       const paidCount = pairedSets.filter(s => !s.isDemo).length;
+      const searchQ = String(appState.pdfSearchQuery || "").trim().toLowerCase();
+
+      const matchesSearch = (txt) => !searchQ || String(txt || "").toLowerCase().includes(searchQ);
 
       const listToShow = pairedSets.filter((setItem, idx) => {
-        if (appState.pdfAccessFilter === "IMP10") return idx < 10 || /set\s*(10|[1-9])|probable|imp/i.test(`${setItem.questionPaper?.title || ""} ${setItem.questionPaper?.fileName || ""}`);
+        if (!matchesSearch(`${setItem.questionPaper?.title || ""} ${setItem.questionPaper?.fileName || ""} ${setItem.answerKey?.title || ""}`)) return false;
+        if (appState.pdfAccessFilter === "IMP10") return idx < 10 || /set\s*(10|[1-9])|probable|imp/i.test(`${setItem.questionPaper?.title || ""} ${setItem.questionPaper?.fileName || ""}`);
         if (appState.pdfAccessFilter === "DEMO") return !!setItem.isDemo;
         if (appState.pdfAccessFilter === "PAID") return !setItem.isDemo;
         return true;
       });
 
+      const filteredImpPdfs = serverImpPdfs.filter(ip => matchesSearch(`${ip.title || ""} ${ip.fileName || ""}`));
+      const filteredStandaloneAns = standaloneAnswers.filter(a => matchesSearch(`${a.title || ""} ${a.fileName || ""}`));
+
+      const pdfSubSection = appState.pdfSubSection || "ALL_SECTIONS";
+
       return `
-        <div class="card">
-          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+        <div class="card" style="padding:14px 16px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
             <div>
-              <span class="badge badge-teal">Question Paper + Answer Key Sets (${pairedSets.length}) • Demo (${demoCount}) • Pro ₹199/yr (${paidCount})</span>
-              <h3 class="card-title" style="margin-top:4px;">📚 प्रश्नपत्रिका व Answer Key संच (Question Paper + Answer Key)</h3>
-              <p class="card-sub" style="margin-bottom:0;">ज्या प्रश्नपत्रिकेची Answer Key जुळते ती सोबतच (एकच संच म्हणून) दिली आहे. पहिले <strong>२ संच मोफत</strong> आहेत; सर्व संच ₹199/वर्ष Pro मध्ये अनलॉक होतात.</p>
+              <span class="badge badge-teal">PYQ संच: ${pairedSets.length} • IMP संच: ${serverImpPdfs.length} • Answer Keys: ${standaloneAnswers.length}</span>
+              <h3 class="card-title" style="margin-top:4px;margin-bottom:2px;">📄 प्रश्नपत्रिका, IMP संच व Answer Keys (Compact View)</h3>
+              <p class="card-sub" style="margin-bottom:0;">गरजेनुसार विभाग निवडा — सर्व यादी एकत्र न पसरता स्वच्छ व व्यवस्थित दिसेल.</p>
             </div>
-            <div style="display:flex;gap:6px;flex-wrap:wrap;">
-              <button class="btn btn-sm ${appState.pdfAccessFilter==='ALL'?'btn-primary':''}" onclick="appState.pdfAccessFilter='ALL';saveState();renderAll();">सर्व संच (${pairedSets.length})</button>
-              <button class="btn btn-sm ${appState.pdfAccessFilter==='IMP10'?'btn-amber':''}" onclick="appState.pdfAccessFilter='IMP10';saveState();renderAll();">⭐ IMP PDFs (${serverImpPdfs.length})</button>
-              <button class="btn btn-sm ${appState.pdfAccessFilter==='DEMO'?'btn-accent':''}" onclick="appState.pdfAccessFilter='DEMO';saveState();renderAll();">Free Demo (${demoCount})</button>
-              <button class="btn btn-sm ${appState.pdfAccessFilter==='PAID'?'btn-amber':''}" onclick="appState.pdfAccessFilter='PAID';saveState();renderAll();">Pro Plan (${paidCount})</button>
-              <button class="btn btn-sm btn-accent" onclick="loadPortalPdfCatalog(true)">🔄 रिफ्रेश</button>
-              ${appState.isAdminAuthenticated ? `<button class="btn btn-sm btn-rose" onclick="checkAndRemoveBrokenPdfs()">🧹 न उघडणारे PDFs काढा</button>` : ""}
-              ${appState.isAdminAuthenticated && (appState.removedPdfKeys || []).length ? `<button class="btn btn-sm" onclick="restoreRemovedPdfs()">↺ काढलेले (${appState.removedPdfKeys.length}) परत आणा</button>` : ""}
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+              <input class="input" style="width:190px;padding:6px 10px;font-size:12px;" value="${(appState.pdfSearchQuery || "").replace(/"/g, "&quot;")}" placeholder="🔍 पेपर / वर्ष शोधा..." oninput="appState.pdfSearchQuery=this.value;renderAll();" />
+              <button type="button" class="btn btn-sm btn-accent" onclick="loadPortalPdfCatalog(true);fetchImpPdfsFromGithubServer(true);">🔄 रिफ्रेश</button>
+              ${appState.isAdminAuthenticated ? `<button type="button" class="btn btn-sm btn-rose" onclick="checkAndRemoveBrokenPdfs()">🧹 न उघडणारे काढा</button>` : ""}
             </div>
           </div>
 
-          ${!appState.isProUnlocked && paidCount > 0 ? `
-            <div class="stat-box" style="margin-bottom:14px;background:#fffbeb;border-color:#fde68a;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
-              <div style="font-size:13px;"><strong>⭐ सर्व ${paidCount} Pro Question Paper + Answer Key संच आणि संपूर्ण प्रश्न बँक एकाच ₹199/वर्ष प्लॅनमध्ये अनलॉक करा.</strong></div>
-              <button type="button" class="btn btn-amber btn-sm" onclick="openProModal()">Pro ₹199/वर्ष घ्या</button>
+          <!-- Compact Section Switcher so user isn't overwhelmed by 3 big blocks at once -->
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--line);">
+            <button type="button" class="btn btn-sm ${pdfSubSection==='ALL_SECTIONS'?'btn-primary':''}" onclick="appState.pdfSubSection='ALL_SECTIONS';renderAll();">सर्व विभाग</button>
+            <button type="button" class="btn btn-sm ${pdfSubSection==='PYQ_PAPERS'?'btn-primary':''}" onclick="appState.pdfSubSection='PYQ_PAPERS';renderAll();">📝 PYQ प्रश्नपत्रिका (${pairedSets.length})</button>
+            <button type="button" class="btn btn-sm ${pdfSubSection==='IMP_SETS'?'btn-amber':''}" onclick="appState.pdfSubSection='IMP_SETS';renderAll();">⭐ IMP पेपर संच (${serverImpPdfs.length})</button>
+            <button type="button" class="btn btn-sm ${pdfSubSection==='ANS_KEYS'?'btn-accent':''}" onclick="appState.pdfSubSection='ANS_KEYS';renderAll();">✅ इतर Answer Keys (${standaloneAnswers.length})</button>
+            <span style="margin-left:auto;display:flex;gap:4px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-sm ${appState.pdfAccessFilter==='ALL'?'btn-accent':''}" onclick="appState.pdfAccessFilter='ALL';saveState();renderAll();">सर्व</button>
+              <button type="button" class="btn btn-sm ${appState.pdfAccessFilter==='DEMO'?'btn-accent':''}" onclick="appState.pdfAccessFilter='DEMO';saveState();renderAll();">Free (${demoCount})</button>
+              <button type="button" class="btn btn-sm ${appState.pdfAccessFilter==='PAID'?'btn-accent':''}" onclick="appState.pdfAccessFilter='PAID';saveState();renderAll();">Pro (${paidCount})</button>
+            </span>
+          </div>
+
+          ${(pdfSubSection === "ALL_SECTIONS" || pdfSubSection === "PYQ_PAPERS") ? `
+            <div style="margin-bottom:14px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+                <strong style="font-size:14.5px;color:var(--primary-dark);">📝 PYQ प्रश्नपत्रिका (${listToShow.length})</strong>
+                ${!appState.isProUnlocked && paidCount > 0 ? `<button type="button" class="btn btn-amber btn-sm" onclick="openProModal()">⭐ Pro ₹199 घेऊन सर्व ${paidCount} संच उघडा</button>` : ""}
+              </div>
+              ${listToShow.length ? `
+                <div class="grid-2" style="gap:10px;">
+                  ${listToShow.map(setItem => {
+                    const qPdf = setItem.questionPaper;
+                    const aPdf = setItem.answerKey;
+                    const isLocked = !setItem.isDemo && !appState.isProUnlocked;
+                    const qTitle = escJsSingleQuote(qPdf.title || "");
+                    const qUrl = escJsSingleQuote(qPdf.file_url || "");
+                    const qFile = escJsSingleQuote(qPdf.fileName || "");
+                    const aTitle = aPdf ? escJsSingleQuote(aPdf.title || "") : "";
+                    const aUrl = aPdf ? escJsSingleQuote(aPdf.file_url || "") : "";
+                    const aFile = aPdf ? escJsSingleQuote(aPdf.fileName || "") : "";
+
+                    return `
+                      <div class="topic-card ${setItem.isDemo ? "demo-pair" : "paid-locked"}" style="padding:11px 13px;gap:8px;">
+                        <div>
+                          <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">
+                            <span class="badge ${setItem.isDemo ? "badge-green" : "badge-amber"}">${setItem.isDemo ? "FREE DEMO" : "PRO ₹199"}</span>
+                            ${aPdf ? `<span class="badge badge-teal">+ ANSWER KEY</span>` : ""}
+                            <span class="badge badge-blue">${setItem.year}</span>
+                          </div>
+                          <div style="margin:6px 0 2px;font-size:13.5px;font-weight:800;word-break:break-word;">${qPdf.title}</div>
+                          ${aPdf ? `<div style="font-size:11.5px;color:var(--accent);">Key: ${aPdf.title}</div>` : ""}
+                        </div>
+                        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                          ${isLocked
+                            ? `<button type="button" class="btn btn-amber btn-sm" onclick="openProModal()">🔒 Pro ₹199 घ्या</button>`
+                            : `<button type="button" class="btn btn-primary btn-sm" onclick="openPdfInPortal('${qTitle}', '${qUrl}', '${qFile}')">👁️ पहा</button>
+                               <button type="button" class="btn btn-sm" onclick="triggerPdfDownload('${qTitle}', '${qUrl}', '${qFile}')">⬇ डाउनलोड</button>
+                               ${aPdf ? `<button type="button" class="btn btn-accent btn-sm" onclick="openPdfInPortal('${aTitle}', '${aUrl}', '${aFile}')">✅ Key पहा</button>` : ""}`}
+                        </div>
+                      </div>
+                    `;
+                  }).join("")}
+                </div>
+              ` : `<p style="font-size:12.5px;color:var(--muted);">निवडलेल्या निकषांनुसार PYQ प्रश्नपत्रिका नाहीत.</p>`}
             </div>
           ` : ""}
 
-          ${listToShow.length ? `
-            <div class="grid-2">
-              ${listToShow.map(setItem => {
-                const qPdf = setItem.questionPaper;
-                const aPdf = setItem.answerKey;
-                const isLocked = !setItem.isDemo && !appState.isProUnlocked;
-
-                const qTitle = (qPdf.title || "").replace(/'/g, "\'");
-                const qUrl = (qPdf.file_url || "").replace(/'/g, "\'");
-                const qFile = (qPdf.fileName || "").replace(/'/g, "\'");
-                const qKey = (qPdf.fileName || qPdf.title || "").replace(/'/g, "\'");
-
-                const aTitle = aPdf ? (aPdf.title || "").replace(/'/g, "\'") : "";
-                const aUrl = aPdf ? (aPdf.file_url || "").replace(/'/g, "\'") : "";
-                const aFile = aPdf ? (aPdf.fileName || "").replace(/'/g, "\'") : "";
-
-                return `
-                  <div class="topic-card ${setItem.isDemo ? "demo-pair" : "paid-locked"}">
-                    <div>
-                      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-                        <span class="badge ${setItem.isDemo ? "badge-green" : "badge-amber"}">${setItem.isDemo ? "FREE DEMO SET" : "PRO ₹199/yr"}</span>
-                        <span class="badge badge-blue">📝 QUESTION PAPER</span>
-                        <span class="badge ${aPdf ? "badge-teal" : "badge-rose"}">${aPdf ? "✅ + ANSWER KEY MATCHED" : "⚠️ ANSWER KEY प्रलंबित"}</span>
-                        <span class="badge badge-amber">${setItem.year}</span>
-                      </div>
-                      <h4 style="margin:8px 0 4px;font-size:14.5px;">${qPdf.title}</h4>
-                      <div style="font-size:12px;color:var(--muted);">
-                        ${aPdf ? `जुळलेली Answer Key: <strong style="color:var(--accent);">${aPdf.title}</strong>` : `या प्रश्नपत्रिकेची Answer Key यादीत सापडलेली नाही.`}
-                      </div>
-                    </div>
-                    <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                      ${isLocked
-                        ? `<button type="button" class="btn btn-amber btn-sm" onclick="openProModal()">🔒 Pro ₹199 घेऊन हा संच अनलॉक करा</button>`
-                        : `<button type="button" class="btn btn-primary btn-sm" onclick="openPdfInPortal('${qTitle}', '${qUrl}', '${qFile}')">👁️ पेपर पहा</button>
-                           <button type="button" class="btn btn-sm" onclick="triggerPdfDownload('${qTitle}', '${qUrl}', '${qFile}')">⬇ पेपर डाउनलोड</button>
-                           ${aPdf ? `<button type="button" class="btn btn-accent btn-sm" onclick="openPdfInPortal('${aTitle}', '${aUrl}', '${aFile}')">✅ Answer Key पहा</button>
-                                     <button type="button" class="btn btn-sm" onclick="triggerPdfDownload('${aTitle}', '${aUrl}', '${aFile}')">⬇ Key डाउनलोड</button>` : ""}`}
-                      
-                    </div>
-                  </div>
-                `;
-              }).join("")}
-            </div>
-          ` : `<p style="font-size:13px;color:var(--muted);">PDFs लोड होत आहेत किंवा <strong>🔄 रिफ्रेश</strong> दाबा.</p>`}
-
-          <div class="stat-box" style="margin-top:16px;background:#fffbeb;border-color:#fde68a;">
-            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
-              <div>
-                <span class="badge badge-amber">GITHUB UPLOAD CHECK • IMP PDFs</span>
-                <h4 style="margin:4px 0 0;font-size:15px;font-weight:800;">⭐ GitHub वर अपलोड केलेले IMP PDFs (${serverImpPdfs.length} स्वतंत्र पेपर संच)</h4>
+          ${(pdfSubSection === "ALL_SECTIONS" || pdfSubSection === "IMP_SETS") ? `
+            <div class="stat-box" style="margin-bottom:14px;background:#fffbeb;border-color:#fde68a;padding:12px 14px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+                <strong style="font-size:14.5px;color:#92400e;">⭐ IMP पेपर संच (${filteredImpPdfs.length} / ${serverImpPdfs.length})</strong>
+                <button type="button" class="btn btn-accent btn-sm" onclick="fetchImpPdfsFromGithubServer(false)">🔄 IMP संच रिफ्रेश</button>
               </div>
-              <button type="button" class="btn btn-accent btn-sm" onclick="fetchImpPdfsFromGithubServer(false)">🔄 GitHub वरून IMP PDFs तपासा</button>
-            </div>
-            ${serverImpPdfs.length ? `
-              <div class="grid-2">
-                ${serverImpPdfs.map((ip, idx) => {
-                  const unlocked = idx < 2 || appState.isProUnlocked;
-                  const tEsc = escJsSingleQuote(ip.title || "");
-                  const uEsc = escJsSingleQuote(ip.file_url || "");
-                  const fEsc = escJsSingleQuote(ip.fileName || "");
-                  return `
-                    <div class="topic-card ${idx < 2 ? "demo-pair" : "paid-locked"}" style="background:#fff;padding:12px;">
-                      <div>
-                        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:4px;">
-                          <span class="badge badge-amber">📄 स्वतंत्र पेपर संच ${idx + 1}</span>
-                          <span class="badge ${idx < 2 ? "badge-green" : "badge-blue"}">${idx < 2 ? "FREE DEMO" : "IMP SET"}</span>
+              ${filteredImpPdfs.length ? `
+                <div class="grid-2" style="gap:10px;">
+                  ${filteredImpPdfs.map((ip, idx) => {
+                    const unlocked = idx < 2 || appState.isProUnlocked;
+                    const tEsc = escJsSingleQuote(ip.title || "");
+                    const uEsc = escJsSingleQuote(ip.file_url || "");
+                    const fEsc = escJsSingleQuote(ip.fileName || "");
+                    return `
+                      <div class="topic-card ${idx < 2 ? "demo-pair" : "paid-locked"}" style="background:#fff;padding:10px 12px;gap:7px;">
+                        <div>
+                          <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin-bottom:3px;">
+                            <span class="badge badge-amber">IMP संच ${idx + 1}</span>
+                            <span class="badge ${idx < 2 ? "badge-green" : "badge-blue"}">${idx < 2 ? "FREE DEMO" : "PRO ₹199"}</span>
+                          </div>
+                          <div style="font-weight:800;font-size:13px;word-break:break-word;">${ip.title}</div>
                         </div>
-                        <div style="font-weight:800;font-size:14px;">पेपर संच ${idx + 1} — ${ip.title}</div>
+                        <div>
+                          ${unlocked
+                            ? `<div style="display:flex;gap:6px;flex-wrap:wrap;">
+                                 <button type="button" class="btn btn-primary btn-sm" onclick="openPdfInPortal('${tEsc}', '${uEsc}', '${fEsc}')">👁️ पहा</button>
+                                 <button type="button" class="btn btn-sm" onclick="triggerPdfDownload('${tEsc}', '${uEsc}', '${fEsc}')">⬇ डाउनलोड</button>
+                               </div>`
+                            : `<button type="button" class="btn btn-amber btn-sm" onclick="openProModal()">🔒 Pro ₹199 घ्या</button>`}
+                        </div>
                       </div>
-                      <div>
-                        ${unlocked
-                          ? `<div style="display:flex;gap:8px;flex-wrap:wrap;">
-                               <button type="button" class="btn btn-primary btn-sm" onclick="openPdfInPortal('${tEsc}', '${uEsc}', '${fEsc}')">👁️ पहा</button>
-                               <button type="button" class="btn btn-sm" onclick="triggerPdfDownload('${tEsc}', '${uEsc}', '${fEsc}')">⬇ डाउनलोड</button>
-                             </div>`
-                          : `<button type="button" class="btn btn-amber btn-sm" onclick="openProModal()">🔒 Pro ₹199 घ्या</button>`}
-                      </div>
-                    </div>
-                  `;
-                }).join("")}
-              </div>
-            ` : `<div style="font-size:12.5px;color:var(--muted);">GitHub वर IMP PDFs अपलोड केल्यानंतर <strong>🔄 GitHub वरून IMP PDFs तपासा</strong> दाबा.</div>`}
-          </div>
+                    `;
+                  }).join("")}
+                </div>
+              ` : `<div style="font-size:12px;color:var(--muted);">IMP संच उपलब्ध नाहीत.</div>`}
+            </div>
+          ` : ""}
 
-                    ${standaloneAnswers.length ? `
-            <div style="margin-top:18px;">
-              <h4 style="margin:0 0 8px;font-size:14.5px;font-weight:800;">✅ इतर स्वतंत्र Answer Keys (${standaloneAnswers.length})</h4>
-              <div class="grid-2">
-                ${standaloneAnswers.map((aItem, aIdx) => {
+          ${(pdfSubSection === "ALL_SECTIONS" || pdfSubSection === "ANS_KEYS") && filteredStandaloneAns.length ? `
+            <div>
+              <strong style="display:block;margin-bottom:8px;font-size:14px;">✅ इतर Answer Keys (${filteredStandaloneAns.length})</strong>
+              <div class="grid-2" style="gap:10px;">
+                ${filteredStandaloneAns.map((aItem, aIdx) => {
                   const isAnsFree = aIdx < 2 || appState.isProUnlocked;
-                  const tEsc = (aItem.title || "").replace(/'/g, "\'");
-                  const uEsc = (aItem.file_url || "").replace(/'/g, "\'");
-                  const fEsc = (aItem.fileName || "").replace(/'/g, "\'");
+                  const tEsc = escJsSingleQuote(aItem.title || "");
+                  const uEsc = escJsSingleQuote(aItem.file_url || "");
+                  const fEsc = escJsSingleQuote(aItem.fileName || "");
                   return `
-                    <div class="stat-box">
-                      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:4px;">
+                    <div class="stat-box" style="padding:10px 12px;">
+                      <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:4px;">
                         <span class="badge ${isAnsFree ? "badge-green" : "badge-amber"}">${isAnsFree ? "FREE" : "PRO"}</span>
                         <span class="badge badge-teal">ANSWER KEY</span>
                       </div>
-                      <div style="font-weight:700;font-size:13.5px;margin-bottom:6px;">${aItem.title}</div>
+                      <div style="font-weight:700;font-size:12.8px;margin-bottom:6px;word-break:break-word;">${aItem.title}</div>
                       ${isAnsFree
-                        ? `<div style="display:flex;gap:8px;flex-wrap:wrap;">
+                        ? `<div style="display:flex;gap:6px;flex-wrap:wrap;">
                              <button type="button" class="btn btn-accent btn-sm" onclick="openPdfInPortal('${tEsc}', '${uEsc}', '${fEsc}')">👁️ पहा</button>
                              <button type="button" class="btn btn-sm" onclick="triggerPdfDownload('${tEsc}', '${uEsc}', '${fEsc}')">⬇ डाउनलोड</button>
                            </div>`
