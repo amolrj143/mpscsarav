@@ -788,6 +788,37 @@
     function repairDevanagariText(rawText) {
       let s = String(rawText || "");
       if (!s) return "";
+      // Fix missing/broken matras on Devanagari consonants & common OCR splits
+      s = s
+        .replace(/([क-ह])ा/g, "$1ा")
+        .replace(/([क-ह])ी/g, "$1ी")
+        .replace(/([क-ह])ु/g, "$1ु")
+        .replace(/([क-ह])ू/g, "$1ू")
+        .replace(/([क-ह])े/g, "$1े")
+        .replace(/([क-ह])ै/g, "$1ै")
+        .replace(/([क-ह])ो/g, "$1ो")
+        .replace(/([क-ह])ौ/g, "$1ौ")
+        .replace(/([क-ह])ं/g, "$1ं")
+        .replace(/([क-ह])ः/g, "$1ः");
+      // Fix split words where a single Marathi syllable got separated by spaces (e.g. "क म चा री" -> "कर्मचारी")
+      s = s.replace(/([\u0900-\u097F])\s+([\u0900-\u097F])(?=\s+[\u0900-\u097F])/g, "$1$2");
+      // Fix common Marathi OCR character confusions (e.g. 'व' missing velar/matra, 'नयम' -> 'नियम', 'मळत' -> 'मिळत')
+      s = s
+        .replace(/\bनयम\b/g, "नियम")
+        .replace(/\bनयमा/g, "नियमा")
+        .replace(/\bमळत/g, "मिळत")
+        .replace(/\bमळाल/g, "मिळाल")
+        .replace(/\bकवा\b/g, "किंवा")
+        .replace(/\bदली\b/g, "दिली")
+        .replace(/\bदला\b/g, "दिला")
+        .replace(/\bदले\b/g, "दिले")
+        .replace(/\bकेल\b/g, "केले")
+        .replace(/\bकरण\b/g, "करणे")
+        .replace(/\bहोत\b/g, "होते")
+        .replace(/\bअसत\b/g, "असते")
+        .replace(/\bअसतात\b/g, "असतात")
+        .replace(/\bनाह\b/g, "नाही")
+        .replace(/\bआह\b/g, "आहे");
       s = s
         .replace(/([क-ह])ा/g, "$1ा")
         .replace(/([क-ह])ी/g, "$1ी")
@@ -3356,7 +3387,7 @@
     function verifyAdminLogin() {
       const entered = (document.getElementById("adminPassInput").value || "").trim();
       if (btoa(entered) === appState.adminPasswordHash ) {
-        appState.isAdminAuthenticated = true; appState.activeTab = "admin"; saveState();
+        appState.isAdminAuthenticated = true; appState.activeTab = "admin"; saveState(); fetchAdminVisitorLogs(false);
         closeModal("adminLoginModal"); showToast("Admin Portal मध्ये स्वागत आहे!"); renderAll();
       } else {
         showToast("चुकीचा Admin पासवर्ड!");
@@ -5803,6 +5834,7 @@ function renderLeaderboardTab() {
             <button class="btn btn-sm ${aTab==='passcodes'?'btn-primary':''}" onclick="appState.adminTab='passcodes';renderAll();">🔐 Passcodes & Student Leads (${leads.length})</button>
             <button class="btn btn-sm ${aTab==='json'?'btn-primary':''}" onclick="appState.adminTab='json';renderAll();">📥 JSON & Data Health</button>
             <button class="btn btn-sm ${aTab==='pdfs'?'btn-primary':''}" onclick="appState.adminTab='pdfs';renderAll();">📄 PDFs & Cleanup</button>
+            <button class="btn btn-sm ${aTab==='analytics'?'btn-accent':''}" onclick="appState.adminTab='analytics';fetchAdminVisitorLogs(false);renderAll();">📊 Visitor & Time Analytics (${adminVisitorLogs.length})</button>
             <button class="btn btn-sm ${aTab==='cloud'?'btn-primary':''}" onclick="appState.adminTab='cloud';renderAll();">☁️ Cloud & Admin Password</button>
           </div>
 
@@ -5936,6 +5968,7 @@ function renderLeaderboardTab() {
             <div class="stat-box">
               <h3 style="margin:0 0 8px;font-size:15px;font-weight:800;">Smart Data Health & Cleanup</h3>
               <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="btn btn-sm btn-accent" onclick="reclassifyExistingQuestions()">🔄 सर्व प्रश्न पुन्हा अक्षर स्वच्छ व वर्गवारी करा</button>
                 <button class="btn btn-sm btn-rose" onclick="cleanDuplicateQuestionsNow()">🧹 डुप्लिकेट प्रश्न काढून टाका (${stats.dupCount})</button>
                 <button class="btn btn-sm" onclick="resetSavedQuestions()">↺ ब्राउझरमधील सेव्ह प्रश्न साफ करून 10 सॅम्पल ठेवा</button>
               </div>
@@ -5962,6 +5995,96 @@ function renderLeaderboardTab() {
               <tbody>${appState.pdfs.map(pdf => `<tr><td><strong>${pdf.title}</strong></td><td>${pdf.year}</td><td>${pdf.access_type === "pro" ? "PRO" : "FREE"}</td><td><a href="${pdf.file_url}" target="_blank" rel="noopener">उघडा</a></td><td><button class="btn btn-sm btn-rose" onclick="deletePdfEntry('${pdf.id}')">काढा</button></td></tr>`).join("")}</tbody>
             </table>
           ` : ""}
+
+          ${aTab === "analytics" ? (() => {
+            const todayIso = getTodayIsoDateIst();
+            const nowMs = Date.now();
+            const totalDevices = adminVisitorLogs.length;
+            const activeToday = adminVisitorLogs.filter(v => String(v.last_date || "") === todayIso).length;
+            const liveNow = adminVisitorLogs.filter(v => {
+              const t = Date.parse(v.last_seen_at || "");
+              return !isNaN(t) && (nowMs - t) <= 2 * 60 * 1000;
+            }).length;
+            const sumSeconds = adminVisitorLogs.reduce((acc, v) => acc + (Number(v.total_seconds) || 0), 0);
+            const avgSeconds = totalDevices > 0 ? Math.round(sumSeconds / totalDevices) : 0;
+
+            return `
+              <div class="stat-box" style="margin-bottom:14px;background:#f0fdfa;border-color:#99f6e4;">
+                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
+                  <div>
+                    <span class="badge badge-teal">LIVE PORTAL TRAFFIC & STUDY TIME</span>
+                    <h3 style="margin:4px 0 0;font-size:16px;font-weight:800;">📊 पोर्टल व्हिजिटर्स व वापरलेला वेळ (Admin Analytics)</h3>
+                  </div>
+                  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <button type="button" class="btn btn-accent btn-sm" onclick="trackVisitorHeartbeat(false).then(()=>fetchAdminVisitorLogs(true))">
+                      ${adminVisitorLoading ? "⏳ लोड होत आहे..." : "🔄 आता आकडेवारी रिफ्रेश करा"}
+                    </button>
+                  </div>
+                </div>
+
+                <div class="grid-4">
+                  <div class="stat-box" style="background:#fff;">
+                    <div class="stat-num">${totalDevices}</div>
+                    <div class="stat-lbl">एकूण युनिक वापरकर्ते (Devices)</div>
+                  </div>
+                  <div class="stat-box" style="background:#fff;">
+                    <div class="stat-num" style="color:var(--emerald);">${activeToday}</div>
+                    <div class="stat-lbl">आज पोर्टल उघडलेले (${todayIso})</div>
+                  </div>
+                  <div class="stat-box" style="background:#fff;">
+                    <div class="stat-num" style="color:var(--rose);">${liveNow}</div>
+                    <div class="stat-lbl">सध्या लाइव्ह असलेले (गेली २ मिनिटे)</div>
+                  </div>
+                  <div class="stat-box" style="background:#fff;">
+                    <div class="stat-num" style="color:var(--amber);">${formatDurationHuman(sumSeconds)}</div>
+                    <div class="stat-lbl">एकूण वापर वेळ (सरासरी: ${formatDurationHuman(avgSeconds)})</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="stat-box">
+                <h4 style="margin:0 0 8px;font-size:14.5px;font-weight:800;">👥 सर्व वापरकर्ते, जिल्हा, विभाग व घालवलेला वेळ (${totalDevices})</h4>
+                ${adminVisitorLogs.length ? `
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>क्र.</th>
+                        <th>स्थिती</th>
+                        <th>विद्यार्थी / Device ID</th>
+                        <th>जिल्हा</th>
+                        <th>प्लॅन</th>
+                        <th>सध्याचा / शेवटचा विभाग</th>
+                        <th>एकूण वेळ</th>
+                        <th>भेटी</th>
+                        <th>शेवटची नोंद</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      ${adminVisitorLogs.map((v, i) => {
+                        const tMs = Date.parse(v.last_seen_at || "");
+                        const isOnline = !isNaN(tMs) && (nowMs - tMs) <= 2 * 60 * 1000;
+                        const lastSeenFmt = !isNaN(tMs) ? new Date(tMs).toLocaleString("mr-IN") : (v.last_date || "-");
+                        const tabText = TAB_LABEL_MR[v.active_tab] || v.active_tab || "डॅशबोर्ड";
+                        return `
+                          <tr>
+                            <td><strong>${i + 1}</strong></td>
+                            <td><span class="badge ${isOnline ? "badge-green" : "badge-blue"}">${isOnline ? "🟢 LIVE" : "ऑफलाइन"}</span></td>
+                            <td><strong>${v.student_name || "उमेदवार"}</strong>${v.student_id ? ` <span class="badge badge-amber">${v.student_id}</span>` : ""}<br><code style="font-size:11px;">${v.device_id}</code></td>
+                            <td>${v.district || "-"}</td>
+                            <td><span class="badge ${v.plan_type === "PRO_199" ? "badge-amber" : "badge-teal"}">${v.plan_type === "PRO_199" ? "⭐ PRO" : "FREE"}</span></td>
+                            <td>${tabText}</td>
+                            <td><strong>${formatDurationHuman(v.total_seconds)}</strong></td>
+                            <td>${v.visit_count || 1}</td>
+                            <td style="font-size:11.5px;">${lastSeenFmt}</td>
+                          </tr>
+                        `;
+                      }).join("")}
+                    </tbody>
+                  </table>
+                ` : `<p style="font-size:13px;color:var(--muted);margin:0;">अद्याप नोंद सापडली नाही. वरच्या <strong>🔄 आता आकडेवारी रिफ्रेश करा</strong> बटणावर क्लिक करा.</p>`}
+              </div>
+            `;
+          })() : ""}
 
           ${aTab === "cloud" ? `
             <div class="stat-box" style="margin-bottom:14px;">
@@ -6151,6 +6274,144 @@ function renderLeaderboardTab() {
       return candidateSubjs.slice(0, 2);
     }
 
+
+    /* Visitor & Active Time Analytics (Supabase mpsc_visitor_logs) */
+    const VISITOR_LOCAL_SEC_KEY = "mpsc_sarav_visitor_sec_v1";
+    const VISITOR_LOCAL_DATE_KEY = "mpsc_sarav_visitor_date_v1";
+    let adminVisitorLogs = [];
+    let adminVisitorLoading = false;
+    let visitorHeartbeatTimer = null;
+
+    function getTodayIsoDateIst() {
+      try {
+        const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+        return parts;
+      } catch (e) {
+        return new Date().toISOString().slice(0, 10);
+      }
+    }
+
+    function formatDurationHuman(totalSec) {
+      const s = Math.max(0, Math.floor(Number(totalSec) || 0));
+      const hrs = Math.floor(s / 3600);
+      const mins = Math.floor((s % 3600) / 60);
+      const secs = s % 60;
+      if (hrs > 0) return `${hrs} तास ${mins} मि.`;
+      if (mins > 0) return `${mins} मि. ${secs} से.`;
+      return `${secs} सेकंद`;
+    }
+
+    const TAB_LABEL_MR = {
+      dashboard: "🏠 डॅशबोर्ड व डेमो",
+      pre: "📝 पूर्व व PYQ",
+      mains: "📚 मुख्य परीक्षा",
+      topics: "🎯 विषय व घटक",
+      mistakes: "📌 चूक व बुकमार्क",
+      dailynews: "📰 चालू घडामोडी",
+      pdfs: "📄 PYQ PDFs",
+      leaderboard: "🏆 गुणवत्ता यादी",
+      admin: "🔒 Admin Portal"
+    };
+
+    async function trackVisitorHeartbeat(isInitialVisit = false) {
+      if (!appState.supabaseUrl || !appState.supabaseKey) return;
+      if (!isInitialVisit && document.visibilityState === "hidden") return;
+
+      const todayStr = getTodayIsoDateIst();
+      let localSec = Number(localStorage.getItem(VISITOR_LOCAL_SEC_KEY) || "0");
+      if (!isInitialVisit) {
+        localSec += 30;
+        localStorage.setItem(VISITOR_LOCAL_SEC_KEY, String(localSec));
+      }
+
+      const prevDate = localStorage.getItem(VISITOR_LOCAL_DATE_KEY) || "";
+      const isNewDayOpen = isInitialVisit && prevDate !== todayStr;
+      if (isInitialVisit) {
+        localStorage.setItem(VISITOR_LOCAL_DATE_KEY, todayStr);
+      }
+
+      try {
+        let existingRow = null;
+        const getRes = await fetch(`${appState.supabaseUrl}/rest/v1/mpsc_visitor_logs?device_id=eq.${encodeURIComponent(CURRENT_DEVICE_ID)}&select=device_id,total_seconds,visit_count,last_date&limit=1`, {
+          headers: { apikey: appState.supabaseKey, Authorization: `Bearer ${appState.supabaseKey}` }
+        });
+        if (getRes.ok) {
+          const rows = await getRes.json();
+          if (Array.isArray(rows) && rows.length > 0) existingRow = rows[0];
+        }
+
+        const prevServerSec = Number(existingRow?.total_seconds || 0);
+        const nextTotalSec = isInitialVisit
+          ? Math.max(prevServerSec, localSec)
+          : Math.max(prevServerSec + 30, localSec);
+
+        const prevVisits = Number(existingRow?.visit_count || 0);
+        const nextVisits = existingRow
+          ? (isNewDayOpen ? prevVisits + 1 : Math.max(1, prevVisits))
+          : 1;
+
+        const currentSection = activeExam ? `📝 चाचणी: ${(activeExam.title || "").slice(0, 36)}` : (appState.activeTab || "dashboard");
+
+        const payload = {
+          device_id: CURRENT_DEVICE_ID,
+          student_name: (appState.studentName || "उमेदवार").trim() || "उमेदवार",
+          district: appState.studentDistrict || "महाराष्ट्र",
+          student_id: appState.boundStudentId || "",
+          plan_type: appState.isProUnlocked ? "PRO_199" : "FREE",
+          active_tab: currentSection,
+          total_seconds: nextTotalSec,
+          visit_count: nextVisits,
+          last_date: todayStr,
+          last_seen_at: new Date().toISOString()
+        };
+
+        await fetch(`${appState.supabaseUrl}/rest/v1/mpsc_visitor_logs?on_conflict=device_id`, {
+          method: "POST",
+          headers: {
+            apikey: appState.supabaseKey,
+            Authorization: `Bearer ${appState.supabaseKey}`,
+            "Content-Type": "application/json",
+            Prefer: "resolution=merge-duplicates"
+          },
+          body: JSON.stringify(payload)
+        });
+      } catch (e) {}
+    }
+
+    function startVisitorAnalyticsTracker() {
+      if (visitorHeartbeatTimer) clearInterval(visitorHeartbeatTimer);
+      setTimeout(() => { trackVisitorHeartbeat(true); }, 1200);
+      visitorHeartbeatTimer = setInterval(() => {
+        trackVisitorHeartbeat(false);
+      }, 30000);
+    }
+
+    async function fetchAdminVisitorLogs(showFeedback = false) {
+      if (!appState.supabaseUrl || !appState.supabaseKey) {
+        if (showFeedback) showToast("Supabase कनेक्शन सेट नाही.");
+        return;
+      }
+      adminVisitorLoading = true;
+      if (appState.activeTab === "admin" && appState.adminTab === "analytics") renderAll();
+      try {
+        const res = await fetch(`${appState.supabaseUrl}/rest/v1/mpsc_visitor_logs?select=*&order=last_seen_at.desc&limit=500`, {
+          headers: { apikey: appState.supabaseKey, Authorization: `Bearer ${appState.supabaseKey}` }
+        });
+        if (res.ok) {
+          const rows = await res.json();
+          adminVisitorLogs = Array.isArray(rows) ? rows : [];
+          if (showFeedback) showToast(`Visitor Analytics अपडेट झाले (${adminVisitorLogs.length} डिव्हाइस नोंदी).`);
+        } else if (showFeedback) {
+          showToast(`Visitor Logs वाचताना त्रुटी (${res.status}).`);
+        }
+      } catch (e) {
+        if (showFeedback) showToast("Visitor Logs लोड त्रुटी: " + (e?.message || ""));
+      } finally {
+        adminVisitorLoading = false;
+        if (appState.activeTab === "admin" && appState.adminTab === "analytics") renderAll();
+      }
+    }
+
     async function bootPortal() {
       renderAll();
       checkCloudConnection();
@@ -6170,6 +6431,7 @@ function renderLeaderboardTab() {
       }
       fetchImpQuestionsFromServer(true);
       startAutomaticDailyNewsScheduler();
+      startVisitorAnalyticsTracker();
       if (restoreLiveExamBackupIfAvailable()) {
         renderAll();
       }
