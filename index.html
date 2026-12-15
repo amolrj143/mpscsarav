@@ -4065,32 +4065,19 @@
       });
 
       return `
-        <div class="card hero-ad-card">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;">
-            <div style="max-width:780px;">
-              <span class="badge badge-amber">🔥 मर्यादित कालावधी Pro ऑफर • फक्त ₹199 / वर्ष</span>
-              <h1 class="card-title" style="font-size:22px;margin-top:8px;color:#fff;">MPSC गट-क (Group C) — प्रत्येक विभागात २-२ पूर्ण मोफत डेमो पेपर्स व न-रिपीट सेट्स</h1>
-              <p class="card-sub" style="margin-bottom:0;">पूर्व परीक्षा (100 गुण), मुख्य परीक्षा (Paper 1 व 2), आणि सर्व ९ विषयांमध्ये प्रत्येकी <strong>२-२ पूर्ण मोफत डेमो पेपर्स</strong> दिले आहेत. उर्वरित <strong>${total100Sets} × 100 गुणांचे पूर्ण पेपर्स</strong> व सर्व PDFs फक्त <strong>₹199/वर्ष Pro</strong> मध्ये अनलॉक होतात.</p>
+        <div class="card" style="background:linear-gradient(120deg,#0f172a 0%,#1e3a8a 60%,#1d4ed8 100%);color:#fff;border:none;padding:16px 18px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+            <div>
+              <span class="badge badge-amber">MPSC गट-क (Group C) • 2026-27</span>
+              <h1 class="card-title" style="font-size:20px;margin-top:6px;color:#fff;">मुख्य मेनू व विषय सराव (Exam & Subject Hub)</h1>
+              <p class="card-sub" style="margin-bottom:0;color:#cbd5e1;">सरळ तुमचा विभाग किंवा विषय निवडा — प्रत्येक विभागात २-२ मोफत डेमो व Pro ₹199/वर्ष मध्ये सर्व सेट्स उपलब्ध आहेत.</p>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <button class="btn btn-amber" onclick="openProModal()">⭐ फॉर्म भरा व Pro ₹199 घ्या</button>
-              <button class="btn btn-primary" onclick="startExamByKey('demo_pre', '0')">▶ पूर्व डेमो १ (100 प्रश्न)</button>
-              <button class="btn btn-accent" onclick="startExamByKey('demo_pre', '1')">▶ पूर्व डेमो २ (100 प्रश्न)</button>
-              <button class="btn btn-wa" onclick="openWhatsAppInquiry()">💬 WhatsApp 8554011484</button>
-            </div>
-          </div>
-          <div class="ad-perks">
-            <div class="ad-perk-box">
-              <strong>🎁 प्रत्येक विभागात २-२ पूर्ण मोफत डेमो</strong>
-              पूर्व 100 गुण, मुख्य Paper 1 & 2, आणि सर्व ९ विषयांचे २-२ पूर्ण संच मोफत सोडवा.
-            </div>
-            <div class="ad-perk-box">
-              <strong>✅ सोडवलेले व न-सोडवलेले स्वतंत्र विभाग</strong>
-              सोडवलेले सेट्स वेगळे दिसतात, त्यामुळे पुढचे न-रिपीट सेट्स न गोंधळता निवडता येतात.
-            </div>
-            <div class="ad-perk-box">
-              <strong>💰 वर्षभर फक्त ₹199 (दिवसाला ~₹0.55)</strong>
-              सर्व 100 गुणांचे पूर्ण पेपर्स, सर्व विषय-घटक संच व सर्व PDFs एकत्र अनलॉक करा.
+              <button class="btn btn-primary btn-sm" onclick="switchTab('pre')">📝 पूर्व परीक्षा (${total100Sets} सेट्स)</button>
+              <button class="btn btn-accent btn-sm" onclick="switchTab('mains')">📚 मुख्य (Paper 1 & 2)</button>
+              <button class="btn btn-sm" onclick="switchTab('topics')">🎯 घटकनिहाय सराव</button>
+              <button class="btn btn-sm" onclick="switchTab('pdfs')">📄 PYQ PDFs</button>
+              <button class="btn btn-amber btn-sm" onclick="openProModal()">⭐ Pro ₹199/yr</button>
             </div>
           </div>
         </div>
@@ -4098,58 +4085,30 @@
         ${getWeakSubjectsSummary().length ? `
           <div class="stat-box" style="margin-bottom:14px;background:#fef2f2;border-color:#fecaca;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
             <div style="font-size:13px;">
-              <strong style="color:var(--rose);">🎯 सुधारणेसाठी लक्ष द्या (Weak Area Focus):</strong>
-              तुमच्या सरावानुसार <strong>${getWeakSubjectsSummary().join(" व ")}</strong> या घटकांची अतिरिक्त उजळणी फायदेशीर ठरेल.
+              <strong style="color:var(--rose);">🎯 सुधारणेसाठी लक्ष द्या:</strong>
+              <strong>${getWeakSubjectsSummary().join(" व ")}</strong> या विषयांची अतिरिक्त उजळणी करा.
             </div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
-              ${getWeakSubjectsSummary().map(ws => `<button type="button" class="btn btn-rose btn-sm" onclick="startExamByKey('subj_set', '${encodeURIComponent(ws)}||0')">▶ ${ws} सराव</button>`).join("")}
+              ${getWeakSubjectsSummary().map(ws => `<button type="button" class="btn btn-rose btn-sm" onclick="startExamByKey('subj_set', '${encodeURIComponent(ws)}||0')">▶ ${ws} Set 1</button>`).join("")}
             </div>
           </div>
         ` : ""}
-        <div class="grid-4">
-          <div class="stat-box"><div class="stat-num">${appState.questions.length}</div><div class="stat-lbl">एकूण प्रश्न बँक (डुप्लिकेटमुक्त)</div></div>
-          <div class="stat-box"><div class="stat-num" style="color:var(--accent);">${total100Sets} पेपर्स (100 गुण)</div><div class="stat-lbl">न-रिपीट होणारे पूर्ण 100 गुणांचे पेपर्स</div></div>
-          <div class="stat-box"><div class="stat-num" style="color:var(--amber);">+1 / -0.25 गुण</div><div class="stat-lbl">MPSC पूर्व परीक्षा पॅटर्न</div></div>
+
+        <div class="grid-4" style="margin-bottom:14px;">
+          <div class="stat-box"><div class="stat-num">${appState.questions.length}</div><div class="stat-lbl">एकूण प्रश्न बँक</div></div>
+          <div class="stat-box"><div class="stat-num" style="color:var(--accent);">${total100Sets} पेपर्स</div><div class="stat-lbl">100 गुणांचे पूर्ण संच</div></div>
+          <div class="stat-box"><div class="stat-num" style="color:var(--amber);">+1 / -0.25</div><div class="stat-lbl">पूर्व परीक्षा गुणांकन</div></div>
           <div class="stat-box"><div class="stat-num" style="color:var(--emerald);">₹199 / वर्ष</div><div class="stat-lbl">UPI: ${UPI_NUMBER}</div></div>
         </div>
 
-        <!-- Daily Dinvishesh & News Quick Card on Dashboard -->
-        <div class="card" style="margin-top:14px;border-left:4px solid var(--accent);">
-          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
+        <div class="card" style="padding:16px 18px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
             <div>
-              <span class="badge badge-teal">आजचा दिनविशेष व चालू घडामोडी</span>
-              <h2 class="card-title" style="margin-top:4px;">🗓️ परीक्षोपयोगी चालू घडामोडी व दिनविशेष (सविस्तर विश्लेषण)</h2>
-              <div style="font-size:12px;color:var(--muted);">महाराष्ट्र व भारतातील महत्त्वाच्या घडामोडी, संसदीय विधेयके व दिनविशेषाचे MPSC परीक्षेच्या दृष्टीने सखोल विश्लेषण.</div>
+              <h2 class="card-title" style="margin:0;">📚 विषयनिहाय सराव संच (सर्व ९ विषय)</h2>
+              <div style="font-size:12px;color:var(--muted);">प्रत्येक विषयाचे पहिले २ संच (Set 1 व Set 2 • 20 प्रश्न) मोफत आहेत.</div>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <button class="btn btn-accent btn-sm" onclick="fetchAutoDailyNewsFromCloudOrGitHub(false)">🔄 आता अपडेट घ्या</button>
-              <button class="btn btn-amber btn-sm" onclick="appState.newsViewMode='MASIK_HUB';switchTab('dailynews')">📘 मासिक अंक (Masik) →</button>
-              <button class="btn btn-primary btn-sm" onclick="appState.newsViewMode='DAILY_FEED';switchTab('dailynews')">📰 दैनिक घडामोडी →</button>
-            </div>
-          </div>
-          <div id="dashboardDinvisheshPreview" class="grid-2">
-            ${getAllDailyNews().slice(0, 2).map(n => `
-              <div class="stat-box">
-                <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:4px;">
-                  <span class="badge badge-blue">${n.date || "-"}</span>
-                  <span class="badge badge-amber">${repairDevanagariText(n.category || "दिनविशेष")}</span>
-                </div>
-                <div style="font-weight:800;font-size:14px;margin-bottom:4px;">${repairDevanagariText(n.title || "")}</div>
-                <div style="font-size:12.5px;color:var(--muted);white-space:pre-line;">${repairDevanagariText(n.summary || "")}</div>
-              </div>
-            `).join("")}
-          </div>
-        </div>
-
-        <!-- Subject-wise 2-2 Full Free Demo Papers -->
-        <div class="card" style="margin-top:14px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
-            <div>
-              <h2 class="card-title" style="margin:0;">📚 विषयनिहाय २-२ पूर्ण मोफत डेमो पेपर्स (सर्व ९ विषय)</h2>
-              <div style="font-size:12px;color:var(--muted);">प्रत्येक विषयाचे पहिले २ पूर्ण संच (Set 1 व Set 2 • प्रत्येकी 20 प्रश्न) सर्वांसाठी मोफत आहेत.</div>
-            </div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <select class="select" onchange="appState.qTypeFilter=this.value;saveState();renderAll();"><option value="ALL" ${appState.qTypeFilter==="ALL"?"selected":""}>सर्व प्रश्न (PYQ + नवीन)</option><option value="pyq" ${appState.qTypeFilter==="pyq"?"selected":""}>फक्त PYQ प्रश्न</option><option value="new" ${appState.qTypeFilter==="new"?"selected":""}>फक्त नवीन प्रश्न</option></select>
+              <select class="select" onchange="appState.qTypeFilter=this.value;saveState();renderAll();"><option value="ALL" ${appState.qTypeFilter==="ALL"?"selected":""}>सर्व प्रश्न (PYQ + नवीन)</option><option value="pyq" ${appState.qTypeFilter==="pyq"?"selected":""}>फक्त PYQ</option><option value="new" ${appState.qTypeFilter==="new"?"selected":""}>फक्त नवीन</option></select>
               <select class="select" onchange="appState.yearFilter=this.value;saveState();renderAll();"><option value="ALL" ${appState.yearFilter==="ALL"?"selected":""}>सर्व वर्षे</option>${[2026,2025,2024,2023,2022,2021,2020,2019,2018,2017,2016,2015].map(y => `<option value="${y}" ${String(appState.yearFilter)===String(y)?"selected":""}>${y}</option>`).join("")}</select>
             </div>
           </div>
@@ -4160,15 +4119,15 @@
               const s1Solved = isSetSolved(`subj_${s.key}_0`);
               const s2Solved = isSetSolved(`subj_${s.key}_1`);
               return `
-                <div class="topic-card demo-pair">
+                <div class="topic-card demo-pair" style="padding:13px;">
                   <div>
-                    <span class="badge badge-green">FREE DEMO • 2 FULL SETS</span>
+                    <span class="badge badge-green">2 FREE DEMO</span>
                     <h3 style="margin:6px 0 4px;font-size:15px;">${s.key}</h3>
-                    <div style="font-size:12px;color:var(--muted);">एकूण प्रश्न: <strong>${cnt}</strong> • एकूण न-रिपीट सेट्स: <strong>${setsCount}</strong></div>
+                    <div style="font-size:12px;color:var(--muted);">प्रश्न: <strong>${cnt}</strong> • सेट्स: <strong>${setsCount}</strong></div>
                   </div>
                   <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                    <button class="btn ${s1Solved ? "btn-accent" : "btn-primary"} btn-sm" ${cnt===0?"disabled":""} onclick="startExamByKey('demo_subject', '${encodeURIComponent(s.key)}||0')">${s1Solved ? "✅ Set 1 (सोडवलेला)" : "▶ डेमो Set 1 (20 प्र.)"}</button>
-                    <button class="btn ${s2Solved ? "btn-accent" : "btn-primary"} btn-sm" ${setsCount<2?"disabled":""} onclick="startExamByKey('demo_subject', '${encodeURIComponent(s.key)}||1')">${s2Solved ? "✅ Set 2 (सोडवलेला)" : "▶ डेमो Set 2 (20 प्र.)"}</button>
+                    <button class="btn ${s1Solved ? "btn-accent" : "btn-primary"} btn-sm" ${cnt===0?"disabled":""} onclick="startExamByKey('demo_subject', '${encodeURIComponent(s.key)}||0')">${s1Solved ? "✅ Set 1" : "▶ Set 1 (20 प्र.)"}</button>
+                    <button class="btn ${s2Solved ? "btn-accent" : "btn-primary"} btn-sm" ${setsCount<2?"disabled":""} onclick="startExamByKey('demo_subject', '${encodeURIComponent(s.key)}||1')">${s2Solved ? "✅ Set 2" : "▶ Set 2 (20 प्र.)"}</button>
                   </div>
                 </div>
               `;
@@ -4176,15 +4135,6 @@
           </div>
 
           ${renderSeparateImpQuestionsSection()}
-
-          <div class="marketing-strip">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
-              <div style="font-size:13px;">
-                <strong>💡 संपूर्ण तयारीसाठी Pro ₹199/वर्ष:</strong> सर्व विभागांतील २-२ मोफत डेमो पेपर्सनंतर उर्वरित <strong>${total100Sets} पूर्ण 100 गुणांचे पेपर्स</strong>, सर्व विषय-घटक संच आणि सर्व PDFs वर्षभर अनलॉक राहतात.
-              </div>
-              <button class="btn btn-amber btn-sm" onclick="openProModal()">⭐ आत्ताच Pro ₹199 घ्या</button>
-            </div>
-          </div>
         </div>
       `;
     }
@@ -5830,12 +5780,12 @@ function renderLeaderboardTab() {
             </div>
           </div>
 
-          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;">
-            <button class="btn btn-sm ${aTab==='passcodes'?'btn-primary':''}" onclick="appState.adminTab='passcodes';renderAll();">🔐 Passcodes & Student Leads (${leads.length})</button>
-            <button class="btn btn-sm ${aTab==='json'?'btn-primary':''}" onclick="appState.adminTab='json';renderAll();">📥 JSON & Data Health</button>
-            <button class="btn btn-sm ${aTab==='pdfs'?'btn-primary':''}" onclick="appState.adminTab='pdfs';renderAll();">📄 PDFs & Cleanup</button>
-            <button class="btn btn-sm ${aTab==='analytics'?'btn-accent':''}" onclick="appState.adminTab='analytics';fetchAdminVisitorLogs(false);renderAll();">📊 Visitor & Time Analytics (${adminVisitorLogs.length})</button>
-            <button class="btn btn-sm ${aTab==='cloud'?'btn-primary':''}" onclick="appState.adminTab='cloud';renderAll();">☁️ Cloud & Admin Password</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;padding:10px;background:var(--surface-alt);border:1px solid var(--line);border-radius:12px;">
+            <button class="btn btn-sm ${aTab==='passcodes'?'btn-primary':''}" onclick="appState.adminTab='passcodes';renderAll();">🔐 Passcodes & Leads (${leads.length})</button>
+            <button class="btn btn-sm ${aTab==='json'?'btn-primary':''}" onclick="appState.adminTab='json';renderAll();">📚 Subject JSON & Data</button>
+            <button class="btn btn-sm ${aTab==='pdfs'?'btn-primary':''}" onclick="appState.adminTab='pdfs';renderAll();">📄 PDFs</button>
+            <button class="btn btn-sm ${aTab==='analytics'?'btn-accent':''}" onclick="appState.adminTab='analytics';fetchAdminVisitorLogs(false);renderAll();">📊 Visitors & Time (${adminVisitorLogs.length})</button>
+            <button class="btn btn-sm ${aTab==='cloud'?'btn-primary':''}" onclick="appState.adminTab='cloud';renderAll();">☁️ Cloud & Backup</button>
           </div>
 
           ${aTab === "passcodes" ? `
