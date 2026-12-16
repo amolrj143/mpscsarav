@@ -264,6 +264,7 @@
       <div class="top-controls">
         <span id="cloudStatusPill" class="pill">☁️ Cloud Checking...</span>
         <span id="proStatusPill" class="pill">FREE PLAN</span>
+        <button type="button" class="btn btn-accent btn-sm" onclick="downloadAndroidApkNow()">📱 App डाउनलोड</button>
         <button class="btn btn-wa btn-sm" onclick="openWhatsAppInquiry()">💬 WhatsApp Help</button>
         <button class="btn btn-amber btn-sm" onclick="openProModal()">⭐ Pro ₹199/yr</button>
       </div>
@@ -4077,6 +4078,7 @@
               <button class="btn btn-accent btn-sm" onclick="switchTab('mains')">📚 मुख्य (Paper 1 & 2)</button>
               <button class="btn btn-sm" onclick="switchTab('topics')">🎯 घटकनिहाय सराव</button>
               <button class="btn btn-sm" onclick="switchTab('pdfs')">📄 PYQ PDFs</button>
+              <button type="button" class="btn btn-wa btn-sm" onclick="downloadAndroidApkNow()">📱 Android App</button>
               <button class="btn btn-amber btn-sm" onclick="openProModal()">⭐ Pro ₹199/yr</button>
             </div>
           </div>
@@ -6224,6 +6226,46 @@ function renderLeaderboardTab() {
       return candidateSubjs.slice(0, 2);
     }
 
+
+
+    /* Android APK Direct Download (~6.5 MB) */
+    const ANDROID_APK_DEFAULT_FILE = "MPSC_Sarav_2026_27.apk";
+    const ANDROID_APK_SIZE_LABEL = "";
+
+    function getAndroidApkDownloadUrl() {
+      const customUrl = (appState.androidApkUrl || "").trim();
+      if (customUrl && /^https?:\/\//i.test(customUrl)) {
+        if (customUrl.includes("/blob/")) {
+          return customUrl.replace("https://github.com/", "https://raw.githubusercontent.com/").replace("/blob/", "/");
+        }
+        return customUrl;
+      }
+      const cleanName = String(appState.androidApkFile || ANDROID_APK_DEFAULT_FILE).trim().replace(/^\/+/, "");
+      if (window.location.hostname.endsWith("github.io")) {
+        const parts = window.location.pathname.split("/").filter(Boolean);
+        const prefix = parts.length > 0 ? `/${parts[0]}/` : "/";
+        return `${window.location.origin}${prefix}${cleanName.split("/").map(encodeURIComponent).join("/")}`;
+      }
+      return `https://raw.githubusercontent.com/${GITHUB_REPO_OWNER}/mpscsarav/${GITHUB_REPO_BRANCH}/${cleanName.split("/").map(encodeURIComponent).join("/")}`;
+    }
+
+    function downloadAndroidApkNow() {
+      const apkUrl = getAndroidApkDownloadUrl();
+      const fileName = String(appState.androidApkFile || ANDROID_APK_DEFAULT_FILE).split("/").pop() || ANDROID_APK_DEFAULT_FILE;
+      showToast(`📱 Android App डाउनलोड सुरू करत आहे...`);
+      try {
+        const a = document.createElement("a");
+        a.href = apkUrl;
+        a.download = fileName.toLowerCase().endsWith(".apk") ? fileName : `${fileName}.apk`;
+        a.target = "_blank";
+        a.rel = "noopener";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      } catch (e) {
+        window.open(apkUrl, "_blank", "noopener");
+      }
+    }
 
     /* Visitor & Active Time Analytics (Supabase mpsc_visitor_logs) */
     const VISITOR_LOCAL_SEC_KEY = "mpsc_sarav_visitor_sec_v1";
